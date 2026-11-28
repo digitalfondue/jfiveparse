@@ -152,12 +152,8 @@ public class HtmlSerializer implements NodesVisitor {
                 }
             } else if (node instanceof Comment comment) {
                 appendable.append("<!--").append(comment.getData()).append("-->");
-            } else if (node instanceof ProcessingInstruction processingInstruction) {
-                appendable.append("<?").append(processingInstruction.getTarget());
-                if (Common.notEmpty(processingInstruction.getData())) {
-                    appendable.append(' ').append(processingInstruction.getData());
-                }
-                appendable.append("?>");
+            } else if (node instanceof ProcessingInstruction pi) {
+                appendable.append("<?").append(pi.getTarget()).append(' ').append(pi.getData()).append("?>");
             } else if (node instanceof DocumentType dt) {
                 appendable.append("<!DOCTYPE ").append(dt.getName());
                 boolean hasPublicId = Common.notEmpty(dt.getPublicId());

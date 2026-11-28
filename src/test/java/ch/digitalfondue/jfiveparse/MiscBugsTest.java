@@ -516,7 +516,7 @@ class MiscBugsTest {
         assertEquals("null", pi.getTextContent());
         pi.setTextContent(null);
         assertEquals("", pi.getTextContent());
-        assertEquals("<?target?>", JFiveParse.serialize(pi));
+        assertEquals("<?target ?>", JFiveParse.serialize(pi));
     }
 
     @Test
@@ -1157,5 +1157,13 @@ class MiscBugsTest {
 
     static List<Element> query(Document doc, String query) {
         return doc.getAllNodesMatchingAsStream(Selector.parseSelector(query)).map(Element.class::cast).toList();
+    }
+
+    @Test
+    void processingInstructionSerializationEmpty() {
+        Element div = new Element("div");
+        div.appendChild(new ProcessingInstruction("target", ""));
+        // see https://github.com/web-platform-tests/wpt/blob/master/html/syntax/serializing-html-fragments/processing-instructions.html#L10
+        assertEquals("<?target ?>", div.getInnerHTML());
     }
 }
