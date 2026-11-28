@@ -1129,4 +1129,18 @@ class MiscBugsTest {
         var err = assertThrows(ParserException.class, () -> Selector.parseSelector(deep));
         assertEquals("Selector is nested too deeply, max 256, current 257", err.getMessage());
     }
+
+    @Test
+    void attributeNullValue() {
+        var div = new Element("div");
+        div.setAttributeNS(null, "x", null);
+
+        assertTrue(div.hasAttribute("x"));
+        assertEquals("null", div.getAttribute("x"));
+        assertEquals("<div x=\"null\"></div>", div.getOuterHTML());
+
+        var div2 = new Element("div");
+        div2.setAttribute("x", null);
+        assertEquals(div2.getAttribute("x"), div.getAttribute("x"));
+    }
 }

@@ -42,7 +42,7 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
 
     public AttributeNode(String name, String value) {
         this.name = Common.nullToString(name);
-        this.value = value;
+        this.value = Common.nullToString(value);
     }
 
     AttributeNode(String name, String originalName, String value, int attributeQuoteType) {
@@ -112,7 +112,7 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
     }
 
     public void setValue(String value) {
-        this.value = value;
+        this.value = Common.nullToString(value);
     }
 
     public String getNamespace() {
