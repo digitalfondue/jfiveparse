@@ -1091,4 +1091,12 @@ class MiscBugsTest {
         err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parseFragment("", null));
         Assertions.assertEquals("options must not be null", err.getMessage());
     }
+
+
+    @Test
+    void cssSelectorShouldFailOnMissingSign() {
+        assertThrows(ParserException.class, () -> Selector.parseSelector(":nth-child(2n 1)"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector(":nth-child(2n1)"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector(":nth-child(n 1)"));
+    }
 }

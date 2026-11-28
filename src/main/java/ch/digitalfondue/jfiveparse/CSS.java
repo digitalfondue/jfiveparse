@@ -658,7 +658,7 @@ final class CSS {
                 return;
             }
 
-            readSign();
+            readSign(false);
             readNumber();
 
             if (idx < exprLength && expression.charAt(idx) == 'n') {
@@ -669,7 +669,7 @@ final class CSS {
 
                 if (idx < exprLength) {
                     number = null;
-                    readSign();
+                    readSign(true);
                     skipWhitespace();
                     readNumber();
                     if (number == null) {
@@ -698,7 +698,7 @@ final class CSS {
             }
         }
 
-        private void readSign() {
+        private void readSign(boolean required) {
             if (idx >= exprLength) {
                 throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
             }
@@ -710,7 +710,13 @@ final class CSS {
                 }
                 case '+': {
                     idx++;
+                    sign = 1;
+                    return;
                 }
+                default:
+            }
+            if (required) {
+                throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
             }
             sign = 1;
         }
