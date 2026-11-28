@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 // EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 final class CSS {
 
-    private static final Pattern RE_NAME = Pattern.compile("^[^#\\\\]?(?:\\\\(?:[\\da-f]{1,6}\\s?|.)|[\\w\\u00B0-\\uFFFF-])+");
+    private static final Pattern RE_NAME = Pattern.compile("^[^#\\\\]?(?:\\\\(?:[\\da-f]{1,6}\\s?|.)|[\\w\\u00B0-\\uFFFF-])+", Pattern.CASE_INSENSITIVE);
     private static final Pattern RE_ESCAPE = Pattern.compile("\\\\([\\da-f]{1,6}\\s?|(\\s)|.)", Pattern.CASE_INSENSITIVE);
 
 
@@ -192,8 +192,7 @@ final class CSS {
                     isHexNumber = false;
                 }
                 boolean isWhiteSpace = r.group(2) != null;
-
-                return !isHexNumber || isWhiteSpace ? Matcher.quoteReplacement(escaped) : high < 0 ? Character.toString(high + 0x1_00_00) : Character.toString(Character.toCodePoint((char) ((high >> 10) | 0xd8_00), (char) ((high & 0x3_ff) | 0xdc_00)));
+                return Matcher.quoteReplacement(!isHexNumber || isWhiteSpace ? escaped : high < 0 ? Character.toString(high + 0x1_00_00) : Character.toString(Character.toCodePoint((char) ((high >> 10) | 0xd8_00), (char) ((high & 0x3_ff) | 0xdc_00))));
             });
         } catch (IllegalArgumentException e) {
             // TODO: check
@@ -305,7 +304,7 @@ final class CSS {
                 } else if (c == ')') {
                     counter--;
                     if (counter == 0) {
-                        return unescapeCSS(selector.substring(start, selectorIndex++));
+                        return selector.substring(start, selectorIndex++);
                     }
                 }
             }
@@ -519,7 +518,7 @@ final class CSS {
                     case ':': {
                         if (charAtIsEqual(selectorIndex + 1, ':')) {
                             String name = getName(2).toLowerCase(Locale.ROOT);
-                            String data = charAtIsEqual(selectorIndex, '(') ? readValueWithParenthesis() : null;
+                            String data = charAtIsEqual(selectorIndex, '(') ? unescapeCSS(readValueWithParenthesis()) : null;
                             tokens.add(new PseudoElement(name, data));
                             break;
                         }

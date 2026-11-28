@@ -1119,7 +1119,7 @@ class MiscBugsTest {
         assertEquals(List.of("i1", "i3", "i5", "i7", "i9"), ids(doc.getAllNodesMatching(Selector.parseSelector("li:nth-child(-2n+42949672965)"))));
     }
 
-    private static List<String> ids(List<Node> nodes) {
+    private static List<String> ids(List<? extends Node> nodes) {
         return nodes.stream().map(n -> ((Element) n).getAttribute("id")).toList();
     }
 
@@ -1142,5 +1142,20 @@ class MiscBugsTest {
         var div2 = new Element("div");
         div2.setAttribute("x", null);
         assertEquals(div2.getAttribute("x"), div.getAttribute("x"));
+    }
+
+    @Test
+    void cssEscapeErrors() {
+        var doc = JFiveParse.parse("<div class=\"a$b\"></div><div class=\"a\\b\"></div>");
+        assertEquals("a$b", query(doc, ".a\\$b").get(0).getAttribute("class"));
+        assertEquals("a$b", query(doc, ".a\\24 b").get(0).getAttribute("class"));
+        assertEquals("a\\b", query(doc, ".a\\5C b").get(0).getAttribute("class"));
+
+        doc = JFiveParse.parse("<p id=false>not</p><p id=true>x\\42 y</p>");
+        assertEquals(List.of("true"), ids(query(doc, "p:contains(x\\\\42 y)")));
+    }
+
+    static List<Element> query(Document doc, String query) {
+        return doc.getAllNodesMatchingAsStream(Selector.parseSelector(query)).map(Element.class::cast).toList();
     }
 }
