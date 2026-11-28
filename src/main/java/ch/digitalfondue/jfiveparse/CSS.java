@@ -47,7 +47,7 @@ final class CSS {
     static List<List<CssSelector>> parseSelector(String selector) {
         try {
             List<List<CssSelector>> subselects = new ArrayList<>();
-            int endIndex = new ParseSelector(subselects, selector, 0).parse();
+            int endIndex = new ParseSelector(subselects, selector, 0, 0).parse();
             if (subselects.isEmpty()) {
                 throw new ParserException("Empty selector: " + selector);
             }
@@ -240,14 +240,19 @@ final class CSS {
         private final List<List<CssSelector>> subselects;
         private final String selector;
         private final int selectorLength;
+        private final int depth;
         private List<CssSelector> tokens = new ArrayList<>();
         private int selectorIndex;
 
-        ParseSelector(List<List<CssSelector>> subselects, String selector, int selectorIndex) {
+        ParseSelector(List<List<CssSelector>> subselects, String selector, int selectorIndex, int depth) {
+            if (depth > 256) {
+                throw new ParserException("Selector is nested too deeply, max 256, current " + depth);
+            }
             this.subselects = subselects;
             this.selector = selector;
             this.selectorLength = selector.length();
             this.selectorIndex = selectorIndex;
+            this.depth = depth;
         }
 
         CssSelector lastToken() {
@@ -534,7 +539,7 @@ final class CSS {
 
                                 List<List<CssSelector>> subselects = new ArrayList<>();
                                 data = new DataSelectors(subselects);
-                                selectorIndex = new ParseSelector(subselects, selector, selectorIndex + 1).parse();
+                                selectorIndex = new ParseSelector(subselects, selector, selectorIndex + 1, depth + 1).parse();
                                 if (!charAtIsEqual(selectorIndex, ')')) {
                                     throw new ParserException("Missing closing parenthesis in :" + name + " (" + selector + ")");
                                 }

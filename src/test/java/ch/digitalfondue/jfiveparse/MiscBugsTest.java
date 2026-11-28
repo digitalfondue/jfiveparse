@@ -1122,4 +1122,11 @@ class MiscBugsTest {
     private static List<String> ids(List<Node> nodes) {
         return nodes.stream().map(n -> ((Element) n).getAttribute("id")).toList();
     }
+
+    @Test
+    void depthSelectorMax() {
+        String deep = "div" + ":not(".repeat(10_000) + "div" + ")".repeat(10_000);
+        var err = assertThrows(ParserException.class, () -> Selector.parseSelector(deep));
+        assertEquals("Selector is nested too deeply, max 256, current 257", err.getMessage());
+    }
 }
