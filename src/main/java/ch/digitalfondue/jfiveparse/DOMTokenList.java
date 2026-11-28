@@ -190,16 +190,16 @@ public final class DOMTokenList implements Iterable<String> {
     public boolean toggle(String token, boolean force) {
         token = validateToken(token);
         var v = attrValues();
-        boolean res;
+        if (v.contains(token) == force) {
+            return force;
+        }
         if (force) {
             v.add(token);
-            res = true;
         } else {
             v.remove(token);
-            res = false;
         }
         updateAttribute(v);
-        return res;
+        return force;
     }
 
     public int size() {

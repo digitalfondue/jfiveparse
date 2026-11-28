@@ -140,4 +140,17 @@ class DOMTokenListTest {
         assertFalse(el2.getClassList().toggle("x", false));
         assertFalse(el2.hasAttribute("class"));
     }
+
+    @Test
+    void toggleNoopShouldNotRewrite() {
+        var div = new Element("div");
+        div.setAttribute("class", "  ");
+        assertFalse(div.getClassList().toggle("x", false));
+        assertEquals("  ", div.getAttribute("class"));
+
+        var div2 = new Element("div");
+        div2.setAttribute("class", "a  a");
+        assertTrue(div2.getClassList().toggle("a", true));
+        assertEquals("a  a", div2.getAttribute("class"));
+    }
 }
