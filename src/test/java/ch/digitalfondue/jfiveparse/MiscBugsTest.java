@@ -1099,4 +1099,27 @@ class MiscBugsTest {
         assertThrows(ParserException.class, () -> Selector.parseSelector(":nth-child(2n1)"));
         assertThrows(ParserException.class, () -> Selector.parseSelector(":nth-child(n 1)"));
     }
+
+    @Test
+    void cssNthOverflow() {
+        var doc = JFiveParse.parse("<ul><li id=i1></li><li id=i2></li><li id=i3></li></ul>");
+
+        assertEquals(List.of("i1"), ids(doc.getAllNodesMatching(Selector.parseSelector("li:nth-child(2147483647n+1)"))));
+        assertEquals(List.of("i1"), ids(doc.getAllNodesMatching(Selector.parseSelector("li:nth-child(2147483648n+1)"))));
+
+        var sb = new StringBuilder("<ul>");
+        for (int i = 1; i <= 10; i++) {
+            sb.append("<li id=i").append(i).append("></li>");
+        }
+        var list = sb.append("</ul>").toString();
+
+        doc = JFiveParse.parse(list);
+
+        assertEquals(List.of("i2"), ids(doc.getAllNodesMatching(Selector.parseSelector("li:nth-child(42949672965n+2)"))));
+        assertEquals(List.of("i1", "i3", "i5", "i7", "i9"), ids(doc.getAllNodesMatching(Selector.parseSelector("li:nth-child(-2n+42949672965)"))));
+    }
+
+    private static List<String> ids(List<Node> nodes) {
+        return nodes.stream().map(n -> ((Element) n).getAttribute("id")).toList();
+    }
 }

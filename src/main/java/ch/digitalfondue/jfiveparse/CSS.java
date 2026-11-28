@@ -688,13 +688,13 @@ final class CSS {
 
         private void readNumber() {
             int start = idx;
-            int value = 0;
+            long value = 0; // <- read as long, then clamp to int to avoid overflow
             while (idx < exprLength && expression.charAt(idx) >= '0' && expression.charAt(idx) <= '9') {
-                value = value * 10 + (expression.charAt(idx) - '0');
+                value = Math.min(value * 10 + (expression.charAt(idx) - '0'), Integer.MAX_VALUE);
                 idx++;
             }
             if (idx != start) {
-                number = value;
+                number = (int) value;
             }
         }
 
@@ -737,7 +737,7 @@ final class CSS {
         if (a == 0) return (i) -> i == b;
         if (a == 1) return b < 0 ? (n) -> true : (i) -> i >= b;
         int absA = Math.abs(a);
-        int bMod = ((b % absA) + absA) % absA;
+        int bMod = Math.floorMod(b, absA);
         return a > 1
                 ? (i) -> i >= b && i % absA == bMod
                 : (i) -> i <= b && i % absA == bMod;
