@@ -545,7 +545,7 @@ final class CSS {
                                 selectorIndex += 1;
                             } else {
                                 String value = readValueWithParenthesis();
-                                if ("contains".equals(name) || "icontains".equals(name)) {
+                                if (("contains".equals(name) || "icontains".equals(name)) && value.length() >= 2) {
                                     char quot = value.charAt(0);
                                     if (quot == value.charAt(value.length() - 1) && isQuote(quot)) {
                                         value = value.substring(1, value.length() - 1);

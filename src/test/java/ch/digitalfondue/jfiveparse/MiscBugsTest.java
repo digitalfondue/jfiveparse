@@ -1166,4 +1166,12 @@ class MiscBugsTest {
         // see https://github.com/web-platform-tests/wpt/blob/master/html/syntax/serializing-html-fragments/processing-instructions.html#L10
         assertEquals("<?target ?>", div.getInnerHTML());
     }
+
+    @Test
+    void cssCheckStartEndQuoteLogicInContains() {
+        assertDoesNotThrow(() -> Selector.parseSelector("p:contains(\\\")"));
+        assertDoesNotThrow(() -> Selector.parseSelector("p:contains()"));
+        var doc = JFiveParse.parse("<p id=ab>a\"b</p><p id=c>c</p>");
+        assertEquals(List.of("ab"), ids(query(doc, "p:contains(\\\")")));
+    }
 }
