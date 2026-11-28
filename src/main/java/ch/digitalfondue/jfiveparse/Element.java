@@ -158,13 +158,13 @@ public final class Element extends Node implements SelectableElement<Node> {
             throw new IllegalArgumentException("The element has no parent. Cannot use " + position + ".");
         }
         if (!(parentNode instanceof Element parentNodeElement)) {
-            throw new IllegalArgumentException("The parent node is not an element. Cannot use " + position + ".");
+            throw new IllegalArgumentException("The parent node is not an element.");
         }
         return parentNodeElement;
     }
 
     private Node insertAdjacentNode(String position, Node node) {
-        Objects.requireNonNull(position, "position must be not null");
+        Objects.requireNonNull(position, "position must not be null");
         position = position.toLowerCase(Locale.ROOT);
         Node parentNode = getParentNode();
         switch (position) {
@@ -196,8 +196,9 @@ public final class Element extends Node implements SelectableElement<Node> {
         insertAdjacentNode(position, new Text(text));
     }
 
-    public void insertAdjacentHTML(String position, String text) {
-        Objects.requireNonNull(position, "position must be not null");
+    public void insertAdjacentHTML(String position, String html) {
+        Objects.requireNonNull(position, "position must not be null");
+        Objects.requireNonNull(html, "html must not be null");
         position = position.toLowerCase(Locale.ROOT);
     	Parser parser = new Parser();
     	Node parentNode = getParentNode();
@@ -205,25 +206,25 @@ public final class Element extends Node implements SelectableElement<Node> {
         switch (position) {
             case "beforebegin":
                 Element beforeBeginContext = checkParentNoteInsertAdjacent(parentNode, "beforebegin");
-                for (Node node : parser.parseFragment(beforeBeginContext, text)) {
+                for (Node node : parser.parseFragment(beforeBeginContext, html)) {
                     parentNode.insertBefore(node, this);
                 }
                 break;
             case "afterbegin":
                 int afterBeginIndex = 0;
-                for (Node node : parser.parseFragment(this, text)) {
+                for (Node node : parser.parseFragment(this, html)) {
                     insertChildren(afterBeginIndex++, node);
                 }
                 break;
             case "beforeend":
-                for (Node node : parser.parseFragment(this, text)) {
+                for (Node node : parser.parseFragment(this, html)) {
                 	appendChild(node);
                 }
                 break;
             case "afterend":
                 Element afterEndContext = checkParentNoteInsertAdjacent(parentNode, "afterend");
                 int afterEndIndex = parentNode.getRawChildNodes().indexOf(this) + 1;
-                for (Node node : parser.parseFragment(afterEndContext, text)) {
+                for (Node node : parser.parseFragment(afterEndContext, html)) {
                     parentNode.insertChildren(afterEndIndex++, node);
                 }
                 break;
@@ -233,7 +234,7 @@ public final class Element extends Node implements SelectableElement<Node> {
     }
 
     public void setInnerHTML(String html) {
-        setInnerHtml(new Parser().parseFragment(this, html));
+        setInnerHtml(new Parser().parseFragment(this, Objects.requireNonNull(html, "html must not be null")));
     }
 
     @Override

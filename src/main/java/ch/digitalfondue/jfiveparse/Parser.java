@@ -19,6 +19,7 @@ import java.io.Reader;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -61,6 +62,7 @@ public class Parser {
      * @param options
      */
     public Parser(Set<Option> options) {
+        options = Objects.requireNonNull(options, "options must not be null");
         this.scriptingFlag = !options.contains(Option.SCRIPTING_DISABLED);
         this.transformEntities = !options.contains(Option.DONT_TRANSFORM_ENTITIES);
         this.disableIgnoreTokenInBodyStartTag = options.contains(Option.DISABLE_IGNORE_TOKEN_IN_BODY_START_TAG);
@@ -76,7 +78,7 @@ public class Parser {
      * @return the parsed {@link Document}
      */
     public Document parse(String input) {
-        return parse(new ProcessedInputStream(new StringReader(input)));
+        return parse(new ProcessedInputStream(new StringReader(Objects.requireNonNull(input, "input must not be null"))));
     }
 
     /**
@@ -88,7 +90,7 @@ public class Parser {
      * @return the parsed {@link Document}
      */
     public Document parse(Reader input) {
-        return parse(new ProcessedInputStream(input));
+        return parse(new ProcessedInputStream(Objects.requireNonNull(input, "input must not be null")));
     }
 
     /***
@@ -102,7 +104,7 @@ public class Parser {
      * @return
      */
     public List<Node> parseFragment(Element node, String input) {
-        return parseFragment(new ProcessedInputStream(new StringReader(input)), node);
+        return parseFragment(new ProcessedInputStream(new StringReader(Objects.requireNonNull(input, "input must not be null"))), node);
     }
 
     /**
@@ -113,7 +115,7 @@ public class Parser {
      * @return
      */
     public List<Node> parseFragment(Element node, Reader input) {
-        return parseFragment(new ProcessedInputStream(input), node);
+        return parseFragment(new ProcessedInputStream(Objects.requireNonNull(input, "input must not be null")), node);
     }
 
     private List<Node> parseFragment(ProcessedInputStream is, Element node) {

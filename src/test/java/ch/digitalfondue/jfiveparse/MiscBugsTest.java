@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.w3c.dom.Comment;
 
+import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -1059,5 +1060,35 @@ class MiscBugsTest {
         doc.setDoctype(null);
         Assertions.assertNull(doc.getDoctype());
         Assertions.assertNull(doctype.getParentNode());
+    }
+
+    @Test
+    void checkNullInput() {
+        var err = Assertions.assertThrows(NullPointerException.class, () -> Selector.parseSelector(null));
+        Assertions.assertEquals("selector must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> Selector.parseSelector(null, null));
+        Assertions.assertEquals("selector must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> Selector.parseSelector("a", null));
+        Assertions.assertEquals("namespaceAlias must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> new Element("div").matches(null));
+        Assertions.assertEquals("selector must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> new Element("div").setInnerHTML(null));
+        Assertions.assertEquals("html must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> new Element("div").insertAdjacentHTML("beforeend", null));
+        Assertions.assertEquals("html must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parse((String) null));
+        Assertions.assertEquals("input must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parse((Reader) null));
+        Assertions.assertEquals("input must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parse("", null));
+        Assertions.assertEquals("options must not be null", err.getMessage());
+
+
+        err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parseFragment((String) null));
+        Assertions.assertEquals("input must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parseFragment((Reader) null));
+        Assertions.assertEquals("input must not be null", err.getMessage());
+        err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parseFragment("", null));
+        Assertions.assertEquals("options must not be null", err.getMessage());
     }
 }
