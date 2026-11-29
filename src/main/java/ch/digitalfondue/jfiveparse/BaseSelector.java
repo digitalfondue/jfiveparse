@@ -20,11 +20,12 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         this.nameSpaceAlias = nameSpaceAlias;
     }
 
-    private void contains(String value) {
+    private void contains(String value, boolean caseSensitive) {
+        var val = caseSensitive ? value : Common.convertToAsciiLowerCase(value);
         matchers.add((node, base) -> {
             if (node instanceof SelectableElement<?> e) {
                 var textContent = e.getTextContent();
-                return textContent != null && textContent.contains(value);
+                return textContent != null && (caseSensitive ? textContent : Common.convertToAsciiLowerCase(textContent)).contains(val);
             }
             return false;
         });
@@ -81,12 +82,12 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R attrValEq(String name, String value) {
-        return attrValEq(name, value, null, false);
+        return attrValEq(name, value, null, false, true);
     }
 
-    private R attrValEq(String name, String value, String namespace, boolean ignoreCase) {
+    private R attrValEq(String name, String value, String namespace, boolean ignoreCase, boolean isEq) {
         var valueToMatch = asciiLowerCase(value, ignoreCase);
-        matchers.add(matchAttr(name, namespace, nameSpaceAlias, (attrValue, elem) -> Objects.equals(asciiLowerCase(attrValue, ignoreCase), valueToMatch)));
+        matchers.add(matchAttr(name, namespace, nameSpaceAlias, (attrValue, elem) -> isEq == Objects.equals(asciiLowerCase(attrValue, ignoreCase), valueToMatch)));
         return inst();
     }
 
@@ -257,8 +258,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 var value = a.value;
                 var namespace = a.namespace;
                 var ignoreCase = a.ignoreCase == CSS.IGNORE_CASE_TRUE;
-                if (action == CSS.ATTR_ACTION_EQUALS) {
-                    res.attrValEq(name, value, namespace, ignoreCase);
+                boolean isEq;
+                if ((isEq = action == CSS.ATTR_ACTION_EQUALS) || action == CSS.ATTR_ACTION_NOT) {
+                    res.attrValEq(name, value, namespace, ignoreCase, isEq);
                 } else if (action == CSS.ATTR_ACTION_ELEMENT && "class".equals(name)) {
                     res.hasClass(value, ignoreCase);
                 } else if (action == CSS.ATTR_ACTION_ELEMENT) {
@@ -274,14 +276,15 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 } else if (action == CSS.ATTR_ACTION_HYPHEN) {
                     res.attrValHyphen(name, value, namespace, ignoreCase);
                 } else {
-                    throw new ParserException("AttributeSelector " + a + " is not supported");
+                    throw new ParserException("AttributeSelector is not supported");
                 }
             } else if (part instanceof CSS.InternalSelector is && "base".equals(is.name)) {
                 res.matchers.add((node, base) -> base.isSameNode(unwrapper.apply(node)));
             } else if (part instanceof CSS.PseudoSelector ps) {
                 String name = ps.name;
-                if ("contains".equals(name) && ps.data instanceof CSS.DataString ds) {
-                    res.contains(ds.value);
+                boolean caseSensitive;
+                if (((caseSensitive = "contains".equals(name)) || "icontains".equals(name)) && ps.data instanceof CSS.DataString ds) {
+                    res.contains(ds.value, caseSensitive);
                 } else if ("first-child".equals(name)) {
                     res.matchers.add(this::isFirstElementChild);
                 } else if ("last-child".equals(name)) {

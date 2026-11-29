@@ -1174,4 +1174,11 @@ class MiscBugsTest {
         var doc = JFiveParse.parse("<p id=ab>a\"b</p><p id=c>c</p>");
         assertEquals(List.of("ab"), ids(query(doc, "p:contains(\\\")")));
     }
+
+    @Test
+    void cssAdditionalSelectorExtensions() {
+        var doc = JFiveParse.parse("<div id=p>ABC</div><p id=aBc>aBc</p><div id=q></div>");
+        assertEquals(List.of("aBc"), ids(doc.getAllNodesMatching(Selector.parseSelector("p:icontains(ABC)"))));
+        assertEquals(List.of("p", "aBc"), ids(doc.getAllNodesMatching(Selector.parseSelector("[id!=q]"))));
+    }
 }
