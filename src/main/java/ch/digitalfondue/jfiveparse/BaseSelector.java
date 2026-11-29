@@ -49,12 +49,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R hasClass(String value) {
-        return hasClass(value, false);
-    }
-
-    private R hasClass(String value, boolean ignoreCase) {
-        attrValInList("class", value, null, ignoreCase);
-        return inst();
+        return attrValInList("class", value, null, false);
     }
 
     public R hasClass(String value, String... others) {
@@ -261,8 +256,6 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 boolean isEq;
                 if ((isEq = action == CSS.ATTR_ACTION_EQUALS) || action == CSS.ATTR_ACTION_NOT) {
                     res.attrValEq(name, value, namespace, ignoreCase, isEq);
-                } else if (action == CSS.ATTR_ACTION_ELEMENT && "class".equals(name)) {
-                    res.hasClass(value, ignoreCase);
                 } else if (action == CSS.ATTR_ACTION_ELEMENT) {
                     res.attrValInList(name, value, namespace, ignoreCase);
                 } else if (action == CSS.ATTR_ACTION_EXISTS) {

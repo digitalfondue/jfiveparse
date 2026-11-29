@@ -1159,6 +1159,10 @@ class MiscBugsTest {
         return doc.getAllNodesMatchingAsStream(Selector.parseSelector(query)).map(Element.class::cast).toList();
     }
 
+    static List<Element> query(Document doc, String query, Map<String, String> alias) {
+        return doc.getAllNodesMatchingAsStream(Selector.parseSelector(query, alias)).map(Element.class::cast).toList();
+    }
+
     @Test
     void processingInstructionSerializationEmpty() {
         Element div = new Element("div");
@@ -1195,5 +1199,27 @@ class MiscBugsTest {
         Assertions.assertEquals("<b><span></span></b><p><b></b></p>x", doc.getBody().getInnerHTML());
         doc = JFiveParse.parse("<a><v><div></a></div><i>y");
         Assertions.assertEquals("<a><v></v></a><div><a></a></div><i>y</i>", doc.getBody().getInnerHTML());
+    }
+
+    @Test
+    void checkAttrSelectNS() {
+        var doc = JFiveParse.parse("<div id=d></div>");
+        var d = doc.getElementById("d");
+        d.setAttributeNS("urn:x", "x:class", "cls1 cls2");
+        d.setAttributeNS("urn:x", "x:foo", "foo bar");
+        d.setAttribute("class", "html");
+
+        var alias = Map.of("x", "urn:x", "y", "urn:y");
+
+        assertEquals(List.of("d"), ids(query(doc, "[x|class=\"cls1 cls2\"]", alias)));
+        assertEquals(List.of("d"), ids(query(doc, "[x|class^=cls]", alias)));
+        assertEquals(List.of("d"), ids(query(doc, "[x|foo~=foo]", alias)));
+        assertEquals(List.of("d"), ids(query(doc, "[*|foo~=bar]", alias)));
+        assertEquals(List.of("d"), ids(query(doc, "[class~=html]", alias)));
+
+        assertEquals(List.of("d"), ids(query(doc, "[x|class~=cls1]", alias)));
+        assertEquals(List.of("d"), ids(query(doc, "[*|class~=cls1]", alias)));
+        assertEquals(List.of(), ids(query(doc, "[x|class~=html]", alias)));
+        assertEquals(List.of(), ids(query(doc, "[y|class~=html]", alias)));
     }
 }
