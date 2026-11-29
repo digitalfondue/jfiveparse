@@ -1181,4 +1181,11 @@ class MiscBugsTest {
         assertEquals(List.of("aBc"), ids(doc.getAllNodesMatching(Selector.parseSelector("p:icontains(ABC)"))));
         assertEquals(List.of("p", "aBc"), ids(doc.getAllNodesMatching(Selector.parseSelector("[id!=q]"))));
     }
+
+    @Test
+    void checkEntities() {
+        assertEquals("&\u0141acute;", JFiveParse.parse("<p>&\u0141acute;</p>").getBody().getFirstChild().getTextContent());
+        assertEquals("a&\u013bb", JFiveParse.parse("<p>a&amp\u013bb</p>").getBody().getFirstChild().getTextContent());
+        assertEquals("a&\u013bb", JFiveParse.parse("<a href=\"a&amp\u013bb\">x</a>").getBody().getFirstElementChild().getAttribute("href"));
+    }
 }

@@ -174,7 +174,7 @@ final class EntitiesPrefix {
     static int getNode(int node, char c) {
         int child = LEFT_CHILD[node];
         while (child != NO_NODE) {
-            if (NODE_CHAR[child] == (byte) c) {
+            if (NODE_CHAR[child] ==  c) {
                 return child;
             }
             child = RIGHT_SIBLING[child];
