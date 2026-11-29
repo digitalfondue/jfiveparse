@@ -478,9 +478,13 @@ class TreeConstructor {
                     activeFormattingElements.remove(node);
                 }
 
-                // 13.6
+                // 13.6 (note, now 18.5 TODO: check the algorithm, it has a little bit changed...)
+                // from doc:
+                // If node is not in the list of active formatting elements,
+                // then remove an element from the stack of open elements given node and continue.
                 if (!activeFormattingElements.activeFormattingElements.contains(node)) {
                     nodeBefore = openElements.get(openElements.lastIndexOf(node) - 1);
+                    openElements.remove(node);
                     continue;
                 }
 

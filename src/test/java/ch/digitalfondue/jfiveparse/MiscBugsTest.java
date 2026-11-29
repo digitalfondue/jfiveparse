@@ -1188,4 +1188,12 @@ class MiscBugsTest {
         assertEquals("a&\u013bb", JFiveParse.parse("<p>a&amp\u013bb</p>").getBody().getFirstChild().getTextContent());
         assertEquals("a&\u013bb", JFiveParse.parse("<a href=\"a&amp\u013bb\">x</a>").getBody().getFirstElementChild().getAttribute("href"));
     }
+
+    @Test
+    void adoptionAgencyAlgoChanges() {
+        var doc = JFiveParse.parse("<b><span><p></b></p>x");
+        Assertions.assertEquals("<b><span></span></b><p><b></b></p>x", doc.getBody().getInnerHTML());
+        doc = JFiveParse.parse("<a><v><div></a></div><i>y");
+        Assertions.assertEquals("<a><v></v></a><div><a></a></div><i>y</i>", doc.getBody().getInnerHTML());
+    }
 }
