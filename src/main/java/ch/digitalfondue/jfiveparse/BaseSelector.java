@@ -155,7 +155,10 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
 
     public R withChild() {
         var rules = collectMatchers();
-        matchers.add((node, base) -> node.getParentNode() != null && rules.test(wrapper.apply(node.getParentNode()), base));
+        matchers.add((node, base) ->
+                node.getParentNode() != null
+                        && isElement(wrapper.apply(node.getParentNode()))
+                        && rules.test(wrapper.apply(node.getParentNode()), base));
         return inst();
     }
 
@@ -298,7 +301,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                     var isMatchers = orMatchers(ds.value.stream().map((l) -> toBaseNodeMatcher(l, stateSupplier)).toList());
                     var baseRule = res.collectMatchers();
                     var mustMatch = !"not".equals(name);
-                    res.matchers.add((node, base) -> baseRule.test(node, base) && isMatchers.test(node, base) == mustMatch);
+                    res.matchers.add((node, base) ->
+                            isElement(node) && baseRule.test(node, base) && isMatchers.test(node, base) == mustMatch
+                    );
                 } else if ("has".equals(name) && ps.data instanceof CSS.DataSelectors ds) {
                     // see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_selectors/Selector_structure#relative_selector
                     var hasMatchers = orMatchers(ds.value.stream().map(s -> {
@@ -468,7 +473,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         return (node, base) -> {
             while (node.getParentNode() != null) {
                 node = wrapper.apply(node.getParentNode());
-                if (ancestorMatcher.test(node, base)) {
+                if (isElement(node) && ancestorMatcher.test(node, base)) {
                     return true;
                 }
             }

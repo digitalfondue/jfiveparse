@@ -1326,4 +1326,19 @@ class MiscBugsTest {
         assertEquals("<body><div><br>x</div></body>", serialized);
         assertEquals(JFiveParse.serialize(doc.getBody()), JFiveParse.serialize(JFiveParse.parse(serialized).getBody()));
     }
+
+    @Test
+    void selectorMatchThroughDocument() {
+        // B-14
+        var doc = JFiveParse.parse(
+                "<html class='a'><body class='a'><div class='a'><p id='p1'>x</p></div></body></html>");
+        assertEquals(List.of(), ids(query(doc, ":not(.a) p")));
+        assertEquals(List.of(), ids(query(doc, ":not(.a) > *")));
+        assertEquals(List.of(), ids(query(doc, ":not(*) p")));
+        assertEquals(List.of(), ids(query(doc, ":not(:has(p)) p")));
+        assertEquals(List.of(), ids(query(doc, ":has(p) > html")));
+
+        assertEquals(List.of("p1"), ids(query(doc, "p:not(.a)")));
+        assertEquals(List.of(), ids(query(doc, "*:not(.a) p")));
+    }
 }
