@@ -23,7 +23,7 @@ public final class ProcessingInstruction extends Node {
     private String data;
 
     public ProcessingInstruction(String target, String data) {
-        this.target = target;
+        this.target = Common.nullToString(target);
         this.data = Common.nullToString(data);
     }
 

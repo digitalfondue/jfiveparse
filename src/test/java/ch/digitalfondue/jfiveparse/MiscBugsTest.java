@@ -1287,4 +1287,13 @@ class MiscBugsTest {
         doc.getDocumentElement().setInnerHTML("<table></table>x");
         Assertions.assertEquals("<html><head></head><body><table></table>x</body></html>", doc.getDocumentElement().getOuterHTML());
     }
+
+    @Test
+    void processingInstructionNull() {
+        // C-18
+        ProcessingInstruction pi = new ProcessingInstruction(null, null);
+        assertEquals("null", pi.getData());
+        assertEquals("null", pi.getNodeName());
+        assertEquals("<?null d?>", JFiveParse.serialize(new ProcessingInstruction(null, "d")));
+    }
 }
