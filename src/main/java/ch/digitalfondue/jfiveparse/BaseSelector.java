@@ -356,19 +356,19 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
 
     //
     private boolean isFirstChild(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getParentNode() != null && node.isSameNode(wrapper.apply(node.getParentNode()).getFirstChild());
+        return node.getParentNode() == null || node.isSameNode(wrapper.apply(node.getParentNode()).getFirstChild());
     }
 
     private boolean isFirstElementChild(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getParentNode() != null && node.isSameNode(wrapper.apply(node.getParentNode()).getFirstElementChild());
+        return node.getParentNode() == null || node.isSameNode(wrapper.apply(node.getParentNode()).getFirstElementChild());
     }
 
     private boolean isLastChild(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getParentNode() != null && node.isSameNode(wrapper.apply(node.getParentNode()).getLastChild());
+        return node.getParentNode() == null || node.isSameNode(wrapper.apply(node.getParentNode()).getLastChild());
     }
 
     private boolean isLastElementChild(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getParentNode() != null && node.isSameNode(wrapper.apply(node.getParentNode()).getLastElementChild());
+        return node.getParentNode() == null || node.isSameNode(wrapper.apply(node.getParentNode()).getLastElementChild());
     }
 
     private static <T> boolean isElement(SelectableNode<T> node) {
@@ -384,7 +384,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     private boolean isAt(SelectableNode<T> n, IntPredicate idxPredicate, boolean reversedOrder) {
-        if (n.getParentNode() != null) {
+        if (n.getParentNode() == null) {
+            return idxPredicate.test(1);
+        } else {
             List<T> c = wrapper.apply(n.getParentNode()).getChildNodes();
             var childNodes = c;
             if (reversedOrder) {
@@ -415,7 +417,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     private boolean isAtNthOfType(SelectableNode<T> node, IntPredicate idxPredicate, boolean reversedOrder) {
-        if (node.getParentNode() != null) {
+        if (node.getParentNode() == null) {
+            return idxPredicate.test(1);
+        } else {
             var c = wrapper.apply(node.getParentNode()).getChildNodes();
             var childNodes = c;
             if (reversedOrder) {
@@ -434,11 +438,12 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
             }
             return idxPredicate.test(elemIdx);
         }
-        return false;
     }
 
     private boolean isLastOfType(SelectableNode<T> node, SelectableNode<T> base) {
-        if (node.getParentNode() != null) {
+        if (node.getParentNode() == null) {
+            return true;
+        } else {
             var childNodes = wrapper.apply(node.getParentNode()).getChildNodes();
             for (int i = childNodes.size() - 1; i >= 0; i--) {
                 var e = childNodes.get(i);
@@ -451,7 +456,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     private boolean isFirstOfType(SelectableNode<T> node, SelectableNode<T> base) {
-        if (node.getParentNode() != null) {
+        if (node.getParentNode() == null) {
+            return true;
+        } else {
             var childNodes = wrapper.apply(node.getParentNode()).getChildNodes();
             for (var e : childNodes) {
                 if (isSameType(node, wrapper.apply(e))) {

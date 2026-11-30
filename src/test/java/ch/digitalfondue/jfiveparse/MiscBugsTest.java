@@ -1341,4 +1341,43 @@ class MiscBugsTest {
         assertEquals(List.of("p1"), ids(query(doc, "p:not(.a)")));
         assertEquals(List.of(), ids(query(doc, "*:not(.a) p")));
     }
+
+    @Test
+    void selectorMatchDetached() {
+        // B-24
+        var detached = new Element("div");
+        assertTrue(detached.matches(":first-child"));
+        assertTrue(detached.matches(":last-child"));
+        assertTrue(detached.matches(":only-child"));
+        assertTrue(detached.matches(":first-of-type"));
+        assertTrue(detached.matches(":last-of-type"));
+        assertTrue(detached.matches(":only-of-type"));
+        assertTrue(detached.matches(":nth-child(1)"));
+        assertTrue(detached.matches(":nth-child(odd)"));
+        assertTrue(detached.matches(":nth-child(n)"));
+        assertTrue(detached.matches(":nth-child(-n+1)"));
+        assertTrue(detached.matches(":nth-last-child(1)"));
+        assertTrue(detached.matches(":nth-of-type(1)"));
+        assertTrue(detached.matches(":nth-last-of-type(1)"));
+
+        assertTrue(detached.matches(":is(:first-child)"));
+        assertTrue(detached.matches(":where(:only-child)"));
+        assertFalse(detached.matches(":not(:first-child)"));
+
+        assertFalse(detached.matches(":nth-child(2)"));
+        assertFalse(detached.matches(":nth-child(even)"));
+        assertFalse(detached.matches(":nth-last-child(2)"));
+        assertFalse(detached.matches(":nth-of-type(2)"));
+
+        assertFalse(detached.matches(":root"));
+
+        var document = JFiveParse.parse("<div></div><p>a</p>");
+        var div = document.getBody().getFirstElementChild();
+        var p = div.getNextElementSibling();
+        assertTrue(div.matches(":first-child"));
+        assertFalse(div.matches(":last-child"));
+        assertFalse(div.matches(":only-child"));
+        assertTrue(p.matches(":last-child"));
+        assertFalse(p.matches(":first-child"));
+    }
 }
