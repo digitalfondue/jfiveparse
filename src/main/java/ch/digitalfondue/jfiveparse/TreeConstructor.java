@@ -893,11 +893,10 @@ class TreeConstructor {
         while (true) {
             if (node == openElements.get(0)) {
                 last = true;
+                if (isHtmlFragmentParsing) {
+                    node = context;
+                }
             }
-            if (isHtmlFragmentParsing) {
-                node = context;
-            }
-
             if ((Common.isHtmlNS(node, Common.ELEMENT_TD_ID) || Common.isHtmlNS(node, Common.ELEMENT_TH_ID)) && !last) {
                 insertionMode = IM_IN_CELL;
                 break;

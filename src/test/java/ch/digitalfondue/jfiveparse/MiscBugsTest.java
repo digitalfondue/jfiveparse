@@ -1279,4 +1279,12 @@ class MiscBugsTest {
         assertDoesNotThrow(() -> document.getHead().setInnerHTML("x"));
         assertEquals("x", document.getHead().getInnerHTML());
     }
+
+    @Test
+    void parseFragmentHtml() {
+        // A-08
+        var doc = JFiveParse.parse("<div></div>");
+        doc.getDocumentElement().setInnerHTML("<table></table>x");
+        Assertions.assertEquals("<html><head></head><body><table></table>x</body></html>", doc.getDocumentElement().getOuterHTML());
+    }
 }
