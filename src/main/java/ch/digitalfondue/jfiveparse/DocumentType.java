@@ -28,8 +28,8 @@ public final class DocumentType extends Node {
 
     public DocumentType(String name, String publicId, String systemId) {
         this.name = name == null ? "" : name;
-        this.publicId = publicId;
-        this.systemId = systemId;
+        this.publicId = publicId == null ? "" : publicId;
+        this.systemId = systemId == null ? "" : systemId;
     }
 
     @Override

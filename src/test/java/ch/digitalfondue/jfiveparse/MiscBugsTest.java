@@ -1241,4 +1241,17 @@ class MiscBugsTest {
         assertEquals("i", w3doc.getElementById("x").getNodeName());
         assertNull(doc.getElementById(""));
     }
+
+    @Test
+    void doctypeNullCheck() {
+        // F-08
+        var built = new DocumentType("html", null, null);
+        var parsed = JFiveParse.parse("<!DOCTYPE html>").getDoctype();
+
+        assertEquals("", built.getPublicId());
+        assertEquals("", built.getSystemId());
+        assertEquals(JFiveParse.serialize(parsed), JFiveParse.serialize(built));
+        assertTrue(built.isEqualNode(parsed));
+        assertTrue(parsed.isEqualNode(built));
+    }
 }
