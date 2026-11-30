@@ -16,6 +16,7 @@
 package ch.digitalfondue.jfiveparse;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.util.Set;
 
@@ -168,7 +169,7 @@ public class HtmlSerializer implements NodesVisitor {
                 appendable.append('>');
             }
         } catch (IOException ioe) {
-            throw new RuntimeException(ioe);
+            throw new UncheckedIOException(ioe);
         }
     }
 
@@ -191,7 +192,7 @@ public class HtmlSerializer implements NodesVisitor {
                 }
             }
         } catch (IOException ioe) {
-            throw new RuntimeException(ioe);
+            throw new UncheckedIOException(ioe);
         }
     }
 
@@ -202,12 +203,8 @@ public class HtmlSerializer implements NodesVisitor {
     public static void serialize(Node node, Set<Option> options, Writer writer) throws IOException {
         try {
             node.traverseWithCurrentNode(new HtmlSerializer(writer, options));
-        } catch (RuntimeException e) {
-            if (e.getCause() instanceof IOException ioe) {
-                throw ioe;
-            } else {
-                throw e;
-            }
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
         }
         writer.flush();
     }
