@@ -3,7 +3,6 @@ package ch.digitalfondue.jfiveparse;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.w3c.dom.Comment;
 
 import java.io.Reader;
 import java.util.ArrayList;
@@ -223,7 +222,7 @@ class MiscBugsTest {
     void testCycle() {
         // self cycle
         var div = new Element("div");
-        Assertions.assertThrows(IllegalStateException.class, () -> div.appendChild(div));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> div.appendChild(div));
         assertEquals("<div></div>", JFiveParse.serialize(div));
 
         // root -> span -> root
@@ -232,7 +231,7 @@ class MiscBugsTest {
         var b = new Element("b");
         root.appendChild(span);
         span.appendChild(b);
-        Assertions.assertThrows(IllegalStateException.class, () -> span.replaceChild(root, b)); // cycle: root -> span -> root
+        Assertions.assertThrows(IllegalArgumentException.class, () -> span.replaceChild(root, b)); // cycle: root -> span -> root
         assertEquals("<div><span><b></b></span></div>", JFiveParse.serialize(root));
     }
 
@@ -266,9 +265,9 @@ class MiscBugsTest {
 
         var w3c = W3CDom.toW3CDocument(doc);
         assertEquals(3, w3c.getChildNodes().getLength());
-        Assertions.assertInstanceOf(Comment.class, w3c.getChildNodes().item(0));
+        Assertions.assertInstanceOf(org.w3c.dom.Comment.class, w3c.getChildNodes().item(0));
         Assertions.assertInstanceOf(org.w3c.dom.Element.class, w3c.getChildNodes().item(1));
-        Assertions.assertInstanceOf(Comment.class, w3c.getChildNodes().item(2));
+        Assertions.assertInstanceOf(org.w3c.dom.Comment.class, w3c.getChildNodes().item(2));
     }
 
     @Test
@@ -634,9 +633,9 @@ class MiscBugsTest {
 
     @Test
     void checkInsertOnNonInsertableNodes() {
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> new Text("a").appendChild(new Element("div")));
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> new Text("a").insertChildren(0, new Element("div")));
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> new Text("a").replaceChild(new Element("div"), new Element("div")));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new Text("a").appendChild(new Element("div")));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new Text("a").insertChildren(0, new Element("div")));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new Text("a").replaceChild(new Element("div"), new Element("div")));
     }
 
     @Test
@@ -1302,5 +1301,18 @@ class MiscBugsTest {
         // C-24
         var e = assertDoesNotThrow(() -> new Element(null));
         assertEquals("null", e.getNodeName());
+    }
+
+    // see https://developer.mozilla.org/en-US/docs/Web/API/Node/appendChild#exceptions
+    @Test
+    void checkAppendExceptions() {
+        // C-14
+        assertThrows(IllegalArgumentException.class, () -> new Text().appendChild(new Text()));
+        assertThrows(IllegalArgumentException.class, () -> new Comment("test").appendChild(new Text()));
+        assertThrows(IllegalArgumentException.class, () -> new DocumentType("test", "", "").appendChild(new Text()));
+        assertThrows(IllegalArgumentException.class, () -> new Document().appendChild(new Text("x")));
+
+        assertThrows(IllegalArgumentException.class, () -> new Element("div").appendChild(new Document()));
+        assertThrows(IllegalArgumentException.class, () -> new Element("div").appendChild(new DocumentType("html", "", "")));
     }
 }

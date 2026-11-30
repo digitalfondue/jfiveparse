@@ -15,6 +15,8 @@
  */
 package ch.digitalfondue.jfiveparse;
 
+import org.w3c.dom.DocumentFragment;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -153,12 +155,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      */
     public void appendChild(Node node) {
         Objects.requireNonNull(node);
-        ensureNoCycle(node);
+        checkConsistency(node);
         List<Node> childs = getMutableChildNodes();
-        if (childs == EMPTY_LIST) {
-            throw new UnsupportedOperationException("This node type does not support this method.");
-        }
-
         if (node.parentNode == this) {
             childs.remove(node);
             node.parentNode = null;
@@ -178,11 +176,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      */
     public void insertChildren(int position, Node node) {
         Objects.requireNonNull(node);
-        ensureNoCycle(node);
+        checkConsistency(node);
         List<Node> childs = getMutableChildNodes();
-        if (childs == EMPTY_LIST) {
-            throw new UnsupportedOperationException("This node type does not support this method.");
-        }
         if (position < 0 || position > childs.size()) {
             throw new IndexOutOfBoundsException("Index " + position + " is out of bound");
         }
@@ -243,14 +238,11 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     public void replaceChild(Node node, Node oldChild) {
         Objects.requireNonNull(node);
         Objects.requireNonNull(oldChild);
-        ensureNoCycle(node);
+        checkConsistency(node);
         if (node == oldChild) {
             return;
         }
         List<Node> childs = getMutableChildNodes();
-        if (childs == EMPTY_LIST) {
-            throw new UnsupportedOperationException("This node type does not support this method.");
-        }
         int idx = childs.indexOf(oldChild);
         if (idx < 0) {
             return;
@@ -692,11 +684,30 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         }
 	}
 
-    private void ensureNoCycle(Node node) {
+    private void checkConsistency(Node node) {
+
+        // Comment, Document, DocumentType, Element, Text, ProcessingInstruction
+        // CharacterData -> Text, Comment, ProcessingInstruction
+        // https://developer.mozilla.org/en-US/docs/Web/API/Node/appendChild#exceptions
+        if (!(this instanceof Document || this instanceof Element)) {
+            throw new IllegalArgumentException("Cannot append to a parent of type " + node.getNodeName());
+        }
+        if (!(node instanceof DocumentType || node instanceof Element ||
+                node instanceof Text || node instanceof Comment || node instanceof ProcessingInstruction)) {
+            throw new IllegalArgumentException("Cannot append node of type " + node.getNodeName());
+        }
+        if (node instanceof Text && this instanceof Document) {
+            throw new IllegalArgumentException("Cannot append a Text to a Document");
+        }
+        if (node instanceof DocumentType && !(this instanceof Document)) {
+            throw new IllegalArgumentException("Cannot append a DocumentType to a non Document");
+        }
         for (Node p = this; p != null; p = p.parentNode) {
             if (p == node) {
-                throw new IllegalStateException("The new child element contains the parent");
+                throw new IllegalArgumentException("The new child element contains the parent");
             }
         }
+
+        // TODO: will also need to check the case of document with more than one element + document fragment
     }
 }
