@@ -1380,4 +1380,12 @@ class MiscBugsTest {
         assertTrue(p.matches(":last-child"));
         assertFalse(p.matches(":first-child"));
     }
+
+    @Test
+    void originalTagCaseHTML() {
+        // D-16
+        var doc = JFiveParse.parse("<HTML><HEAD></HEAD><BODY>x</BODY></HTML>");
+        assertEquals("<html><head></head><body>x</body></html>", HtmlSerializer.serialize(doc));
+        assertEquals("<HTML><HEAD></HEAD><BODY>x</BODY></HTML>", HtmlSerializer.serialize(doc, Set.of(Option.PRINT_ORIGINAL_TAG_CASE)));
+    }
 }

@@ -214,7 +214,7 @@ class TreeConstructor {
             initial(tokenType, this);
             break;
         case IM_BEFORE_HTML:
-            beforeHtml(tokenType, tagName, tagNameID, this);
+            beforeHtml(tokenType, tagNameID, this);
             break;
         case IM_BEFORE_HEAD:
             beforeHead(tokenType, tagName, tagNameID, this);
@@ -1339,7 +1339,7 @@ class TreeConstructor {
         treeConstructor.dispatch();
     }
 
-    static void beforeHtml(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
+    static void beforeHtml(int tokenType, int tagNameID, TreeConstructor treeConstructor) {
 
         switch (tokenType) {
             case TT_CHARACTER:
@@ -1358,14 +1358,14 @@ class TreeConstructor {
                 handleEndTagHtml(tagNameID, treeConstructor);
                 break;
             case TT_START_TAG:
-                handleStartTagHtml(tagName, tagNameID, treeConstructor);
+                handleStartTagHtml(tagNameID, treeConstructor);
                 break;
         }
     }
 
-    private static void handleStartTagHtml(String tagName, int tagNameID, TreeConstructor treeConstructor) {
+    private static void handleStartTagHtml(int tagNameID, TreeConstructor treeConstructor) {
         if (Common.ELEMENT_HTML_ID == tagNameID) {
-            Element html = TreeConstructor.buildElement("html", Common.ELEMENT_HTML_ID, tagName, Node.NAMESPACE_HTML, Node.NAMESPACE_HTML_ID, treeConstructor.getAttributes());
+            Element html = TreeConstructor.buildElement("html", Common.ELEMENT_HTML_ID, treeConstructor.originalTagName, Node.NAMESPACE_HTML, Node.NAMESPACE_HTML_ID, treeConstructor.getAttributes());
             treeConstructor.addToOpenElements(html);
             treeConstructor.getDocument().appendChild(html);
             treeConstructor.setInsertionMode(IM_BEFORE_HEAD);
