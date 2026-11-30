@@ -3288,7 +3288,7 @@ class TreeConstructor {
             treeConstructor.insertionModeInHtmlContent();
         } else if (tokenType == TT_START_TAG) {
             anyOtherStartTag(tagName, treeConstructor);
-        } else if (tokenType == TT_END_TAG && Common.isScriptSVGNS(treeConstructor.getCurrentNode())) {
+        } else if (Common.isEndTagNamed(tokenType, ELEMENT_SCRIPT_ID, tagNameID) && Common.isScriptSVGNS(treeConstructor.getCurrentNode())) {
             // we don't execute scripts
             treeConstructor.popCurrentNode();
         } else if (tokenType == TT_END_TAG) {

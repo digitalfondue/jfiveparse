@@ -1222,4 +1222,11 @@ class MiscBugsTest {
         assertEquals(List.of(), ids(query(doc, "[x|class~=html]", alias)));
         assertEquals(List.of(), ids(query(doc, "[y|class~=html]", alias)));
     }
+
+    @Test
+    void treeConstructorSvgScript() {
+        // E-10
+        var doc = JFiveParse.parse("<div><svg><script></desc><circle r=1></circle></svg></div>");
+        assertEquals("<div><svg><script><circle r=\"1\"></circle></script></svg></div>", doc.getBody().getInnerHTML());
+    }
 }
