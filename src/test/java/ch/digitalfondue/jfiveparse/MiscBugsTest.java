@@ -1254,4 +1254,19 @@ class MiscBugsTest {
         assertTrue(built.isEqualNode(parsed));
         assertTrue(parsed.isEqualNode(built));
     }
+
+    @Test
+    void framesetFalseForNonEmptyTextRun() {
+        // fix bug where, in an optimization, we forgot to set the framesetOkToFalse (we copied the data in bulk
+        // without checking if there was some non isTabLfFfCrOrSpace chars...)
+        // A-10
+
+        // this trigger the bug (we have a 'x' inside the div)
+        assertEquals("<html><head></head><body><div> x</div></body></html>",
+                JFiveParse.serialize(JFiveParse.parse("<div> x</div><frameset></frameset>")));
+
+        // this does not trigger the bug (we only have empty spaces inside the div)
+        assertEquals("<html><head></head><frameset></frameset></html>",
+                JFiveParse.serialize(JFiveParse.parse("<div> </div><frameset></frameset>")));
+    }
 }

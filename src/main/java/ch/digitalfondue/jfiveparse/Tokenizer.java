@@ -27,7 +27,7 @@ import java.util.Locale;
  */
 final class Tokenizer {
 
-    private final TreeConstructor tokenHandler;
+    final TreeConstructor tokenHandler;
 
     private int state;
 
@@ -840,7 +840,7 @@ final class Tokenizer {
                 int currentInsertionMode = tokenizer.getTokenHandlerInsertionMode();
                 ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
                 if (tokenizer.state == RCDATA_STATE && previousInsertionMode == currentInsertionMode && textNode != null) {
-                    int internalChr = processedInputStream.readUntil(textNode, true, true);
+                    int internalChr = processedInputStream.readUntil(textNode, true, true, null);
                     switch (internalChr) {
                         case Characters.AMPERSAND:
                             tokenizer.setState(CHARACTER_REFERENCE_IN_RCDATA_STATE);
@@ -970,7 +970,7 @@ final class Tokenizer {
 
                 // optimization: bypass if possible
                 if (tokenizer.state == SCRIPT_DATA_STATE && previousInsertionMode == currentInsertionMode && textNode != null) {
-                    int internalChr = processedInputStream.readUntil(textNode, false, true);
+                    int internalChr = processedInputStream.readUntil(textNode, false, true, null);
                     switch (internalChr) {
                         case Characters.EOF:
                             tokenizer.resetTokenHandlerInsertCharacterPreviousTextNode();
@@ -1413,7 +1413,7 @@ final class Tokenizer {
                 int currentInsertionMode = tokenizer.getTokenHandlerInsertionMode();
                 ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
                 if (tokenizer.state == PLAINTEXT_STATE && previousInsertionMode == currentInsertionMode && textNode != null) {
-                    int internalChr = processedInputStream.readUntil(textNode, false, false);
+                    int internalChr = processedInputStream.readUntil(textNode, false, false, null);
                     switch (internalChr) {
                         case Characters.NULL:
                             tokenizer.emitParseError();
@@ -1452,7 +1452,7 @@ final class Tokenizer {
                 int currentInsertionMode = tokenizer.getTokenHandlerInsertionMode();
                 ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
                 if (tokenizer.state == RAWTEXT_STATE && previousInsertionMode == currentInsertionMode && textNode != null) {
-                    int internalChr = processedInputStream.readUntil(textNode, false, true);
+                    int internalChr = processedInputStream.readUntil(textNode, false, true, null);
                     switch (internalChr) {
                         case Characters.LESSTHAN_SIGN:
                             tokenizer.setState(RAWTEXT_LESS_THAN_SIGN_STATE);
@@ -2577,7 +2577,7 @@ final class Tokenizer {
                         && (currentInsertionMode == TreeConstructor.IM_IN_BODY || currentInsertionMode == TreeConstructor.IM_IN_CELL)
                         && tokenizer.isTokenHandlerInHtmlContent() && textNode != null) {
 
-                    int internalChr = processedInputStream.readUntil(textNode, true, true);
+                    int internalChr = processedInputStream.readUntil(textNode, true, true, tokenizer);
                     switch (internalChr) {
                         case Characters.EOF:
                             tokenizer.resetTokenHandlerInsertCharacterPreviousTextNode();

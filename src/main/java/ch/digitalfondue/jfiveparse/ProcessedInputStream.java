@@ -84,16 +84,20 @@ class ProcessedInputStream {
         }
     }
 
-    int readUntil(ResizableCharBuilder builder, boolean stopAtAmpersand, boolean stopAtLessThan) {
+    // if tokenizer is not null, it will set framesetOkToFalse if the character is not a whitespace
+    int readUntil(ResizableCharBuilder builder, boolean stopAtAmpersand, boolean stopAtLessThan, Tokenizer tokenizer) {
         int chr;
         while (!buffer.isEmpty) {
             chr = buffer.removeFirst();
             if ((stopAtAmpersand && chr == Characters.AMPERSAND) || (stopAtLessThan && chr == Characters.LESSTHAN_SIGN) || chr == Characters.NULL || chr == Characters.EOF) {
                 return chr;
             }
+            if (tokenizer != null && !Common.isTabLfFfCrOrSpace(chr)) {
+                tokenizer.tokenHandler.framesetOkToFalse();
+            }
             builder.append((char) chr);
         }
-        return readUntilInternal(builder, stopAtAmpersand, stopAtLessThan);
+        return readUntilInternal(builder, stopAtAmpersand, stopAtLessThan, tokenizer);
     }
 
     int readUntilAttributeValue(ResizableCharBuilder builder, int quoteChar, boolean stopAtAmpersand) {
@@ -168,7 +172,7 @@ class ProcessedInputStream {
         return readUntilCommentInternal(builder);
     }
 
-    private int readUntilInternal(ResizableCharBuilder builder, boolean stopAtAmpersand, boolean stopAtLessThan) {
+    private int readUntilInternal(ResizableCharBuilder builder, boolean stopAtAmpersand, boolean stopAtLessThan, Tokenizer tokenizer) {
         for (;;) {
             if (buffPos >= buffCount) {
                 if (!fill()) {
@@ -183,6 +187,9 @@ class ProcessedInputStream {
                     builder.append(buff, buffPos, i - buffPos);
                     buffPos = i + 1;
                     return c;
+                }
+                if (tokenizer != null && !Common.isTabLfFfCrOrSpace(c)) {
+                    tokenizer.tokenHandler.framesetOkToFalse();
                 }
                 i++;
             }
