@@ -1269,4 +1269,14 @@ class MiscBugsTest {
         assertEquals("<html><head></head><frameset></frameset></html>",
                 JFiveParse.serialize(JFiveParse.parse("<div> </div><frameset></frameset>")));
     }
+
+    @Test
+    void parseFragmentHead() {
+        // A-07
+        var res = assertDoesNotThrow(() -> JFiveParse.parseFragment(new Element("head"), "x", Option.EMPTY_OPTIONS));
+        assertEquals("x", res.get(0).getTextContent());
+        var document = JFiveParse.parse("<html><head></head><body></body></html>");
+        assertDoesNotThrow(() -> document.getHead().setInnerHTML("x"));
+        assertEquals("x", document.getHead().getInnerHTML());
+    }
 }

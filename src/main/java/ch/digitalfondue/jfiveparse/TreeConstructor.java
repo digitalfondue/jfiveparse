@@ -919,7 +919,7 @@ class TreeConstructor {
             } else if (Common.isHtmlNS(node, Common.ELEMENT_TEMPLATE_ID)) {
                 insertionMode = stackTemplatesInsertionMode.get(stackTemplatesInsertionMode.size() - 1);
                 break;
-            } else if (Common.isHtmlNS(node, Common.ELEMENT_HEAD_ID)) {
+            } else if (Common.isHtmlNS(node, Common.ELEMENT_HEAD_ID) && !last) {
                 insertionMode = IM_IN_HEAD;
                 break;
             } else if (Common.isHtmlNS(node, Common.ELEMENT_BODY_ID)) {
