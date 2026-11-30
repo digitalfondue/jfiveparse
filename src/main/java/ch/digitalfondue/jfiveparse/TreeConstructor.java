@@ -866,6 +866,7 @@ class TreeConstructor {
 
     void emitEndTagToken(ResizableCharBuilder name) {
         setTagName(name);
+        this.originalTagName = this.tagName;
         tokenType = TT_END_TAG;
         dispatch();
     }

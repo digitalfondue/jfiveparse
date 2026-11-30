@@ -1315,4 +1315,15 @@ class MiscBugsTest {
         assertThrows(IllegalArgumentException.class, () -> new Element("div").appendChild(new Document()));
         assertThrows(IllegalArgumentException.class, () -> new Element("div").appendChild(new DocumentType("html", "", "")));
     }
+
+    @Test
+    void checkOriginalTagCaseEndTagIssue() {
+        // D-07
+        var doc = JFiveParse.parse("<div></br>x</div>");
+        var br = doc.getElementsByTagName("br").get(0);
+        assertEquals("br", br.getNodeName());
+        String serialized = JFiveParse.serialize(doc.getBody(), Set.of(Option.PRINT_ORIGINAL_TAG_CASE));
+        assertEquals("<body><div><br>x</div></body>", serialized);
+        assertEquals(JFiveParse.serialize(doc.getBody()), JFiveParse.serialize(JFiveParse.parse(serialized).getBody()));
+    }
 }
