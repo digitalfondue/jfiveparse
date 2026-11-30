@@ -134,6 +134,7 @@ public final class W3CDom {
         final Document document;
         org.w3c.dom.Node currentNode;
         final ArrayDeque<Map<String, String>> xmlNamespaces = new ArrayDeque<>();
+        final Set<String> ids = new HashSet<>();
 
         W3CDNodeVisitor(Document document, Element documentElement) {
             this.document = document;
@@ -206,7 +207,7 @@ public final class W3CDom {
                         if (attrNs == null) {
                             // TODO: handle attribute id (check also namespace)
                             e.setAttribute(attr.getName(), attr.getValue());
-                            if ("id".equals(attr.getName())) {
+                            if ("id".equals(attr.getName()) && !attr.getValue().isEmpty() && ids.add(attr.getValue())) {
                                 e.setIdAttribute("id", true);
                             }
                         } else {

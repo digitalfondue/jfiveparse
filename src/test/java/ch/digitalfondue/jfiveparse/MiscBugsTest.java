@@ -1229,4 +1229,16 @@ class MiscBugsTest {
         var doc = JFiveParse.parse("<div><svg><script></desc><circle r=1></circle></svg></div>");
         assertEquals("<div><svg><script><circle r=\"1\"></circle></script></svg></div>", doc.getBody().getInnerHTML());
     }
+
+    @Test
+    void idW3CDom() {
+        // F-10
+        var doc = JFiveParse.parse("<body><i id=x>1</i><b id=x>2</b><u id=x>3</u></body>");
+        assertEquals("i", doc.getElementById("x").getNodeName());
+        assertNull(doc.getElementById(""));
+
+        var w3doc = W3CDom.toW3CDocument(doc);
+        assertEquals("i", w3doc.getElementById("x").getNodeName());
+        assertNull(doc.getElementById(""));
+    }
 }
