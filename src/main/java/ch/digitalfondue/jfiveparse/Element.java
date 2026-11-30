@@ -59,7 +59,8 @@ public final class Element extends Node implements SelectableElement<Node> {
      * @param attributes
      */
     public Element(String name, String nameSpace, Attributes attributes) {
-        if (Common.isEmpty(name)) {
+        name = Common.nullToString(name);
+        if (name.isEmpty()) {
             throw new IllegalArgumentException("Tag name ('" + name + "') is not valid.");
         }
         nameSpace = Common.notEmpty(nameSpace) ? nameSpace : null;

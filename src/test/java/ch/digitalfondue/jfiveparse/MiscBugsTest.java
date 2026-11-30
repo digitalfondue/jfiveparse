@@ -1296,4 +1296,11 @@ class MiscBugsTest {
         assertEquals("null", pi.getNodeName());
         assertEquals("<?null d?>", JFiveParse.serialize(new ProcessingInstruction(null, "d")));
     }
+
+    @Test
+    void acceptNullAsElementName() {
+        // C-24
+        var e = assertDoesNotThrow(() -> new Element(null));
+        assertEquals("null", e.getNodeName());
+    }
 }
