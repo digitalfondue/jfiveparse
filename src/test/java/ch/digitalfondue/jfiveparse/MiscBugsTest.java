@@ -1388,4 +1388,15 @@ class MiscBugsTest {
         assertEquals("<html><head></head><body>x</body></html>", HtmlSerializer.serialize(doc));
         assertEquals("<HTML><HEAD></HEAD><BODY>x</BODY></HTML>", HtmlSerializer.serialize(doc, Set.of(Option.PRINT_ORIGINAL_TAG_CASE)));
     }
+
+    @Test
+    void childNodesCollectionShouldBeAView() {
+        // C-15
+        var div = new Element("div");
+        List<Node> view = div.getChildNodes();
+        div.appendChild(new Text("t"));
+        div.appendChild(new Comment("c"));
+        assertEquals(2, div.getChildCount());
+        assertEquals(2, view.size());
+    }
 }

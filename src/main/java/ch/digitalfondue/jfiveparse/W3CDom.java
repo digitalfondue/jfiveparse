@@ -273,6 +273,11 @@ public final class W3CDom {
         }
 
         @Override
+        public boolean hasChildNodes() {
+            return node.hasChildNodes();
+        }
+
+        @Override
         public List<org.w3c.dom.Node> getChildNodes() {
             var c = node.getChildNodes();
             return new Common.NodeList<>(c.getLength(), c::item);

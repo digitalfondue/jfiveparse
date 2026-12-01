@@ -387,7 +387,11 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         if (n.getParentNode() == null) {
             return idxPredicate.test(1);
         } else {
-            List<T> c = wrapper.apply(n.getParentNode()).getChildNodes();
+            var parentNode = wrapper.apply(n.getParentNode());
+            if (!parentNode.hasChildNodes()) {
+                return false;
+            }
+            List<T> c = parentNode.getChildNodes();
             var childNodes = c;
             if (reversedOrder) {
                 int size = c.size();
@@ -420,7 +424,11 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         if (node.getParentNode() == null) {
             return idxPredicate.test(1);
         } else {
-            var c = wrapper.apply(node.getParentNode()).getChildNodes();
+            var parentNode = wrapper.apply(node.getParentNode());
+            if (!parentNode.hasChildNodes()) {
+                return false;
+            }
+            var c = parentNode.getChildNodes();
             var childNodes = c;
             if (reversedOrder) {
                 int size = c.size();
@@ -444,7 +452,11 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         if (node.getParentNode() == null) {
             return true;
         } else {
-            var childNodes = wrapper.apply(node.getParentNode()).getChildNodes();
+            var parentNode = wrapper.apply(node.getParentNode());
+            if (!parentNode.hasChildNodes()) {
+                return false;
+            }
+            var childNodes = parentNode.getChildNodes();
             for (int i = childNodes.size() - 1; i >= 0; i--) {
                 var e = childNodes.get(i);
                 if (isSameType(node, wrapper.apply(e))) {
@@ -459,7 +471,11 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         if (node.getParentNode() == null) {
             return true;
         } else {
-            var childNodes = wrapper.apply(node.getParentNode()).getChildNodes();
+            var parentNode = wrapper.apply(node.getParentNode());
+            if (!parentNode.hasChildNodes()) {
+                return false;
+            }
+            var childNodes = parentNode.getChildNodes();
             for (var e : childNodes) {
                 if (isSameType(node, wrapper.apply(e))) {
                     return node.isSameNode(e);
@@ -470,7 +486,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     private boolean isEmpty(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getChildNodes().stream().noneMatch(s -> {
+        return !node.hasChildNodes() || node.getChildNodes().stream().noneMatch(s -> {
             var ws = wrapper.apply(s);
             return isElement(ws) || (ws.getNodeType() == Node.TEXT_NODE && Common.notEmpty(ws.getTextContent()));
         });

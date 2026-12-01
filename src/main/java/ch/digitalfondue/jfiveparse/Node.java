@@ -409,6 +409,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     /**
      * @return true if this node has at least one child.
      */
+    @Override
     public boolean hasChildNodes() {
         return !getRawChildNodes().isEmpty();
     }

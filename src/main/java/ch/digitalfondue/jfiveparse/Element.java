@@ -98,7 +98,7 @@ public final class Element extends Node implements SelectableElement<Node> {
      */
     @Override
     public List<Node> getChildNodes() {
-        return childNodes == null ? EMPTY_LIST : Collections.unmodifiableList(childNodes);
+        return Collections.unmodifiableList(getMutableChildNodes());
     }
 
     @Override
