@@ -119,6 +119,7 @@ public class Parser {
     }
 
     private List<Node> parseFragment(ProcessedInputStream is, Element node) {
+        Objects.requireNonNull(node, "element must not be null");
 
         // 1 when creating a tree constructor, a document is automatically
         // created (good idea? y/n?)

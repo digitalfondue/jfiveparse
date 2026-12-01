@@ -1399,4 +1399,11 @@ class MiscBugsTest {
         assertEquals(2, div.getChildCount());
         assertEquals(2, view.size());
     }
+
+    @Test
+    void checkParseFragmentParams() {
+        // E-05
+        var e = assertThrows(NullPointerException.class, () -> JFiveParse.parseFragment(null, "test",  Option.EMPTY_OPTIONS));
+        assertEquals("element must not be null", e.getMessage());
+    }
 }
