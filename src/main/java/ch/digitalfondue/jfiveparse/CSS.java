@@ -570,8 +570,8 @@ final class CSS {
                                 throw new ParserException("Comment was not terminated");
                             }
                             selectorIndex = endIndex + 2;
-                            // Remove leading whitespace
-                            if (tokens.isEmpty()) {
+                            // Remove whitespace (also after a combinator)
+                            if (tokens.isEmpty() || lastToken() instanceof Combinator) {
                                 stripWhitespace(0);
                             }
 

@@ -1406,4 +1406,24 @@ class MiscBugsTest {
         var e = assertThrows(NullPointerException.class, () -> JFiveParse.parseFragment(null, "test",  Option.EMPTY_OPTIONS));
         assertEquals("element must not be null", e.getMessage());
     }
+
+    @Test
+    void cssParserCommentValidation() {
+        // B-25
+        var doc = JFiveParse.parse("<div id=a><p id=b><span id=c>t</span></p></div><ul id=u><li id=l1>1</li><li id=l2>2</li></ul>");
+        assertEquals(List.of("b"), ids(query(doc, "div > /* child */ p")));
+        assertEquals(List.of("b"), ids(query(doc, "div >/**/ p")));
+        assertEquals(List.of("b"), ids(query(doc, "div /* c */ > /* c */ p")));
+        assertEquals(List.of("b"), ids(query(doc, "div >  /* c */  p")));
+        assertEquals(List.of("l2"), ids(query(doc, "li /* c */ + /* c */ li")));
+        assertEquals(List.of("l2"), ids(query(doc, "li ~ /* c */ li")));
+
+        assertEquals(query(doc, ":is(div > p)"), query(doc, ":is(div > /* c */ p)"));
+        assertEquals(query(doc, ":not(div > p)"), query(doc, ":not(div > /* c */ p)"));
+        assertEquals(query(doc, ":has(> p)"), query(doc, ":has(> /* c */ p)"));
+
+        var b = doc.getElementById("b");
+        assertTrue(b.matches("div > /* c */ p"));
+
+    }
 }
