@@ -1424,6 +1424,23 @@ class MiscBugsTest {
 
         var b = doc.getElementById("b");
         assertTrue(b.matches("div > /* c */ p"));
+    }
 
+    @Test
+    void cssParserFinalUnclosedCommentIsAcceptable() {
+        // B-30
+        var doc = JFiveParse.parse("<div id=d1><p id=p1 a=1>t</p></div><span id=s1>u</span>");
+
+        assertEquals(List.of("d1"), ids(query(doc, "div/*")));
+        assertEquals(List.of("d1"), ids(query(doc, "div /*")));
+        assertEquals(List.of("d1"), ids(query(doc, "div/* a long comment")));
+        assertEquals(List.of("p1"), ids(query(doc, "p[a]/*")));
+        assertEquals(List.of("p1"), ids(query(doc, "p[a]/* more")));
+        assertEquals(List.of("d1"), ids(query(doc, "div/**/")));
+        assertEquals(List.of("p1"), ids(query(doc, "div/**/ p[a]/*")));
+
+
+        assertThrows(ParserException.class, () -> Selector.parseSelector("/*"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector(""));
     }
 }

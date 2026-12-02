@@ -566,10 +566,7 @@ final class CSS {
                     default: {
                         if (selector.startsWith("/*", selectorIndex)) {
                             int endIndex = selector.indexOf("*/", selectorIndex + 2);
-                            if (endIndex < 0) {
-                                throw new ParserException("Comment was not terminated");
-                            }
-                            selectorIndex = endIndex + 2;
+                            selectorIndex = endIndex < 0 ? selectorLength : endIndex + 2;
                             // Remove whitespace (also after a combinator)
                             if (tokens.isEmpty() || lastToken() instanceof Combinator) {
                                 stripWhitespace(0);
