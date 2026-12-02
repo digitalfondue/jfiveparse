@@ -154,9 +154,9 @@ public final class Element extends Node implements SelectableElement<Node> {
         }
     }
 
-    private static Element checkParentNoteInsertAdjacent(Node parentNode, String position) {
+    private static Element checkParentNoteInsertAdjacent(Node parentNode) {
         if (parentNode == null) {
-            throw new IllegalArgumentException("The element has no parent. Cannot use " + position + ".");
+            return null;
         }
         if (!(parentNode instanceof Element parentNodeElement)) {
             throw new IllegalArgumentException("The parent node is not an element.");
@@ -170,7 +170,9 @@ public final class Element extends Node implements SelectableElement<Node> {
         Node parentNode = getParentNode();
         switch (position) {
             case "beforebegin":
-                checkParentNoteInsertAdjacent(parentNode, "beforebegin");
+                if (checkParentNoteInsertAdjacent(parentNode) == null) {
+                    return null;
+                }
                 parentNode.insertBefore(node, this);
                 break;
             case "afterbegin":
@@ -180,7 +182,9 @@ public final class Element extends Node implements SelectableElement<Node> {
                 appendChild(node);
                 break;
             case "afterend":
-                checkParentNoteInsertAdjacent(parentNode, "afterend");
+                if(checkParentNoteInsertAdjacent(parentNode) == null) {
+                    return null;
+                }
                 parentNode.insertChildren(parentNode.getRawChildNodes().indexOf(this) + 1, node);
                 break;
             default:
@@ -206,7 +210,10 @@ public final class Element extends Node implements SelectableElement<Node> {
 
         switch (position) {
             case "beforebegin":
-                Element beforeBeginContext = checkParentNoteInsertAdjacent(parentNode, "beforebegin");
+                Element beforeBeginContext = checkParentNoteInsertAdjacent(parentNode);
+                if (beforeBeginContext == null) {
+                    return;
+                }
                 for (Node node : parser.parseFragment(beforeBeginContext, html)) {
                     parentNode.insertBefore(node, this);
                 }
@@ -223,7 +230,10 @@ public final class Element extends Node implements SelectableElement<Node> {
                 }
                 break;
             case "afterend":
-                Element afterEndContext = checkParentNoteInsertAdjacent(parentNode, "afterend");
+                Element afterEndContext = checkParentNoteInsertAdjacent(parentNode);
+                if (afterEndContext == null) {
+                    return;
+                }
                 int afterEndIndex = parentNode.getRawChildNodes().indexOf(this) + 1;
                 for (Node node : parser.parseFragment(afterEndContext, html)) {
                     parentNode.insertChildren(afterEndIndex++, node);

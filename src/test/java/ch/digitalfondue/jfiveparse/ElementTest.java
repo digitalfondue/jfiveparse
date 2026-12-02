@@ -50,8 +50,8 @@ class ElementTest {
     void beforeBeginWithoutParent() {
         Element startNode = (Element) parser.parseFragment(new Element("div"), "<div><p id=myid>foo</p></div>").get(0);
         startNode.parentNode = null;
-        assertThrows(IllegalArgumentException.class, () ->
-            startNode.insertAdjacentHTML("beforebegin", "<!-- beforebegin -->"));
+        assertDoesNotThrow(() -> startNode.insertAdjacentHTML("beforebegin", "<!-- beforebegin -->"));
+        assertEquals("<div><p id=\"myid\">foo</p></div>", startNode.getOuterHTML());
     }
 
     @Test
@@ -90,8 +90,8 @@ class ElementTest {
     void afterEndWithoutParent() {
         Element startNode = (Element) parser.parseFragment(new Element("div"), "<div><p id=myid>foo</p></div>").get(0);
         startNode.parentNode = null;
-        assertThrows(IllegalArgumentException.class, () ->
-            startNode.insertAdjacentHTML("afterend", "<!-- beforebegin -->"));
+        assertDoesNotThrow(() -> startNode.insertAdjacentHTML("afterend", "<!-- beforebegin -->"));
+        assertEquals("<div><p id=\"myid\">foo</p></div>", startNode.getOuterHTML());
     }
 
     @Test()

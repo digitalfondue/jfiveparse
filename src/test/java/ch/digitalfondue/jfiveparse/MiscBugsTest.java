@@ -1443,4 +1443,20 @@ class MiscBugsTest {
         assertThrows(ParserException.class, () -> Selector.parseSelector("/*"));
         assertThrows(ParserException.class, () -> Selector.parseSelector(""));
     }
+
+    @Test
+    void dontLaunchExceptionOnNullParentForInsertAdjacentBeforeBeginAfterEnd() {
+        // C-26
+        var detached = new Element("div");
+
+        assertNull(detached.insertAdjacentElement("beforebegin", new Element("span")));
+        assertNull(detached.insertAdjacentElement("afterend", new Element("span")));
+        detached.insertAdjacentText("beforebegin", "x");
+        detached.insertAdjacentText("afterend", "x");
+        detached.insertAdjacentHTML("beforebegin", "<b>x</b>");
+        detached.insertAdjacentHTML("afterend", "<b>x</b>");
+
+        assertEquals(0, detached.getChildCount());
+        assertEquals("", detached.getInnerHTML());
+    }
 }
