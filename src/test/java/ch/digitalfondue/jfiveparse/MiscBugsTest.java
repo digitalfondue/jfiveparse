@@ -1459,4 +1459,26 @@ class MiscBugsTest {
         assertEquals(0, detached.getChildCount());
         assertEquals("", detached.getInnerHTML());
     }
+
+    @Test
+    void escapedAsteriskVsUniversal() {
+        // B-27
+        var doc = JFiveParse.parse("<html><head><title>t</title></head><body><div id=d1>a</div><p id=p1 class=x>b</p><span id=s1>c</span></body></html>");
+        int elementCount = query(doc, "*").size();
+        assertEquals(7, elementCount);
+
+        assertEquals(0, query(doc, "\\2a").size());
+        assertEquals(0, query(doc, "\\00002a").size());
+        assertEquals(0, query(doc, "\\2A").size());
+        assertEquals(0, query(doc, "div \\2a").size());
+        assertEquals(0, query(doc, "\\2a.x").size());
+        assertEquals(0, query(doc, ":is(\\2a)").size());
+        assertEquals(elementCount, query(doc, ":not(\\2a)").size());
+        assertEquals(0, query(doc, "\\2a|\\2a").size());
+
+
+        assertEquals(elementCount, query(doc, "*").size());
+        assertEquals(0, query(doc, ":not(*)").size());
+        assertEquals(elementCount - 1, query(doc, "*|* > *").size());
+    }
 }

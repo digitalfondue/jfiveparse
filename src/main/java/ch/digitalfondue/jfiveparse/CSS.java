@@ -576,8 +576,10 @@ final class CSS {
                         }
                         String namespace = null;
                         String name;
+                        boolean universal = false;
                         if (firstChar == '*') {
                             selectorIndex += 1;
+                            universal = true;
                             name = "*";
                         } else if (firstChar == '|') {
                             name = "";
@@ -595,9 +597,11 @@ final class CSS {
                             namespace = name;
                             if (charAt(selectorIndex + 1) == '*') {
                                 name = "*";
+                                universal = true;
                                 selectorIndex += 2;
                             } else {
                                 name = getName(1);
+                                universal = false;
                             }
                         }
                         // handle case tagName/*comment*/anotherTagName -> 2 consecutive TagSelector/UniversalSelector should
@@ -606,7 +610,7 @@ final class CSS {
                         if (ltoken instanceof UniversalSelector || ltoken instanceof TagSelector) {
                             throw new ParserException(selector + " is not a valid selector");
                         }
-                        tokens.add("*".equals(name)  ? new UniversalSelector(namespace) : new TagSelector(name, namespace));
+                        tokens.add(universal ? new UniversalSelector(namespace) : new TagSelector(name, namespace));
                     }
                 }
             }

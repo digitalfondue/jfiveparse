@@ -36,11 +36,14 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R element(String name, String namespace) {
+        return element(name, namespace, "*".equals(name));
+    }
+
+    private R element(String name, String namespace, boolean anyName) {
         String namespaceToMatch = (namespace == null || namespace.isEmpty())
                 ? null
                 : nameSpaceAlias.getOrDefault(namespace, namespace);
         boolean anyNamespace = "*".equals(namespaceToMatch);
-        boolean anyName = "*".equals(name);
         var toLowerCasedName = Common.convertToAsciiLowerCase(name);
         matchers.add((node, base) -> node instanceof SelectableElement<?> ce &&
                 (anyName || toLowerCasedName.equals(Common.convertToAsciiLowerCase(ce.getNodeName())))
@@ -246,9 +249,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 }
             } else if (part instanceof CSS.TagSelector t) {
                 if (t.namespace == null || "*".equals(t.namespace)) {
-                    res.element(t.name);
+                    res.element(t.name, "*", false);
                 } else {
-                    res.element(t.name, t.namespace);
+                    res.element(t.name, t.namespace, false);
                 }
             } else if (part instanceof CSS.AttributeSelector a) {
                 var action = a.action;
