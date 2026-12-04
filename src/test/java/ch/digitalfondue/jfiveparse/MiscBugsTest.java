@@ -1498,4 +1498,15 @@ class MiscBugsTest {
         assertEquals(List.of(doc.getElementById("t")), query(doc, "[a=\\110000]"));
         assertEquals(List.of(found, doc.getElementById("x")), query(doc, "#\\110000, #x"));
     }
+
+
+    @Test
+    void resetAttributeQuoteTypeOnSetValue() {
+        // A-01
+        var div = JFiveParse.parse("<body><div title=hello></div></body>").getElementsByTagName("div").get(0);
+        div.setAttribute("title", "hello world");
+        // even if original -> set reset to double quote, this avoid serialization bugs
+        assertEquals("<div title=\"hello world\"></div>", JFiveParse.serialize(div, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTE_QUOTE)));
+
+    }
 }

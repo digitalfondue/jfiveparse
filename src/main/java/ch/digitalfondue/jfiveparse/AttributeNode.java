@@ -113,6 +113,9 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
 
     public void setValue(String value) {
         this.value = Common.nullToString(value);
+        if (misc != null) {
+            misc.attributeQuoteType = Tokenizer.ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE;
+        }
     }
 
     public String getNamespace() {
