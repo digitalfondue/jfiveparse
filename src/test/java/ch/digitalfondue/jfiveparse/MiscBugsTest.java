@@ -1507,6 +1507,28 @@ class MiscBugsTest {
         div.setAttribute("title", "hello world");
         // even if original -> set reset to double quote, this avoid serialization bugs
         assertEquals("<div title=\"hello world\"></div>", JFiveParse.serialize(div, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTE_QUOTE)));
+    }
 
+    @Test
+    void cssIdentifierNonAsciiCodePoint() {
+        // B-21
+        var nbsp = "\u00a0";
+        var copyright = "\u00a9";
+        var emoji = new String(Character.toChars(0x1F600));
+        var doc = JFiveParse.parse(
+                "<div id=e1 class=\"c" + copyright + "d\">a</div>" +
+                        "<div id=\"n" + nbsp + "x\">b</div>" +
+                        "<div id=\"s" + emoji + "t\" class=\"u" + emoji + "v\">c</div>" +
+                        "<div id=\"" + copyright + "\">d</div>" +
+                        "<div id=e5 a" + copyright + "b=\"v\">e</div>"
+        );
+        assertEquals(List.of("n\u00a0x"), ids(query(doc, "#n\\A0 x")));
+        assertEquals(List.of("n\u00a0x"), ids(query(doc, "#n" + nbsp + "x")));
+        assertEquals(List.of("e1"), ids(query(doc, ".c" + copyright + "d")));
+        assertEquals(List.of(copyright), ids(query(doc, "#" + copyright)));
+        assertEquals(List.of("s" + emoji + "t"), ids(query(doc, "#s" + emoji + "t")));
+        assertEquals(List.of("s" + emoji + "t"), ids(query(doc, ".u" + emoji + "v")));
+        assertEquals(List.of("s" + emoji + "t"), ids(query(doc, "#s\\1F600t")));
+        assertEquals(List.of("e5"), ids(query(doc, "[a" + copyright + "b]")));
     }
 }
