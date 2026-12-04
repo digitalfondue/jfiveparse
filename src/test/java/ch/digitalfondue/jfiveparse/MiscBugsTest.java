@@ -3,8 +3,14 @@ package ch.digitalfondue.jfiveparse;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import java.io.IOException;
 import java.io.Reader;
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -1539,5 +1545,38 @@ class MiscBugsTest {
         List<String> names = new ArrayList<>();
         doc.traverseWithCurrentNode(node -> names.add(node.toString()));
         assertEquals(List.of("#document", "#document-type", "#comment", "html", "head", "#processing-instruction", "body", "p", "#text"), names);
+    }
+
+    private static List<String> w3cIds(org.w3c.dom.Document doc, String query, Map<String, String> ns) {
+        return W3CDom.getAllNodesMatching(doc, W3CDom.W3CDomSelector.parseSelector(query, ns))
+                .map(n -> n.getAttributes().getNamedItem("id").getNodeValue())
+                .toList();
+    }
+
+    @Test
+    void checkW3CDomNamespaceCSSSelector() throws ParserConfigurationException, IOException, SAXException {
+        // B-15
+        var factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        var doc = factory.newDocumentBuilder().parse(new InputSource(new StringReader("""
+            <root xmlns:s="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" id="root">
+              <s:svg id="svg1"><s:circle id="c1"/><s:textPath id="tp"/></s:svg>
+              <h:div id="d1"><h:p id="p1">x</h:p><h:p id="p2">y</h:p></h:div>
+              <plain id="pl1"/>
+            </root>
+            """)));
+        var namespaceAlias = Map.of("svg", Node.NAMESPACE_SVG, "xhtml", Node.NAMESPACE_HTML);
+
+        assertEquals(List.of("c1"), w3cIds(doc, "svg|circle", namespaceAlias));
+        assertEquals(List.of("svg1"), w3cIds(doc, "svg|svg", namespaceAlias));
+        assertEquals(List.of("d1"), w3cIds(doc, "xhtml|div", namespaceAlias));
+        assertEquals(List.of("p1", "p2"), w3cIds(doc, "xhtml|div > xhtml|p", namespaceAlias));
+        assertEquals(List.of("p2"), w3cIds(doc, "xhtml|p:nth-of-type(2)", namespaceAlias));
+        assertEquals(List.of("c1"), w3cIds(doc, "*|circle", namespaceAlias));
+        assertEquals(List.of("p1", "p2"), w3cIds(doc, "*|p", namespaceAlias));
+        assertEquals(List.of("c1"), w3cIds(doc, "*|circle:first-child", namespaceAlias));
+        assertEquals(List.of("root"), w3cIds(doc, "root", namespaceAlias));
+        assertNull(doc.getDocumentElement().getNamespaceURI());
+        assertEquals(List.of("p1"), w3cIds(doc, "[id=p1]", namespaceAlias));
     }
 }

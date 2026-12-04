@@ -259,7 +259,8 @@ public final class W3CDom {
 
         @Override
         public String getNodeName() {
-            return node.getNodeName();
+            var localName = node.getLocalName();
+            return localName != null ? localName : node.getNodeName();
         }
 
         @Override
