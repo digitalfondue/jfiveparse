@@ -180,23 +180,31 @@ final class CSS {
     static final int ATTR_ACTION_HYPHEN = 6;
     static final int ATTR_ACTION_ELEMENT = 7;
 
+    private static final String QUOTED_REPLACEMENT = Matcher.quoteReplacement("\ufffd");
+
     private static String unescapeCSS(String cssString) {
         try {
             return RE_ESCAPE.matcher(cssString).replaceAll((r) -> {
                 String escaped = r.group(1);
                 boolean isHexNumber = true;
-                int high = 0;
+                int codePoint = 0;
                 try {
-                    high = Integer.parseInt(r.group(1).trim(), 16) - 0x1_00_00;
+                    codePoint = Integer.parseInt(r.group(1).trim(), 16);
                 } catch (NumberFormatException nfe) {
                     isHexNumber = false;
                 }
                 boolean isWhiteSpace = r.group(2) != null;
-                return Matcher.quoteReplacement(!isHexNumber || isWhiteSpace ? escaped : high < 0 ? Character.toString(high + 0x1_00_00) : Character.toString(Character.toCodePoint((char) ((high >> 10) | 0xd8_00), (char) ((high & 0x3_ff) | 0xdc_00))));
+                if (!isHexNumber || isWhiteSpace) {
+                    return Matcher.quoteReplacement(escaped);
+                }
+                // https://www.w3.org/TR/css-syntax-3/#consume-escaped-code-point
+                // 0 || surrogate || over max code point -> use  replacement
+                if (codePoint == 0 || (codePoint >= 0xd8_00 && codePoint <= 0xdf_ff) || codePoint > 0x10_ff_ff) {
+                    return QUOTED_REPLACEMENT;
+                }
+                return Matcher.quoteReplacement(new String(Character.toChars(codePoint)));
             });
         } catch (IllegalArgumentException e) {
-            // TODO: check
-            // it seems there is an issue with Character.toString -> we generate a wrong codepoint
             throw new ParserException("Error while unescaping a CSS string " + cssString);
         }
     }

@@ -1481,4 +1481,21 @@ class MiscBugsTest {
         assertEquals(0, query(doc, ":not(*)").size());
         assertEquals(elementCount - 1, query(doc, "*|* > *").size());
     }
+
+    // https://www.w3.org/TR/css-syntax-3/#consume-escaped-code-point
+    @Test
+    void cssMustMatchWithReplacementForNumericEscapeOutsideUnicode() {
+        // B-22
+        String replacement = "\ufffd";
+        var doc = JFiveParse.parse("<div id='" + replacement + "'>a</div><p id=x>b</p><table a='" + replacement + "' id=t></table>");
+        var found = doc.getElementById(replacement);
+
+        assertEquals(List.of(found), query(doc, "#\\0"));
+        assertEquals(List.of(found), query(doc, "#\\D800"));
+        assertEquals(List.of(found), query(doc, "#\\110000"));
+        assertEquals(List.of(found), query(doc, "#\\FFFFFF"));
+
+        assertEquals(List.of(doc.getElementById("t")), query(doc, "[a=\\110000]"));
+        assertEquals(List.of(found, doc.getElementById("x")), query(doc, "#\\110000, #x"));
+    }
 }
