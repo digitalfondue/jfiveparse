@@ -245,9 +245,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         List<Node> childs = getMutableChildNodes();
         int idx = childs.indexOf(oldChild);
         if (idx < 0) {
-            return;
+            throw new IllegalArgumentException("The node to be replaced is not a child of this node");
         }
-
 
         Node previousParent = node.parentNode;
         if (previousParent == this) {

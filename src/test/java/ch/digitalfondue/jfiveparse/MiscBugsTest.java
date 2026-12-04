@@ -1579,4 +1579,17 @@ class MiscBugsTest {
         assertNull(doc.getDocumentElement().getNamespaceURI());
         assertEquals(List.of("p1"), w3cIds(doc, "[id=p1]", namespaceAlias));
     }
+
+    @Test
+    void checkAppendChildNoParent() {
+        // C-05 ~> should launch exception
+        var p = new Element("div");
+        p.appendChild(new Element("span"));
+        var o = new Element("b");
+
+        assertThrows(IllegalArgumentException.class, () -> p.replaceChild(new Element("i"), o));
+
+        // vvv chrome does not throw vvv
+        assertDoesNotThrow(() -> p.removeChild(o));
+    }
 }
