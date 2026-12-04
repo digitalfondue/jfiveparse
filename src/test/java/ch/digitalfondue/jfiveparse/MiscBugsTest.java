@@ -1531,4 +1531,13 @@ class MiscBugsTest {
         assertEquals(List.of("s" + emoji + "t"), ids(query(doc, "#s\\1F600t")));
         assertEquals(List.of("e5"), ids(query(doc, "[a" + copyright + "b]")));
     }
+
+    @Test
+    void checkToString() {
+        // F-11 coherent to string for each node types...
+        Document doc = JFiveParse.parse("<!DOCTYPE html><!--c--><html><head><?test a ?></head><body><p>x</p></body></html>");
+        List<String> names = new ArrayList<>();
+        doc.traverseWithCurrentNode(node -> names.add(node.toString()));
+        assertEquals(List.of("#document", "#document-type", "#comment", "html", "head", "#processing-instruction", "body", "p", "#text"), names);
+    }
 }

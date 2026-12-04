@@ -76,4 +76,9 @@ public final class DocumentType extends Node {
                 Objects.equals(systemId, dt.systemId)
         );
     }
+
+    @Override
+    public String toString() {
+        return "#document-type";
+    }
 }

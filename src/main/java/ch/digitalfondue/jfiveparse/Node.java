@@ -711,4 +711,9 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 
         // TODO: will also need to check the case of document with more than one element + document fragment
     }
+
+    @Override
+    public String toString() {
+        return getNodeName();
+    }
 }

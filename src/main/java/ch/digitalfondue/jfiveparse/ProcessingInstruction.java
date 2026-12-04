@@ -68,4 +68,9 @@ public final class ProcessingInstruction extends Node {
     public void setTextContent(String text) {
         setData(text);
     }
+
+    @Override
+    public String toString() {
+        return "#processing-instruction";
+    }
 }
