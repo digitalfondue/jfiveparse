@@ -556,16 +556,17 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                                                                                    Map<String, String> aliases,
                                                                                    BiPredicate<String, SelectableElement<?>> attributeValueMatcher
     ) {
+        var lowerCasedName = Common.convertToAsciiLowerCase(name);
         return (node, base) -> {
             if (!(node instanceof SelectableElement<?> elem)) {
                 return false;
             }
             var isHtml = Node.NAMESPACE_HTML.equals(elem.getNamespaceURI());
-            var localName = isHtml ? Common.convertToAsciiLowerCase(name) : name;
+            var localName = isHtml ? lowerCasedName : name;
             var resolvedNamespace = namespace == null ? null : aliases.getOrDefault(namespace, namespace);
             if ("*".equals(resolvedNamespace)) {
                 for (var attr : elem.getAttributes()) {
-                    if (Objects.equals(localName, attr.getLocalName())) {
+                    if (Objects.equals(localName, attr.getLocalName()) || (!isHtml && Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName())))) {
                         String value = attr.getValue();
                         if (value != null && attributeValueMatcher.test(value, elem)) {
                             return true;
@@ -575,6 +576,14 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 return false;
             }
             var attrValue = elem.getAttributeNS(resolvedNamespace, localName);
+            if (attrValue == null && !isHtml && resolvedNamespace == null) {
+                for (var attr : elem.getAttributes()) {
+                    if (Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName()))) {
+                        attrValue = elem.getAttributeNS(null, attr.getLocalName());
+                        break;
+                    }
+                }
+            }
             return attrValue != null && attributeValueMatcher.test(attrValue, elem);
         };
     }

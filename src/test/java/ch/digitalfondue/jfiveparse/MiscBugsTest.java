@@ -1592,4 +1592,38 @@ class MiscBugsTest {
         // vvv chrome does not throw vvv
         assertDoesNotThrow(() -> p.removeChild(o));
     }
+
+    @Test
+    void caseInsensitiveAttributeNameInHtml() {
+        // B-17
+        // checked against chrome :3
+
+        var doc = JFiveParse.parse("""
+                <svg id=s1 viewBox='0 0 1 1'>
+                    <circle id=c1></circle>
+                    <animate id=an1 attributeName='x' repeatCount='2'></animate>
+                    <a id=a1 xlink:href='http://example.com'></a>
+                </svg>
+                <math id=m1>
+                    <mi id=mi1>x</mi>
+                    </math>
+                <div id=h1 data-x='v'></div>
+                """);
+        assertEquals(List.of("s1"), ids(query(doc, "[viewbox]")));
+        assertEquals(List.of("s1"), ids(query(doc, "[VIEWBOX]")));
+        assertEquals(List.of("s1"), ids(query(doc, "[viewBox]")));
+        assertEquals(List.of("an1"), ids(query(doc, "[attributename]")));
+        assertEquals(List.of("s1"), ids(query(doc, "[*|viewbox]")));
+        assertEquals(List.of("s1"), ids(query(doc, "[viewbox='0 0 1 1']")));
+        assertEquals(List.of("s1"), ids(query(doc, "svg[viewbox]")));
+
+        assertEquals(List.of("h1"), ids(query(doc, "[DATA-X]")));
+        assertEquals(List.of("h1"), ids(query(doc, "[data-x]")));
+        assertEquals(List.of(), ids(query(doc, "[viewbox='0 0 1 2']")));
+        assertEquals(List.of(), ids(query(doc, "[missing]")));
+
+        assertEquals(List.of(), ids(query(doc, "[href]")));
+        assertEquals(List.of(), ids(query(doc, "[HREF]")));
+        assertEquals(List.of("a1"), ids(query(doc, "[xlink|href]", Map.of("xlink", Node.NAMESPACE_XLINK))));
+    }
 }
