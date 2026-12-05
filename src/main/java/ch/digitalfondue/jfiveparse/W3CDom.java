@@ -46,6 +46,8 @@ public final class W3CDom {
        }
 
        public static NodeMatcher<org.w3c.dom.Node> parseSelector(String selector, Map<String, String> namespaceAlias) {
+           Objects.requireNonNull(selector, "selector must not be null");
+           Objects.requireNonNull(namespaceAlias, "namespaceAlias must not be null");
            return new NodeMatcher<>(new W3CDomSelector(namespaceAlias).parseSelectorInstance(selector));
        }
 

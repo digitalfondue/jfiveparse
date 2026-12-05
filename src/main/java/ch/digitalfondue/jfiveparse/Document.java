@@ -102,6 +102,10 @@ public final class Document extends Node {
      */
     public void setBody(Element element) {
         if (element == null) {
+            Element current = getBody();
+            if (current != null && current.getParentNode() != null) {
+                current.getParentNode().removeChild(current);
+            }
             return;
         }
         if (!Common.isHtmlNS(element, Common.ELEMENT_BODY_ID)

@@ -62,7 +62,7 @@ public class Parser {
      * @param options
      */
     public Parser(Set<Option> options) {
-        options = Objects.requireNonNull(options, "options must not be null");
+        Objects.requireNonNull(options, "options must not be null");
         this.scriptingFlag = !options.contains(Option.SCRIPTING_DISABLED);
         this.transformEntities = !options.contains(Option.DONT_TRANSFORM_ENTITIES);
         this.disableIgnoreTokenInBodyStartTag = options.contains(Option.DISABLE_IGNORE_TOKEN_IN_BODY_START_TAG);

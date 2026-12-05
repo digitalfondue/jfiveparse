@@ -1669,6 +1669,16 @@ class MiscBugsTest {
         assertEquals("<svg xlink:href=\"#a\"></svg>", xlinkSerialized);
         assertEquals("<svg xmlns:p=\"urn:x\"></svg>", JFiveParse.serialize(xmlnsNoPrefix));
         assertEquals("#a", reparsed.getAttributeNS(Node.NAMESPACE_XLINK, "href"));
+    }
 
+    @Test
+    void checkSetBodyToNull() {
+        // F-09
+        var doc = JFiveParse.parse("<!DOCTYPE html><html><head></head><body><p>x</p></body></html>");
+        doc.setBody(null);
+
+        // so it's coherent with setDoctype, setting null -> remove it
+        assertNull(doc.getBody());
+        assertEquals("<!DOCTYPE html><html><head></head></html>", JFiveParse.serialize(doc));
     }
 }

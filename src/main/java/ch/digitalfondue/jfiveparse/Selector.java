@@ -163,8 +163,8 @@ public final class Selector extends BaseSelector<Node, Selector> {
     }
 
     public static NodeMatcher<Node> parseSelector(String selector, Map<String, String> namespaceAlias) {
-        selector = Objects.requireNonNull(selector, "selector must not be null");
-        namespaceAlias = Objects.requireNonNull(namespaceAlias, "namespaceAlias must not be null");
+        Objects.requireNonNull(selector, "selector must not be null");
+        Objects.requireNonNull(namespaceAlias, "namespaceAlias must not be null");
         return new NodeMatcher<>(new Selector(namespaceAlias).parseSelectorInstance(selector));
     }
 
