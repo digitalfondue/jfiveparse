@@ -1626,4 +1626,22 @@ class MiscBugsTest {
         assertEquals(List.of(), ids(query(doc, "[HREF]")));
         assertEquals(List.of("a1"), ids(query(doc, "[xlink|href]", Map.of("xlink", Node.NAMESPACE_XLINK))));
     }
+
+
+    @Test
+    void checkSerializationForGtLtInAttribute() {
+        // D-09
+        // now < > are always converted to the entity form by default in attribute
+
+        assertEquals("<a b=\"&lt;&gt;\"></a>",
+                JFiveParse.parse("<span id=\"test\"><a b=\"<>\"></a></span>").getElementById("test").getInnerHTML());
+        assertEquals("<a b=\"&lt;\"></a>",
+                JFiveParse.parse("<span><a b=\"<\"></a></span>")
+                        .getElementsByTagName("span").get(0).getInnerHTML());
+        assertEquals("<a b=\"&gt;\"></a>", JFiveParse.parse("<span><a b=\">\"></a></span>")
+                .getElementsByTagName("span").get(0).getInnerHTML());
+        var div = new Element("div");
+        div.setAttribute("data-content", "<u>hello</u>");
+        assertEquals("<div data-content=\"&lt;u&gt;hello&lt;/u&gt;\"></div>", JFiveParse.serialize(div));
+    }
 }

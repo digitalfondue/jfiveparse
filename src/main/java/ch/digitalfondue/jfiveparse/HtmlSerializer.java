@@ -82,8 +82,8 @@ public class HtmlSerializer implements NodesVisitor {
             char c = data.charAt(i);
             String replacement = switch (c) {
                 case Characters.AMPERSAND -> transformEntities ? "&amp;" : null;
-                case Characters.LESSTHAN_SIGN -> !isAttr && transformEntities ? "&lt;" : null;
-                case Characters.GREATERTHAN_SIGN -> !isAttr && transformEntities ? "&gt;" : null;
+                case Characters.LESSTHAN_SIGN -> transformEntities ? "&lt;" : null;
+                case Characters.GREATERTHAN_SIGN -> transformEntities ? "&gt;" : null;
                 case '"' -> isAttr && "\"".equals(attrQuoteValue) ? "&quot;" : (isAttr && transformEntities ? "&quot;" : null);
                 case '\'' -> isAttr && "'".equals(attrQuoteValue) ? "&#39;" : null;
                 case Characters.NO_BREAK_SPACE -> "&nbsp;";
