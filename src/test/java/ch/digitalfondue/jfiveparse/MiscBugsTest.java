@@ -1681,4 +1681,17 @@ class MiscBugsTest {
         assertNull(doc.getBody());
         assertEquals("<!DOCTYPE html><html><head></head></html>", JFiveParse.serialize(doc));
     }
+
+    @Test
+    void checkXmlnsAttributeW3CDomConversion() {
+        // F-07
+        var source = JFiveParse.parse(
+                "<html xmlns='http://www.w3.org/1999/xhtml'><body><p>x</p></body></html>");
+        assertEquals(Node.NAMESPACE_HTML, source.getDocumentElement().getAttributeNS(null, "xmlns"));
+        assertEquals(1, source.getAllNodesMatching(Selector.parseSelector("[xmlns]")).size());
+
+        var converted = W3CDom.toW3CDocument(source);
+        assertEquals(Node.NAMESPACE_HTML, converted.getDocumentElement().getAttributeNS(null, "xmlns"));
+        assertEquals(1, W3CDom.getAllNodesMatching(converted, W3CDom.W3CDomSelector.parseSelector("[xmlns]")).count());
+    }
 }

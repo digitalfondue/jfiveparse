@@ -202,12 +202,11 @@ public final class W3CDom {
             if (elem.hasAttributes()) {
                 for (AttributeNode attr : elem.getAttributes()) {
                     if ("xmlns".equals(attr.getName()) || attr.getName().startsWith("xmlns:")) {
-                        e.setAttributeNS("http://www.w3.org/2000/xmlns/", attr.getName(), attr.getValue());
+                        e.setAttribute(attr.getName(), attr.getValue());
                     } else {
                         String prefix = extractXmlnsPrefixFromAttrOrElem(attr.getName());
                         String attrNs = prefix.isEmpty() ? attr.getNamespace() : xmlNamespaces.peek().getOrDefault(prefix, attr.getNamespace());
                         if (attrNs == null) {
-                            // TODO: handle attribute id (check also namespace)
                             e.setAttribute(attr.getName(), attr.getValue());
                             if ("id".equals(attr.getName()) && !attr.getValue().isEmpty() && ids.add(attr.getValue())) {
                                 e.setIdAttribute("id", true);
