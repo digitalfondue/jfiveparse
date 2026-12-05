@@ -50,8 +50,24 @@ public class HtmlSerializer implements NodesVisitor {
     }
 
     private void serializeAttributeName(Appendable appendable, AttributeNode attribute) throws IOException {
-        String name = printOriginalAttributeCase ? attribute.getOriginalName() : attribute.getName();
+        String name = printOriginalAttributeCase ? attribute.getOriginalName() : serializeAttributeName(attribute);
         appendable.append(name);
+    }
+
+    // for known namespace -> always use the same prefix
+    private static String serializeAttributeName(AttributeNode attribute) {
+        String namespace = attribute.getNamespace();
+        String localName = attribute.getLocalName();
+        if (Node.NAMESPACE_XML.equals(namespace)) {
+            return "xml:" + localName;
+        } else if (Node.NAMESPACE_XMLNS.equals(namespace)) {
+            return "xmlns".equals(localName) ? "xmlns" : "xmlns:" + localName;
+        } else if (Node.NAMESPACE_XLINK.equals(namespace)) {
+            return "xlink:" + localName;
+        } else if (namespace == null) {
+            return localName;
+        }
+        return attribute.getName();
     }
 
     private String quoteCharacters(AttributeNode attribute) {

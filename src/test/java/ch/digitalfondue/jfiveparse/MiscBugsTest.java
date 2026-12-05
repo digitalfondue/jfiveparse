@@ -1644,4 +1644,31 @@ class MiscBugsTest {
         div.setAttribute("data-content", "<u>hello</u>");
         assertEquals("<div data-content=\"&lt;u&gt;hello&lt;/u&gt;\"></div>", JFiveParse.serialize(div));
     }
+
+    @Test
+    void checkSerializationOfKnownNamespace() {
+        // D-10
+        // known namespace must use xml: / xmlns / xlink:
+        var xmlNoPrefix = new Element("svg", Node.NAMESPACE_SVG);
+        xmlNoPrefix.setAttributeNS(Node.NAMESPACE_XML, "lang", "en");
+
+        var xmlForeignPrefix = new Element("svg", Node.NAMESPACE_SVG);
+        xmlForeignPrefix.setAttributeNS(Node.NAMESPACE_XML, "abc:foo", "test");
+
+        var xlinkNoPrefix = new Element("svg", Node.NAMESPACE_SVG);
+        xlinkNoPrefix.setAttributeNS(Node.NAMESPACE_XLINK, "href", "#a");
+
+        var xmlnsNoPrefix = new Element("svg", Node.NAMESPACE_SVG);
+        xmlnsNoPrefix.setAttributeNS(Node.NAMESPACE_XMLNS, "p", "urn:x");
+
+        var xlinkSerialized = JFiveParse.serialize(xlinkNoPrefix);
+        var reparsed = JFiveParse.parse(xlinkSerialized).getElementsByTagName("svg").get(0);
+
+        assertEquals("<svg xml:lang=\"en\"></svg>", JFiveParse.serialize(xmlNoPrefix));
+        assertEquals("<svg xml:foo=\"test\"></svg>", JFiveParse.serialize(xmlForeignPrefix));
+        assertEquals("<svg xlink:href=\"#a\"></svg>", xlinkSerialized);
+        assertEquals("<svg xmlns:p=\"urn:x\"></svg>", JFiveParse.serialize(xmlnsNoPrefix));
+        assertEquals("#a", reparsed.getAttributeNS(Node.NAMESPACE_XLINK, "href"));
+
+    }
 }
