@@ -360,7 +360,7 @@ public final class Element extends Node implements SelectableElement<Node> {
      * @return
      */
     public String getId() {
-        return getAttribute("id");
+        return getAttributeNS(null, "id");
     }
 
     /**
@@ -369,7 +369,7 @@ public final class Element extends Node implements SelectableElement<Node> {
      * @param id
      */
     public void setId(String id) {
-        getAttributes().put("id", id);
+        getAttributes().put(null, "id", id);
     }
 
     /**

@@ -1708,4 +1708,38 @@ class MiscBugsTest {
         assertEquals(1, fragment.size());
         assertNull(fragment.get(0).getParentNode());
     }
+
+    @Test
+    void checkSetIdNSIssue() {
+        // C-27
+        var doc = JFiveParse.parse("<html><body><div></div></body></html>");
+        var div = doc.getBody().getFirstElementChild();
+        div.setAttributeNS("urn:x", "id", "ns");
+        div.setId("real");
+
+        assertEquals("ns", div.getAttributeNS("urn:x", "id"));
+        assertEquals("real", div.getAttributeNS(null, "id"));
+        assertSame(div, doc.getElementById("real"));
+
+        assertEquals("<div id=\"ns\" id=\"real\"></div>", div.getOuterHTML());
+    }
+
+    @Test
+    void checkGetIdNSIssue() {
+        // C-28
+        var doc = JFiveParse.parse("<html><body><div></div></body></html>");
+        var div = doc.getBody().getFirstElementChild();
+        div.setAttributeNS("urn:x", "id", "ns");
+
+        assertNull(div.getId());
+        assertEquals("ns", div.getAttribute("id"));
+        assertNull(doc.getElementById("ns"));
+
+        div.setAttributeNS(null, "id", "real");
+
+        assertEquals("real", div.getId());
+        assertSame(div, doc.getElementById("real"));
+        assertEquals("ns", div.getAttributeNS("urn:x", "id"));
+        assertEquals("ns", div.getAttribute("id"));
+    }
 }
