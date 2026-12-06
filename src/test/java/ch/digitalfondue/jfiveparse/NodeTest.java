@@ -426,4 +426,16 @@ class NodeTest {
         assertEquals("<div><a></a><b></b></div>", e.getOuterHTML());
         assertSame(e, b.getParentNode());
     }
+
+    @Test
+    void namespaceId() {
+        assertEquals(0, Node.toNamespaceId(null));
+        assertEquals(1, Node.toNamespaceId("http://www.w3.org/1999/xhtml"));
+        assertEquals(2, Node.toNamespaceId("http://www.w3.org/2000/svg"));
+        assertEquals(3, Node.toNamespaceId("http://www.w3.org/1998/Math/MathML"));
+        assertEquals(4, Node.toNamespaceId("http://www.w3.org/2000/xmlns/"));
+        assertEquals(5, Node.toNamespaceId("http://www.w3.org/XML/1998/namespace"));
+        assertEquals(6, Node.toNamespaceId("http://www.w3.org/1999/xlink"));
+        assertEquals(0, Node.toNamespaceId("http://www.w3.org/blabla"));
+    }
 }

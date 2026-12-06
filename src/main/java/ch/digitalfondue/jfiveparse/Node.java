@@ -39,11 +39,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     static final int NAMESPACE_MATHML_ID = 3;
 
     public static final String NAMESPACE_XMLNS = "http://www.w3.org/2000/xmlns/";
-    static final int NAMESPACE_XMLNS_ID = 4;
     public static final String NAMESPACE_XML = "http://www.w3.org/XML/1998/namespace";
-    static final int NAMESPACE_XML_ID = 5;
     public static final String NAMESPACE_XLINK = "http://www.w3.org/1999/xlink";
-    static final int NAMESPACE_XLINK_ID = 6;
 
 
     static int toNamespaceId(String s) {
@@ -54,9 +51,9 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             case NAMESPACE_HTML -> NAMESPACE_HTML_ID;
             case NAMESPACE_SVG -> NAMESPACE_SVG_ID;
             case NAMESPACE_MATHML -> NAMESPACE_MATHML_ID;
-            case NAMESPACE_XMLNS -> NAMESPACE_XMLNS_ID;
-            case NAMESPACE_XML -> NAMESPACE_XML_ID;
-            case NAMESPACE_XLINK -> NAMESPACE_XLINK_ID;
+            case NAMESPACE_XMLNS -> 4;
+            case NAMESPACE_XML -> 5;
+            case NAMESPACE_XLINK -> 6;
             default -> 0;
         };
     }
