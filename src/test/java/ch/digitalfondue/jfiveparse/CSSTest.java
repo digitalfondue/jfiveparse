@@ -110,7 +110,7 @@ class CSSTest {
 
     @Test
     void idStartingWithADot() {
-        var r = CSS.parseSelector("#.identifier");
+        var r = CSS.parseSelector("#\\.identifier");
         assertEquals(List.of(List.of(new CSS.AttributeSelector("id", CSS.ATTR_ACTION_EQUALS, ".identifier", CSS.IGNORE_CASE_QUIRKS, null))), r);
     }
 

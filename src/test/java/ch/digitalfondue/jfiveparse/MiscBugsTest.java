@@ -1742,4 +1742,31 @@ class MiscBugsTest {
         assertEquals("ns", div.getAttributeNS("urn:x", "id"));
         assertEquals("ns", div.getAttribute("id"));
     }
+
+    @Test
+    void cssSelectorMalformedDotDot() {
+        // B-34
+        var doc = JFiveParse.parse("<body><div class='x'><p>x</p></div></body>");
+        assertThrows(ParserException.class, () -> Selector.parseSelector("div..x"));
+        assertThrows(ParserException.class, () -> doc.getAllNodesMatching(Selector.parseSelector("div..x")));
+        assertThrows(ParserException.class, () -> doc.getElementsByTagName("*").get(0).matches("div..x"));
+    }
+
+    @Test
+    void cssSelectorSpaceAndEqualInvalid() {
+        // B-35
+        // identifier cannot start with a space -> refine the regex.
+        assertThrows(ParserException.class, () -> Selector.parseSelector("div| p"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector("| p"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector("div | p"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector("[a| b]"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector("[| a]"));
+        assertEquals(1, JFiveParse.parse("<svg><rect id='r'/></svg>").getAllNodesMatching(
+                Selector.parseSelector("s|rect", java.util.Map.of("s", Node.NAMESPACE_SVG))).size());
+        var noNsP = new Element("p", null);
+        var holder = new Element("div", null);
+        holder.appendChild(noNsP);
+        assertEquals(1, holder.getAllNodesMatching(Selector.parseSelector("|p")).size());
+        assertEquals(1, holder.getAllNodesMatching(Selector.parseSelector("div |p")).size());
+    }
 }

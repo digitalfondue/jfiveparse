@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 // EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 final class CSS {
 
-    private static final Pattern RE_NAME = Pattern.compile("^[^#\\\\]?(?:\\\\(?:[\\da-fA-F]{1,6}\\s?|.)|[\\w\\u0080-\\uFFFF\\x{10000}-\\x{10FFFF}-])+");
+    private static final Pattern RE_NAME = Pattern.compile("^[^#.\\\\\\s=]?(?:\\\\(?:[\\da-fA-F]{1,6}\\s?|.)|[\\w\\u0080-\\uFFFF\\x{10000}-\\x{10FFFF}-])+");
     private static final Pattern RE_ESCAPE = Pattern.compile("\\\\([\\da-f]{1,6}\\s?|(\\s)|.)", Pattern.CASE_INSENSITIVE);
 
 
