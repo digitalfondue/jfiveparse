@@ -181,7 +181,11 @@ public class Parser {
         tokenizer.tokenize(is);
 
         // 14
-        return new ArrayList<>(root.getRawChildNodes());
+        var result = root.getRawChildNodes();
+        for (var child : result) {
+            child.parentNode = null;
+        }
+        return result == Node.EMPTY_LIST ? new ArrayList<>(0) : result;
     }
 
     private static Element getFirstFormElementFrom(Node node) {

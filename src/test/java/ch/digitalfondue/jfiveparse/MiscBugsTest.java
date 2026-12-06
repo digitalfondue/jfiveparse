@@ -1694,4 +1694,18 @@ class MiscBugsTest {
         assertEquals(Node.NAMESPACE_HTML, converted.getDocumentElement().getAttributeNS(null, "xmlns"));
         assertEquals(1, W3CDom.getAllNodesMatching(converted, W3CDom.W3CDomSelector.parseSelector("[xmlns]")).count());
     }
+
+    @Test
+    void parseFragmentShouldNotReferenceParentNode() {
+        // A-02
+        var fragment = JFiveParse.parseFragment("<p>a</p><b>b</b>");
+        assertEquals(2, fragment.size());
+        for (var n : fragment) {
+            assertNull(n.getParentNode());
+        }
+
+        fragment = JFiveParse.parseFragment(new Element("td"), "<b>x</b>", Option.EMPTY_OPTIONS);
+        assertEquals(1, fragment.size());
+        assertNull(fragment.get(0).getParentNode());
+    }
 }
