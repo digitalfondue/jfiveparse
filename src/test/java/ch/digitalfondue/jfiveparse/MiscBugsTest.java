@@ -1789,6 +1789,7 @@ class MiscBugsTest {
 
     @Test
     void classListNS() {
+        // C-21
         var div = new Element("div");
         div.setAttributeNS("urn:x", "class", "a b");
 
@@ -1812,6 +1813,7 @@ class MiscBugsTest {
 
     @Test
     void cssSelectorNamespace() {
+        // B-37
         // to test with chrome, as it does not support namespaced css selector
         // we need to do a css file like:
         /*
