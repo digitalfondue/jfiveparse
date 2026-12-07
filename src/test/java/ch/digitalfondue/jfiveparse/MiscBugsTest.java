@@ -1586,11 +1586,7 @@ class MiscBugsTest {
         var p = new Element("div");
         p.appendChild(new Element("span"));
         var o = new Element("b");
-
         assertThrows(IllegalArgumentException.class, () -> p.replaceChild(new Element("i"), o));
-
-        // vvv chrome does not throw vvv
-        assertDoesNotThrow(() -> p.removeChild(o));
     }
 
     @Test
@@ -1768,5 +1764,15 @@ class MiscBugsTest {
         holder.appendChild(noNsP);
         assertEquals(1, holder.getAllNodesMatching(Selector.parseSelector("|p")).size());
         assertEquals(1, holder.getAllNodesMatching(Selector.parseSelector("div |p")).size());
+    }
+
+
+    @Test
+    void removeChildOnNonChild() {
+        // C-30
+        var doc = JFiveParse.parse("<p>a</p><div></div>");
+        assertThrows(IllegalArgumentException.class, () -> doc.removeChild(new Element("p")));
+        assertThrows(IllegalArgumentException.class, () -> doc.getElementsByTagName("p").get(0).removeChild(new Element("p")));
+        assertThrows(IllegalArgumentException.class, () -> doc.getElementsByTagName("div").get(0).removeChild(new Element("p")));
     }
 }

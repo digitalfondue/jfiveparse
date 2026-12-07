@@ -274,12 +274,10 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     public void removeChild(Node node) {
         Objects.requireNonNull(node);
         List<Node> childs = getMutableChildNodes();
-        if (childs == EMPTY_LIST) {
-            return;
+        if (childs == EMPTY_LIST || !childs.remove(node)) {
+            throw new IllegalArgumentException("The node to be removed is not a child of this node");
         }
-        if (childs.remove(node)) {
-            node.parentNode = null;
-        }
+        node.parentNode = null;
     }
 
     /**
@@ -687,17 +685,17 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         // CharacterData -> Text, Comment, ProcessingInstruction
         // https://developer.mozilla.org/en-US/docs/Web/API/Node/appendChild#exceptions
         if (!(this instanceof Document || this instanceof Element)) {
-            throw new IllegalArgumentException("Cannot append to a parent of type " + node.getNodeName());
+            throw new IllegalArgumentException("This node type does not support this method");
         }
         if (!(node instanceof DocumentType || node instanceof Element ||
                 node instanceof Text || node instanceof Comment || node instanceof ProcessingInstruction)) {
-            throw new IllegalArgumentException("Cannot append node of type " + node.getNodeName());
+            throw new IllegalArgumentException("This node type does not support this method");
         }
         if (node instanceof Text && this instanceof Document) {
-            throw new IllegalArgumentException("Cannot append a Text to a Document");
+            throw new IllegalArgumentException("This node type does not support this method");
         }
         if (node instanceof DocumentType && !(this instanceof Document)) {
-            throw new IllegalArgumentException("Cannot append a DocumentType to a non Document");
+            throw new IllegalArgumentException("This node type does not support this method");
         }
         for (Node p = this; p != null; p = p.parentNode) {
             if (p == node) {
