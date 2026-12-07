@@ -1899,4 +1899,44 @@ class MiscBugsTest {
         assertEquals("id", p.getAttributes().getNamedItem("id").getLocalName());
         assertEquals("p1", p.getAttribute("id"));
     }
+
+    //
+    @Test
+    void w3cDomPreserveKnownNamespace() {
+        // F-15
+        var source = "<svg xmlns='" + Node.NAMESPACE_SVG + "' xmlns:xlink='" + Node.NAMESPACE_XLINK + "'>" +
+                "<use xlink:href='#a'/></svg>";
+
+        var doc = JFiveParse.parse(source);
+
+        var docSvg = doc.getElementsByTagName("svg").get(0);
+        var xlinkAttr = docSvg.getAttributeNodeNS(Node.NAMESPACE_XMLNS, "xlink");
+        assertEquals(Node.NAMESPACE_XMLNS, xlinkAttr.getNamespace());
+        assertEquals("xmlns", xlinkAttr.getPrefix());
+        assertEquals("xlink", xlinkAttr.getLocalName());
+
+        var w3cDoc = W3CDom.toW3CDocument(doc);
+
+        var svg = (org.w3c.dom.Element) w3cDoc
+                .getElementsByTagName("svg").item(0);
+
+        var w3XmlnsAttr = svg.getAttributeNodeNS(Node.NAMESPACE_XMLNS, "xmlns");
+        assertNotNull(w3XmlnsAttr);
+        assertEquals("xmlns", w3XmlnsAttr.getName());
+        assertEquals(Node.NAMESPACE_SVG, w3XmlnsAttr.getValue());
+
+        var w3XlinkAttr = svg.getAttributeNodeNS(Node.NAMESPACE_XMLNS, "xlink");
+        assertNotNull(w3XlinkAttr);
+        assertEquals("xmlns:xlink", w3XlinkAttr.getName());
+        assertEquals("xmlns", w3XlinkAttr.getPrefix());
+        assertEquals("xlink", w3XlinkAttr.getLocalName());
+        assertEquals(Node.NAMESPACE_XLINK, w3XlinkAttr.getValue());
+        assertEquals(Node.NAMESPACE_XMLNS, w3XlinkAttr.getNamespaceURI());
+
+        //
+        var use = (org.w3c.dom.Element) w3cDoc.getElementsByTagName("use").item(0);
+        assertEquals(Node.NAMESPACE_XLINK, use.lookupNamespaceURI("xlink"));
+        assertEquals("#a", use.getAttributeNS(Node.NAMESPACE_XLINK, "href"));
+    }
+
 }

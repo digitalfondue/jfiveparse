@@ -195,8 +195,9 @@ public final class W3CDom {
         void extractAttributes(Element elem) {
             if (elem.hasAttributes()) {
                 for (AttributeNode attr : elem.getAttributes()) {
-                    if ("xmlns".equals(attr.getName()) || attr.getName().startsWith("xmlns:")) {
-                        xmlNamespaces.peek().put(extractXmlnsPrefix(attr.getName()), attr.getValue());
+                    String name = attr.getName();
+                    if ("xmlns".equals(name) || name.startsWith("xmlns:")) {
+                        xmlNamespaces.peek().put(extractXmlnsPrefix(name), attr.getValue());
                     }
                 }
             }
@@ -207,11 +208,16 @@ public final class W3CDom {
                 for (AttributeNode attr : elem.getAttributes()) {
                     String attrName = attr.getName();
                     String attrValue = attr.getValue();
+                    String attrNamespace = attr.getNamespace();
                     if ("xmlns".equals(attrName) || attrName.startsWith("xmlns:")) {
-                        e.setAttribute(attrName, attrValue);
+                        if (attrNamespace != null) {
+                            e.setAttributeNS(attrNamespace, attrName, attrValue);
+                        } else {
+                            e.setAttribute(attrName, attrValue);
+                        }
                     } else {
                         String prefix = extractXmlnsPrefixFromAttrOrElem(attrName);
-                        String attrNs = attr.getNamespace();
+                        String attrNs = attrNamespace;
                         if (attrNs == null || !knownPrefix(prefix)) {
                             attrNs = prefix.isEmpty() ? attrNs : xmlNamespaces.peek().getOrDefault(prefix, attrNs);
                         }
