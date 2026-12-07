@@ -232,7 +232,13 @@ public final class W3CDom {
                                 e.setIdAttribute("id", true);
                             }
                         } else {
-                            e.setAttributeNS(attrNs, attrName, attrValue);
+                            int separator = attrName.indexOf(':');
+                            String localName = separator == -1 ? attrName : attrName.substring(separator + 1);
+                            if (e.hasAttributeNS(attrNs, localName)) {
+                                e.setAttribute(attrName, attrValue); // fallback: without ns
+                            } else {
+                                e.setAttributeNS(attrNs, attrName, attrValue);
+                            }
                         }
                     }
                 }

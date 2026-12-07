@@ -1959,4 +1959,26 @@ class MiscBugsTest {
         // B-19
         Assertions.assertThrows(IllegalStateException.class, () -> Selector.select().toMatcher());
     }
+
+    @Test
+    void w3cDomConversionSameNamespaceMultipleName() {
+        // F-05
+        // main problem: we declare for the same xmlns 3 attr with the same name
+        // in html they exists all 3, in the current version when converting, as they are the same name in the same ns we
+        // only get back 1. -> better option is to have the first with the ns, the 2 others without
+        var doc = JFiveParse.parse(
+                "<html xmlns:a='urn:x' xmlns:b='urn:x' xmlns:c='urn:x'><body><div a:foo=1 b:foo=2 c:foo=3>t</div></body></html>");
+        var div = doc.getElementsByTagName("div").get(0);
+        assertEquals(3, attributeCount(div.getAttributes()));
+
+        var converted = W3CDom.toW3CDocument(doc);
+        var attributes = converted.getElementsByTagName("div").item(0).getAttributes();
+        assertEquals(3, attributes.getLength());
+        assertEquals("1", attributes.getNamedItem("a:foo").getNodeValue());
+        assertEquals("foo", attributes.getNamedItem("a:foo").getLocalName());
+        assertEquals("2", attributes.getNamedItem("b:foo").getNodeValue());
+        assertNull(attributes.getNamedItem("b:foo").getLocalName());
+        assertEquals("3", attributes.getNamedItem("c:foo").getNodeValue());
+        assertNull(attributes.getNamedItem("c:foo").getLocalName());
+    }
 }
