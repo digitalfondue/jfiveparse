@@ -1850,4 +1850,20 @@ class MiscBugsTest {
         assertEquals(List.of("a1"), ids(query(doc, "[xlink|HREF]", alias)));
         assertEquals(List.of("a1"), ids(query(doc, "[xml|LANG]", alias)));
     }
+
+    @Test
+    void w3cDomKnownNamespaceCheck() {
+        // F-16 , for known namespace (xlink, xml, xmls) we don't allow to override with xmlns:*
+        //        or else the conversion from jfiveparse to w3cdom is lossy
+        var doc = JFiveParse.parse("<svg xmlns:xlink='urn:other'><a id='a1' xlink:href='u'></a></svg>");
+        var source = doc.getElementById("a1");
+        assertEquals(Node.NAMESPACE_XLINK, source.getAttributeNode("xlink:href").getNamespace());
+
+        var w3c = W3CDom.toW3CDocument(doc);
+        var converted = w3c.getElementById("a1");
+        // vvv fail there without disabling override vvv
+        assertEquals(Node.NAMESPACE_XLINK, converted.getAttributeNode("xlink:href").getNamespaceURI());
+        assertEquals("u", converted.getAttributeNS(Node.NAMESPACE_XLINK, "href"));
+        assertEquals("", converted.getAttributeNS("urn:other", "href"));
+    }
 }

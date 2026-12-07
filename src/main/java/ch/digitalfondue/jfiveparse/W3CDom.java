@@ -174,6 +174,10 @@ public final class W3CDom {
             return idx == -1 ? "" : xmlns.substring(idx + 1);
         }
 
+        private static boolean knownPrefix(String prefix) {
+            return "xlink".equals(prefix) || "xml".equals(prefix) || "xmlns".equals(prefix);
+        }
+
         private static String extractXmlnsPrefixFromAttrOrElem(String elemOrAttr) {
             int idx = elemOrAttr.indexOf(':');
             return idx == -1 ? "" : elemOrAttr.substring(0, idx);
@@ -205,7 +209,10 @@ public final class W3CDom {
                         e.setAttribute(attr.getName(), attr.getValue());
                     } else {
                         String prefix = extractXmlnsPrefixFromAttrOrElem(attr.getName());
-                        String attrNs = prefix.isEmpty() ? attr.getNamespace() : xmlNamespaces.peek().getOrDefault(prefix, attr.getNamespace());
+                        String attrNs = attr.getNamespace();
+                        if (attrNs == null || !knownPrefix(prefix)) {
+                            attrNs = prefix.isEmpty() ? attrNs : xmlNamespaces.peek().getOrDefault(prefix, attrNs);
+                        }
                         if (attrNs == null) {
                             e.setAttribute(attr.getName(), attr.getValue());
                             if ("id".equals(attr.getName()) && !attr.getValue().isEmpty() && ids.add(attr.getValue())) {
