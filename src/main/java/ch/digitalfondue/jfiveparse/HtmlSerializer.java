@@ -18,6 +18,7 @@ package ch.digitalfondue.jfiveparse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;
+import java.util.Objects;
 import java.util.Set;
 
 import static ch.digitalfondue.jfiveparse.Common.*;
@@ -40,7 +41,8 @@ public class HtmlSerializer implements NodesVisitor {
     private int skipDepth = 0;
 
     public HtmlSerializer(Appendable appendable, Set<Option> options) {
-        this.appendable = appendable;
+        this.appendable = Objects.requireNonNull(appendable, "appendable must not be null");
+        Objects.requireNonNull(options, "options must not be null");
         this.transformEntities = !options.contains(Option.DONT_TRANSFORM_ENTITIES);
         this.hideEmptyAttributeValue = options.contains(Option.HIDE_EMPTY_ATTRIBUTE_VALUE);
         this.scriptingDisabled = options.contains(Option.SCRIPTING_DISABLED);
@@ -217,6 +219,8 @@ public class HtmlSerializer implements NodesVisitor {
     }
 
     public static void serialize(Node node, Set<Option> options, Writer writer) throws IOException {
+        Objects.requireNonNull(node, "node must not be null");
+        Objects.requireNonNull(writer, "writer must not be null");
         try {
             node.traverseWithCurrentNode(new HtmlSerializer(writer, options));
         } catch (UncheckedIOException e) {
@@ -230,6 +234,7 @@ public class HtmlSerializer implements NodesVisitor {
     }
 
     public static String serialize(Node node, Set<Option> options) {
+        Objects.requireNonNull(node, "node must not be null");
         StringBuilder sb = new StringBuilder();
         node.traverseWithCurrentNode(new HtmlSerializer(sb, options));
         return sb.toString();
