@@ -342,7 +342,7 @@ public final class Element extends Node implements SelectableElement<Node> {
      * Get the value from the attribute class (or empty string if not present).
      */
     public String getClassName() {
-        var res = getAttribute("class");
+        var res = getAttributeNS(null, "class");
         return res == null ? "" : res;
     }
 

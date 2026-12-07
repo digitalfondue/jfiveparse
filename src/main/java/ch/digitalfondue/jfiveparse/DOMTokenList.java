@@ -27,6 +27,15 @@ public final class DOMTokenList implements Iterable<String> {
         this.attrName = attrName;
     }
 
+    private String localName() {
+        String name = Common.nullToString(attrName);
+        return Node.NAMESPACE_HTML_ID == element.namespaceID ? Common.convertToAsciiLowerCase(name) : name;
+    }
+
+    private String attributeValue() {
+        return element.getAttributeNS(null, localName());
+    }
+
     private static String validateToken(String token) {
         if (token == null) {
             return "null"; // like browser...
@@ -107,7 +116,7 @@ public final class DOMTokenList implements Iterable<String> {
 
     @Override
     public Iterator<String> iterator() {
-        String value = element.getAttributeValue(attrName);
+        String value = attributeValue();
         if (Common.isEmpty(value) || isAllWhiteSpace(value)) {
             return Collections.emptyIterator();
         }
@@ -146,7 +155,7 @@ public final class DOMTokenList implements Iterable<String> {
     }
 
     private LinkedHashSet<String> attrValues() {
-        String value = element.getAttributeValue(attrName);
+        String value = attributeValue();
         var r = new LinkedHashSet<String>();
         if (Common.isEmpty(value) || isAllWhiteSpace(value)) {
             return r;
@@ -166,10 +175,17 @@ public final class DOMTokenList implements Iterable<String> {
     }
 
     private void updateAttribute(LinkedHashSet<String> updated) {
-        if (updated.isEmpty() && !element.hasAttribute(attrName)) {
+        String localName = localName();
+        AttributeNode current = element.getAttributes().get(null, localName);
+        if (updated.isEmpty() && current == null) {
             return;
         }
-        element.setAttribute(attrName, String.join(" ", updated));
+        String value = String.join(" ", updated);
+        if (current != null) {
+            current.setValue(value);
+        } else {
+            element.getAttributes().put(new AttributeNode(localName, value));
+        }
     }
 
     public boolean toggle(String token) {
@@ -234,7 +250,7 @@ public final class DOMTokenList implements Iterable<String> {
 
     @Override
     public String toString() {
-        var v = element.getAttributeValue(attrName);
+        String v = attributeValue();
         return v == null ? "" : v;
     }
 }

@@ -1786,4 +1786,27 @@ class MiscBugsTest {
         assertThrows(ParserException.class, () -> Selector.parseSelector("div.a*"));
         assertThrows(ParserException.class, () -> Selector.parseSelector(":first-child*"));
     }
+
+    @Test
+    void classListNS() {
+        var div = new Element("div");
+        div.setAttributeNS("urn:x", "class", "a b");
+
+        var sizeBefore = div.getClassList().size();
+        var classNameBefore = div.getClassName();
+        var containsBefore = div.getClassList().contains("a");
+        var selectorBefore = div.matches("[class~=a]");
+        div.getClassList().add("c");
+
+        assertEquals(0, sizeBefore);
+        assertFalse(containsBefore);
+
+        assertFalse(selectorBefore);
+        assertEquals("", classNameBefore);
+        assertEquals("a b", div.getAttributeNS("urn:x", "class"));
+        assertEquals("c", div.getAttributeNS(null, "class"));
+        assertEquals("a b", div.getAttribute("class"));
+        assertEquals(1, div.getClassList().size());
+        assertEquals("c", div.getClassName());
+    }
 }
