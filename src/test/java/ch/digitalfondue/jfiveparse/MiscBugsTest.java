@@ -3,6 +3,7 @@ package ch.digitalfondue.jfiveparse;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.w3c.dom.Attr;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
@@ -1865,5 +1866,37 @@ class MiscBugsTest {
         assertEquals(Node.NAMESPACE_XLINK, converted.getAttributeNode("xlink:href").getNamespaceURI());
         assertEquals("u", converted.getAttributeNS(Node.NAMESPACE_XLINK, "href"));
         assertEquals("", converted.getAttributeNS("urn:other", "href"));
+    }
+
+    @Test
+    void w3cDomLocalNameCheck() {
+        // F-14
+        var source = new Document();
+        var html = new Element("html", Node.NAMESPACE_HTML);
+        var body = new Element("body", Node.NAMESPACE_HTML);
+        body.setAttribute("class", "a b");
+        body.setAttribute("data-x", "1");
+        html.appendChild(body);
+        source.appendChild(html);
+
+        var w3c = W3CDom.toW3CDocument(source);
+        var convertedBody = (org.w3c.dom.Element) w3c.getDocumentElement().getFirstChild();
+
+        var classAttribute = (Attr) convertedBody.getAttributes().getNamedItem("class");
+        assertEquals("class", classAttribute.getLocalName());
+        assertNull(classAttribute.getPrefix());
+        assertNull(classAttribute.getNamespaceURI());
+        assertEquals("a b", classAttribute.getValue());
+        assertEquals("a b", convertedBody.getAttributeNS(null, "class"));
+
+        var dataAttribute = (Attr) convertedBody.getAttributes().getNamedItem("data-x");
+        assertEquals("data-x", dataAttribute.getLocalName());
+        assertEquals("1", dataAttribute.getValue());
+
+        var parsed = W3CDom.toW3CDocument(JFiveParse.parse("<body><p id=p1 class=c>t</p>"));
+        var p = (org.w3c.dom.Element) parsed.getElementsByTagName("p").item(0);
+        assertEquals("class", p.getAttributes().getNamedItem("class").getLocalName());
+        assertEquals("id", p.getAttributes().getNamedItem("id").getLocalName());
+        assertEquals("p1", p.getAttribute("id"));
     }
 }

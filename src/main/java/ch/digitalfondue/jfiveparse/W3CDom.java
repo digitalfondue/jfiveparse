@@ -205,21 +205,27 @@ public final class W3CDom {
         void copyAttributes(Element elem, org.w3c.dom.Element e) {
             if (elem.hasAttributes()) {
                 for (AttributeNode attr : elem.getAttributes()) {
-                    if ("xmlns".equals(attr.getName()) || attr.getName().startsWith("xmlns:")) {
-                        e.setAttribute(attr.getName(), attr.getValue());
+                    String attrName = attr.getName();
+                    String attrValue = attr.getValue();
+                    if ("xmlns".equals(attrName) || attrName.startsWith("xmlns:")) {
+                        e.setAttribute(attrName, attrValue);
                     } else {
-                        String prefix = extractXmlnsPrefixFromAttrOrElem(attr.getName());
+                        String prefix = extractXmlnsPrefixFromAttrOrElem(attrName);
                         String attrNs = attr.getNamespace();
                         if (attrNs == null || !knownPrefix(prefix)) {
                             attrNs = prefix.isEmpty() ? attrNs : xmlNamespaces.peek().getOrDefault(prefix, attrNs);
                         }
                         if (attrNs == null) {
-                            e.setAttribute(attr.getName(), attr.getValue());
-                            if ("id".equals(attr.getName()) && !attr.getValue().isEmpty() && ids.add(attr.getValue())) {
+                            if (attrName.indexOf(':') == -1) {
+                                e.setAttributeNS(null, attrName, attrValue);
+                            } else {
+                                e.setAttribute(attrName, attrValue);
+                            }
+                            if ("id".equals(attrName) && !attrValue.isEmpty() && ids.add(attrValue)) {
                                 e.setIdAttribute("id", true);
                             }
                         } else {
-                            e.setAttributeNS(attrNs, attr.getName(), attr.getValue());
+                            e.setAttributeNS(attrNs, attrName, attrValue);
                         }
                     }
                 }
