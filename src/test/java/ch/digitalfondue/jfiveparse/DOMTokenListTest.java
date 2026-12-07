@@ -153,4 +153,18 @@ class DOMTokenListTest {
         assertTrue(div2.getClassList().toggle("a", true));
         assertEquals("a  a", div2.getAttribute("class"));
     }
+
+    @Test
+    void containsDontLaunchException() {
+        // C-16
+        // see https://dom.spec.whatwg.org/#dom-domtokenlist-contains
+        Element e = new Element("div");
+        e.setAttribute("class", "a b");
+
+        // invalid input -> no validation
+        assertFalse(e.getClassList().contains(""));
+        assertFalse(e.getClassList().contains("a b"));
+
+        assertTrue(e.getClassList().contains("a"));
+    }
 }
