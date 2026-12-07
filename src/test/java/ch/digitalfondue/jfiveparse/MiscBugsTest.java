@@ -1775,4 +1775,15 @@ class MiscBugsTest {
         assertThrows(IllegalArgumentException.class, () -> doc.getElementsByTagName("p").get(0).removeChild(new Element("p")));
         assertThrows(IllegalArgumentException.class, () -> doc.getElementsByTagName("div").get(0).removeChild(new Element("p")));
     }
+
+    @Test
+    void cssParsingOrder() {
+        // B-40
+        // type / universal selector can only be the first rule
+        assertThrows(ParserException.class, () -> Selector.parseSelector("[data-x]div"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector("[data-x]*"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector(".a*"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector("div.a*"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector(":first-child*"));
+    }
 }

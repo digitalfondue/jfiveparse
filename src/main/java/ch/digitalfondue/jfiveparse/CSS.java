@@ -612,10 +612,9 @@ final class CSS {
                                 universal = false;
                             }
                         }
-                        // handle case tagName/*comment*/anotherTagName -> 2 consecutive TagSelector/UniversalSelector should
-                        // not be possible
+                        // type or universal selector can only come first
                         var ltoken = lastToken();
-                        if (ltoken instanceof UniversalSelector || ltoken instanceof TagSelector) {
+                        if (ltoken != null && !(ltoken instanceof Combinator)) {
                             throw new ParserException(selector + " is not a valid selector");
                         }
                         tokens.add(universal ? new UniversalSelector(namespace) : new TagSelector(name, namespace));
