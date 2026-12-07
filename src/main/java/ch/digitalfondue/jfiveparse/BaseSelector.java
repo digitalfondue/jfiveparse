@@ -189,7 +189,15 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         return matchers.size() == 1 ? matchers.get(0) : andMatchers(new ArrayList<>(matchers));
     }
 
+    /**
+     * Build a NodeMatcher.
+     *
+     * @return the matcher. Can throw {@link IllegalStateException} if no conditions have been defined.
+     */
     public NodeMatcher<T> toMatcher() {
+        if (matchers.isEmpty()) {
+            throw new IllegalStateException("Can't build a matcher with no conditions");
+        }
         return new NodeMatcher<>(internalToMatcher());
     }
 

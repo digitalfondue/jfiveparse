@@ -1954,4 +1954,9 @@ class MiscBugsTest {
         assertEquals(1, converted.getElementsByTagNameNS(Node.NAMESPACE_HTML, "bla").getLength());
     }
 
+    @Test
+    void disallowEmptySelector() {
+        // B-19
+        Assertions.assertThrows(IllegalStateException.class, () -> Selector.select().toMatcher());
+    }
 }
