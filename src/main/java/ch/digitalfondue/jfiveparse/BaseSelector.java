@@ -414,13 +414,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     private static <T> boolean isSameType(SelectableNode<T> a, SelectableNode<T> b) {
-        if (!a.getNodeName().equals(b.getNodeName())) {
-            return false;
-        }
-        if (a instanceof SelectableElement<?> ae && b instanceof SelectableElement<?> be) {
-            return Objects.equals(ae.getNamespaceURI(), be.getNamespaceURI());
-        }
-        return false;
+        return a.getNodeName().equals(b.getNodeName())
+                && a instanceof SelectableElement<?> ae && b instanceof SelectableElement<?> be
+                && Objects.equals(ae.getNamespaceURI(), be.getNamespaceURI());
     }
 
     private boolean isAtNthOfType(SelectableNode<T> node, IntPredicate idxPredicate, boolean reversedOrder) {
@@ -561,6 +557,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
             if (!(node instanceof SelectableElement<?> elem)) {
                 return false;
             }
+            // TODO: check if we can simplify the logic...
             var isHtml = Node.NAMESPACE_HTML.equals(elem.getNamespaceURI());
             var localName = isHtml ? lowerCasedName : name;
             var resolvedNamespace = namespace == null ? null : aliases.getOrDefault(namespace, namespace);
@@ -576,10 +573,13 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 return false;
             }
             var attrValue = elem.getAttributeNS(resolvedNamespace, localName);
-            if (attrValue == null && !isHtml && resolvedNamespace == null) {
+            if (attrValue == null && !isHtml) {
                 for (var attr : elem.getAttributes()) {
-                    if (Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName()))) {
-                        attrValue = elem.getAttributeNS(null, attr.getLocalName());
+                    if (!Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName()))) {
+                        continue;
+                    }
+                    attrValue = elem.getAttributeNS(resolvedNamespace, attr.getLocalName());
+                    if (attrValue != null) {
                         break;
                     }
                 }

@@ -1809,4 +1809,43 @@ class MiscBugsTest {
         assertEquals(1, div.getClassList().size());
         assertEquals("c", div.getClassName());
     }
+
+    @Test
+    void cssSelectorNamespace() {
+        // to test with chrome, as it does not support namespaced css selector
+        // we need to do a css file like:
+        /*
+        <html>
+        <head>
+        <style>
+        @namespace xlink "http://www.w3.org/1999/xlink";
+        [xlink|HREF] {
+         stroke: red;
+         stroke-width: 2;
+        }
+        </style>
+        </head>
+        <body>
+            <svg id="s1" style="height:200px; width:200px;border:1px solid blue">
+                <a id="a1" xlink:href="u" xml:lang="en"><circle cx="150" cy="100" r="10" fill="green"></circle></a>
+            </svg>
+        </body>
+        </html>
+        */
+        // the a element is correctly targed even if href is uppercase
+
+        var doc = JFiveParse.parse("""
+            <svg id="s1">
+              <a id="a1" xlink:href="u" xml:lang="en"></a>
+              <animate id="an1" attributeName="x"></animate>
+            </svg>
+            """);
+        var alias = Map.of("xlink", Node.NAMESPACE_XLINK, "xml", Node.NAMESPACE_XML);
+        assertEquals(List.of("a1"), ids(query(doc, "[xlink|href]", alias)));
+        assertEquals(List.of("a1"), ids(query(doc, "[*|HREF]", alias)));
+        assertEquals(List.of("an1"), ids(query(doc, "[ATTRIBUTENAME]", alias)));
+
+        assertEquals(List.of("a1"), ids(query(doc, "[xlink|HREF]", alias)));
+        assertEquals(List.of("a1"), ids(query(doc, "[xml|LANG]", alias)));
+    }
 }

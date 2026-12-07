@@ -227,7 +227,7 @@ public final class DOMTokenList implements Iterable<String> {
     }
 
     public boolean add(String token) {
-        return add(token, null);
+        return add(token, (String[]) null);
     }
 
     public boolean add(String token, String... others) {
