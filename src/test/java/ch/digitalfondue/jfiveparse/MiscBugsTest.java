@@ -1981,4 +1981,25 @@ class MiscBugsTest {
         assertEquals("3", attributes.getNamedItem("c:foo").getNodeValue());
         assertNull(attributes.getNamedItem("c:foo").getLocalName());
     }
+
+    @Test
+    void checkSerializeQuirkFlag() {
+        var html = "<p><table><tr><td>x";
+        var expected = "<!DOCTYPE html><html><head></head><body><p><table><tbody><tr><td>x</td></tr></tbody></table></p></body></html>";
+
+        // non quirks mode
+        assertEquals("<!DOCTYPE html><html><head></head><body><p></p><table><tbody><tr><td>x</td></tr></tbody></table></body></html>",
+                JFiveParse.serialize(JFiveParse.parse("<!DOCTYPE html>" + html)));
+
+        // quirks mode docs
+        assertEquals(expected, JFiveParse.serialize(JFiveParse.parse("<!DOCTYPE html PUBLIC>" + html)));
+        assertEquals(expected, JFiveParse.serialize(JFiveParse.parse("<!DOCTYPE html SYSTEM>" + html)));
+        assertEquals("<!DOCTYPE html PUBLIC \"x\">" + expected.substring("<!DOCTYPE html>".length()),
+                JFiveParse.serialize(JFiveParse.parse("<!DOCTYPE html PUBLIC \"x>" + html)));
+        assertEquals("<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\">"
+                        + expected.substring("<!DOCTYPE html>".length()),
+                JFiveParse.serialize(JFiveParse.parse(
+                        "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\">" + html)));
+
+    }
 }

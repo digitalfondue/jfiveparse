@@ -72,8 +72,7 @@ class TreeConstructor {
     private StringBuilder doctypePublicId;
     private StringBuilder doctypeSystemId;
 
-    @SuppressWarnings("unused")
-    private boolean correctness; // TODO set in the doctype node
+    private boolean correctness;
     // --- ---
 
     // --- tag related ---
@@ -1520,7 +1519,7 @@ class TreeConstructor {
         doc.appendChild(doctype);
         doc.setDoctype(doctype);
 
-        if (quirksType(doctype) == 2) {
+        if (!treeConstructor.correctness || quirksType(doctype) == 2) {
             treeConstructor.setQuirksMode(true);
         }
 
