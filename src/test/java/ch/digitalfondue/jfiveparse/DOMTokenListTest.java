@@ -167,4 +167,19 @@ class DOMTokenListTest {
 
         assertTrue(e.getClassList().contains("a"));
     }
+
+    @Test
+    void addRemoveNoopTriggerRewrite() {
+        // C-17
+        // like chrome, even if add or remove are technically  no-op, they rewrite the attribute
+        Element e = new Element("div");
+        e.setAttribute("class", " a b ");
+
+        e.getClassList().add("a");
+        assertEquals("a b", e.getAttribute("class"));
+
+        e.setAttribute("class", " a b ");
+        e.getClassList().remove("x");
+        assertEquals("a b", e.getAttribute("class"));
+    }
 }
