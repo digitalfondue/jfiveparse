@@ -149,7 +149,7 @@ public final class Selector extends BaseSelector<Node, Selector> {
     }
 
     public static Selector select(Map<String, String> namespaceAlias) {
-        return new Selector(namespaceAlias);
+        return new Selector(Objects.requireNonNull(namespaceAlias, "namespaceAlias must not be null"));
     }
 
     /**

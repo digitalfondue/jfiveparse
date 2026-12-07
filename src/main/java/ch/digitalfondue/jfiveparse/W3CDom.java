@@ -67,7 +67,7 @@ public final class W3CDom {
     }
 
     public static W3CDomSelector select(Map<String, String> nameSpaceAlias) {
-        return new W3CDomSelector(nameSpaceAlias);
+        return new W3CDomSelector(Objects.requireNonNull(nameSpaceAlias, "namespaceAlias must not be null"));
     }
 
     public static Document toW3CDocument(ch.digitalfondue.jfiveparse.Document doc) {
