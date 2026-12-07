@@ -186,8 +186,9 @@ public final class W3CDom {
         org.w3c.dom.Element buildNamespacedElement(Element element) {
             String elemPrefix = extractXmlnsPrefixFromAttrOrElem(element.nodeName);
             String ns = element.namespaceURI;
-            if (!elemPrefix.isEmpty() && xmlNamespaces.peek().containsKey(elemPrefix)) {
-                ns = xmlNamespaces.peek().get(elemPrefix);
+            String declaredNs = elemPrefix.isEmpty() ? null : xmlNamespaces.peek().get(elemPrefix);
+            if (Common.notEmpty(declaredNs)) {
+                ns = declaredNs;
             }
             return document.createElementNS(ns, element.nodeName);
         }

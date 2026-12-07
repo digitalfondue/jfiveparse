@@ -40,7 +40,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     private R element(String name, String namespace, boolean anyName) {
-        String namespaceToMatch = (namespace == null || namespace.isEmpty())
+        String namespaceToMatch = Common.isEmpty(namespace)
                 ? null
                 : nameSpaceAlias.getOrDefault(namespace, namespace);
         boolean anyNamespace = "*".equals(namespaceToMatch);

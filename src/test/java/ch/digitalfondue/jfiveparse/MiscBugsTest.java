@@ -1939,4 +1939,19 @@ class MiscBugsTest {
         assertEquals("#a", use.getAttributeNS(Node.NAMESPACE_XLINK, "href"));
     }
 
+    @Test
+    void w3cDomConversionXmlns() {
+        // F-06
+        //
+        var doc = JFiveParse.parse("<html xmlns:o><body><o:bla>x</o:bla></body></html>");
+        assertEquals(Node.NAMESPACE_HTML, doc.getElementsByTagName("o:bla").get(0).getNamespaceURI());
+
+        // when converting to w3c dom, should have the same namespace, currently xlmns:o being an empty attr, override it
+
+        var converted = W3CDom.toW3CDocument(doc);
+        var element = converted.getElementsByTagName("o:bla").item(0);
+        assertEquals(Node.NAMESPACE_HTML, element.getNamespaceURI());
+        assertEquals(1, converted.getElementsByTagNameNS(Node.NAMESPACE_HTML, "bla").getLength());
+    }
+
 }
