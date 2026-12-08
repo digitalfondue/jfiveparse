@@ -190,6 +190,15 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             throw new IndexOutOfBoundsException("Index " + position + " is out of bound");
         }
 
+        // check doctype position in a document
+        if (this instanceof Document && node instanceof DocumentType) {
+            for (int i = 0; i < position; i++) {
+                if (childs.get(i) instanceof Element) {
+                    throw new IllegalArgumentException("A doctype cannot be inserted after the document element");
+                }
+            }
+        }
+
         Node previousParent = node.parentNode;
 
         // case where we insert/move existing child

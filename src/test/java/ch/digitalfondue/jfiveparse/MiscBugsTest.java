@@ -2034,4 +2034,30 @@ class MiscBugsTest {
         assertSame(replacement, doc.getDocumentElement());
         assertEquals(1, doc.getAllNodesMatching(Selector.parseSelector(":root")).size());
     }
+
+    @Test
+    void checkDoctypeInsertionPosition() {
+        // C-33
+        var doc = new Document();
+        var html = new Element("html");
+        assertDoesNotThrow(() -> doc.appendChild(html));
+
+        var misplaced = new DocumentType("html", null, null);
+        assertThrows(IllegalArgumentException.class, () -> doc.insertChildren(1, misplaced));
+        assertThrows(IllegalArgumentException.class, () -> doc.appendChild(misplaced));
+        assertNull(misplaced.getParentNode());
+        assertEquals(1, doc.getChildCount());
+
+        // this works, document without doctype -> at the first position
+        var doc2 = new Document();
+        doc2.appendChild(new Element("html"));
+        var ok = new DocumentType("html", null, null);
+        assertDoesNotThrow(() -> doc2.insertChildren(0, ok));
+        assertEquals(2, doc2.getChildCount());
+
+        // replace work as expected
+        var parsed = JFiveParse.parse("<!DOCTYPE html><html></html>");
+        assertDoesNotThrow(() -> parsed.setDoctype(new DocumentType("xhtml", null, null)));
+        assertEquals("xhtml", parsed.getDoctype().getName());
+    }
 }
