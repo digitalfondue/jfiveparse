@@ -17,7 +17,11 @@ package ch.digitalfondue.jfiveparse;
 
 import java.util.AbstractList;
 import java.util.HashMap;
+import java.util.Objects;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.stream.Stream;
 
 /**
  * Dumping ground for static functions and constants.
@@ -758,5 +762,44 @@ final class Common {
                  ELEMENT_WBR_ID -> true;
             default -> false;
         };
+    }
+
+
+    static <T> Stream<T> stream(T root,
+                                Function<T, T> firstChild,
+                                Function<T, T> nextSibling,
+                                Function<T, T> parentNode,
+                                BiPredicate<T, T> matcher,
+                                boolean onlyFirstMatch,
+                                T base) {
+        var nodes = Stream.iterate(
+                firstChild.apply(root),
+                Objects::nonNull,
+                node -> nextNode(root, node, firstChild, nextSibling, parentNode)
+        ).filter(node -> matcher.test(node, base));
+        return onlyFirstMatch ? nodes.limit(1) : nodes;
+    }
+
+    private static <T> T nextNode(T root,
+                                  T node,
+                                  Function<T, T> firstChild,
+                                  Function<T, T> nextSibling,
+                                  Function<T, T> parentNode) {
+        var first = firstChild.apply(node);
+        if (first != null) {
+            return first;
+        }
+        var current = node;
+        while (current != root) {
+            var sibling = nextSibling.apply(current);
+            if (sibling != null) {
+                return sibling;
+            }
+            current = parentNode.apply(current);
+            if (current == null) {
+                return null;
+            }
+        }
+        return null;
     }
 }
