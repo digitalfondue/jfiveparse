@@ -438,4 +438,44 @@ class NodeTest {
         assertEquals(6, Node.toNamespaceId("http://www.w3.org/1999/xlink"));
         assertEquals(0, Node.toNamespaceId("http://www.w3.org/blabla"));
     }
+
+    @Test
+    void normalizeFirstEmpty() {
+        // C-25
+        // we should keep the _first_ non empty node
+        var div = new Element("div");
+        var empty = new Text("");
+        var a = new Text("a");
+        var b = new Text("b");
+        div.appendChild(empty);
+        div.appendChild(a);
+        div.appendChild(b);
+
+        div.normalize();
+
+        assertNull(empty.getParentNode());
+        assertSame(a, div.getFirstChild());
+        assertEquals(1, div.getChildCount());
+        assertEquals("ab", a.getData());
+        assertNull(b.getParentNode());
+        assertEquals("ab", div.getTextContent());
+
+        //
+
+        var root = new Element("div");
+        var nested = new Element("span");
+        var emptyNested = new Text("");
+        var x = new Text("x");
+        nested.appendChild(emptyNested);
+        nested.appendChild(x);
+        root.appendChild(nested);
+
+        root.normalize();
+
+        assertNull(emptyNested.getParentNode());
+        assertSame(x, nested.getFirstChild());
+        assertEquals(1, nested.getChildCount());
+        assertEquals("x", x.getData());
+        assertEquals("x", root.getTextContent());
+    }
 }

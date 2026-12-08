@@ -588,6 +588,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 		// iterator helpers
 		Text text = null;
 		StringBuilder concatenatedText = null;
+        // TODO: check if we can simplify
 		for (Node n : childs) {
 			// start accumulating texts node
 			if (text == null && n instanceof Text textNode) {
@@ -597,8 +598,14 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 			}
 			// continue accumulating texts node
 			else if (text != null && n instanceof Text textNode) {
-				concatenatedText.append(textNode.getData());
-				removeChild(n);
+                if (concatenatedText.isEmpty() && !textNode.getData().isEmpty()) {
+                    removeChild(text);
+                    text = textNode;
+                    concatenatedText.append(textNode.getData());
+                } else {
+                    concatenatedText.append(textNode.getData());
+                    removeChild(n);
+                }
 			}
 			// stop accumulating node and add current
 			else if (text != null) {
