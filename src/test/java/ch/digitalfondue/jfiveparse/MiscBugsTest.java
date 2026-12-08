@@ -2147,4 +2147,31 @@ class MiscBugsTest {
         assertEquals(expected, actual);
     }
 
+    @Test
+    void checkOptionDisableIgnoreTokenInBodyStartTagIssueWithVoidTag() {
+        // E-06
+
+        // with void tags + DISABLE_IGNORE_TOKEN_IN_BODY_START_TAG we generate some strange cases
+        // as we enter in the else branch of inBodyStartTagAnythingElse
+        // -> we must pop the current node or else col will have child nodes which is incorrect for void element
+
+        var option = Set.of(Option.DISABLE_IGNORE_TOKEN_IN_BODY_START_TAG);
+
+        var colDoc = JFiveParse.parse("<html><body><col><p>x</p></body>", option);
+        var col = colDoc.getElementsByTagName("col").get(0);
+
+        var frameDoc = JFiveParse.parse("<html><body><frame>x</body>", option);
+        var frame = frameDoc.getElementsByTagName("frame").get(0);
+
+        assertEquals(0, col.getChildCount());
+        assertEquals("<html><head></head><body><col><p>x</p></body></html>",
+                HtmlSerializer.serialize(colDoc, option));
+
+        assertEquals(0, frame.getChildCount());
+        assertEquals("<html><head></head><body><frame>x</body></html>",
+                HtmlSerializer.serialize(frameDoc, option));
+        assertEquals(HtmlSerializer.serialize(colDoc, option),
+                HtmlSerializer.serialize(JFiveParse.parse(HtmlSerializer.serialize(colDoc, option), option), option));
+    }
+
 }

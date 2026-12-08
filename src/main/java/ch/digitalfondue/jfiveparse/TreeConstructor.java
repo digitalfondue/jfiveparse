@@ -2928,7 +2928,10 @@ class TreeConstructor {
             treeConstructor.ackSelfClosingTagIfSet();
         } else {
             treeConstructor.activeFormattingElements.reconstruct();
-            treeConstructor.insertHtmlElementToken();
+            var inserted = treeConstructor.insertHtmlElementToken();
+            if (treeConstructor.disableIgnoreTokenInBodyStartTag && isVoidTag(inserted.nodeNameID) && treeConstructor.openElementsSize() > 0) {
+                treeConstructor.popCurrentNode();
+            }
         }
     }
 
