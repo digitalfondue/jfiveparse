@@ -2106,4 +2106,45 @@ class MiscBugsTest {
         assertEquals(4, shortCircuited[0]);
         assertTrue(shortCircuited[0] < visited[0]);
     }
+
+    @Test
+    void checkOptionInterpretSelfClosingAnythingElse() {
+        // E-13
+
+        // known tag
+        assertEquals(
+                "<span>after</span>",
+                JFiveParse.parse("<span/>after", Set.of()).getBody().getInnerHTML()
+        );
+
+        var option = Set.of(Option.INTERPRET_SELF_CLOSING_ANYTHING_ELSE);
+        // known tag with option
+        assertEquals(
+                "<span>after</span>",
+                JFiveParse.parse("<span/>after", option).getBody().getInnerHTML()
+        );
+
+        // known tag
+        assertEquals("<em>after</em>", JFiveParse.parse("<em/>after", option).getBody().getInnerHTML());
+        assertEquals("<span>after</span>", JFiveParse.parse("<span/>after", option).getBody().getInnerHTML());
+
+
+        // custom tag:
+        assertEquals("<custom-el></custom-el>after", JFiveParse.parse("<custom-el/>after", option).getBody().getInnerHTML());
+        assertEquals("<sj-test></sj-test>after", JFiveParse.parse("<sj-test/>after", option).getBody().getInnerHTML());
+    }
+
+
+    @Test
+    void checkOptionInterpretSelfClosingAnythingElseReconstruct() {
+        // E-07
+        var explicitEndTag = "<p><b>x</p><y></y>";
+        var selfClosingTag = "<p><b>x</p><y/>";
+
+        var expected = HtmlSerializer.serialize(JFiveParse.parse(explicitEndTag));
+        var actual = HtmlSerializer.serialize(JFiveParse.parse(selfClosingTag, Set.of(Option.INTERPRET_SELF_CLOSING_ANYTHING_ELSE)));
+        assertEquals("<html><head></head><body><p><b>x</b></p><b><y></y></b></body></html>", expected);
+        assertEquals(expected, actual);
+    }
+
 }

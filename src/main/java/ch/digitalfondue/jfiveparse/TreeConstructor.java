@@ -2917,7 +2917,12 @@ class TreeConstructor {
     }
 
     private static void inBodyStartTagAnythingElse(TreeConstructor treeConstructor) {
-        if (treeConstructor.interpretSelfClosingAnythingElse && treeConstructor.isSelfClosing()) {
+        // special case for handling INTERPRET_SELF_CLOSING_ANYTHING_ELSE
+        if (treeConstructor.interpretSelfClosingAnythingElse
+                && treeConstructor.isSelfClosing()
+                && treeConstructor.tagNameID == 0) {
+            // only apply to unknown tag
+            treeConstructor.activeFormattingElements.reconstruct();
             treeConstructor.insertHtmlElementToken();
             treeConstructor.popCurrentNode();
             treeConstructor.ackSelfClosingTagIfSet();
