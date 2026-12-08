@@ -151,15 +151,20 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      * parentNode defined, it will be removed from the original parent.
      */
     public void appendChild(Node node) {
+        appendChild(node, true);
+    }
+
+    void appendChild(Node node, boolean checkConsistency) {
         Objects.requireNonNull(node);
-        checkConsistency(node);
+        if (checkConsistency) {
+            checkConsistency(node);
+        }
         List<Node> childs = getMutableChildNodes();
         if (node.parentNode == this) {
             childs.remove(node);
             node.parentNode = null;
         }
-
-        insertChildren(childs.size(), node);
+        insertChildren(childs.size(), node, checkConsistency);
     }
 
     /**
@@ -172,8 +177,14 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      *            the node to be inserted
      */
     public void insertChildren(int position, Node node) {
+        insertChildren(position, node, true);
+    }
+
+    void insertChildren(int position, Node node, boolean checkConsistency) {
         Objects.requireNonNull(node);
-        checkConsistency(node);
+        if (checkConsistency) {
+            checkConsistency(node);
+        }
         List<Node> childs = getMutableChildNodes();
         if (position < 0 || position > childs.size()) {
             throw new IndexOutOfBoundsException("Index " + position + " is out of bound");

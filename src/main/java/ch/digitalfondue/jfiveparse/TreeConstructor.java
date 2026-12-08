@@ -491,7 +491,7 @@ class TreeConstructor {
                 Element newElement = buildElement(node.nodeName, node.nodeNameID, node.originalNodeName,
                         node.namespaceURI, node.namespaceID,
                         node.hasAttributes() ? node.getAttributes().copy() : null);
-                commonAncestor.appendChild(newElement);
+                commonAncestor.appendChild(newElement, false);
                 activeFormattingElements.replace(node, newElement);
                 openElements.set(openElements.lastIndexOf(node), newElement);
                 node = newElement;
@@ -502,7 +502,7 @@ class TreeConstructor {
                 }
 
                 // 13.9
-                node.appendChild(lastNode);
+                node.appendChild(lastNode, false);
 
                 // 13.10
                 lastNode = node;
@@ -522,7 +522,7 @@ class TreeConstructor {
                 // insert before
                 position = toInsert.getRawChildNodes().indexOf(place[1]);
             }
-            toInsert.insertChildren(position, lastNode);
+            toInsert.insertChildren(position, lastNode, false);
 
             // 15
             Element elem = buildElement(
@@ -538,11 +538,11 @@ class TreeConstructor {
             List<Node> childs = new ArrayList<>(furthestBlock.getRawChildNodes());
             furthestBlock.empty();
             for (Node n : childs) {
-                elem.appendChild(n);
+                elem.appendChild(n, false);
             }
 
             // 17
-            furthestBlock.appendChild(elem);
+            furthestBlock.appendChild(elem, false);
 
             // 18
             activeFormattingElements.remove(formattingElement);
@@ -722,7 +722,7 @@ class TreeConstructor {
         } else {
             t = new Text(new ResizableCharBuilder());
             t.dataBuilder.append(charToInsert);
-            toInsert.insertChildren(position, t);
+            toInsert.insertChildren(position, t, false);
         }
         // optimization
         insertCharacterPreviousTextNode = t.dataBuilder;
@@ -753,7 +753,7 @@ class TreeConstructor {
             toInsert = openElements.get(size - 1);
             position = toInsert.getChildCount();
         }
-        toInsert.insertChildren(position, element);
+        toInsert.insertChildren(position, element, false);
         openElements.add(element);
         return element;
     }
@@ -780,7 +780,7 @@ class TreeConstructor {
             toInsert = openElements.get(openElements.size() - 1);
             position = toInsert.getChildCount();
         }
-        toInsert.insertChildren(position, node);
+        toInsert.insertChildren(position, node, false);
     }
 
     private Node buildCPI(int tokenType) {
@@ -788,11 +788,11 @@ class TreeConstructor {
     }
 
     void insertCommentProcessingInstructionToDocument(int tokenType) {
-        document.appendChild(buildCPI(tokenType));
+        document.appendChild(buildCPI(tokenType), false);
     }
 
     void insertCommentProcessingInstructionToHtmlElement(int tokenType) {
-        openElements.get(0).appendChild(buildCPI(tokenType));
+        openElements.get(0).appendChild(buildCPI(tokenType), false);
     }
 
     // ------------------
@@ -1366,7 +1366,7 @@ class TreeConstructor {
         if (Common.ELEMENT_HTML_ID == tagNameID) {
             Element html = TreeConstructor.buildElement("html", Common.ELEMENT_HTML_ID, treeConstructor.originalTagName, Node.NAMESPACE_HTML, Node.NAMESPACE_HTML_ID, treeConstructor.getAttributes());
             treeConstructor.addToOpenElements(html);
-            treeConstructor.getDocument().appendChild(html);
+            treeConstructor.getDocument().appendChild(html, false);
             treeConstructor.setInsertionMode(IM_BEFORE_HEAD);
         } else {
             anythingElseHtml(treeConstructor);
@@ -1394,7 +1394,7 @@ class TreeConstructor {
     private static void anythingElseHtml(TreeConstructor treeConstructor) {
         Element html = TreeConstructor.buildElement("html", Common.ELEMENT_HTML_ID, "html", Node.NAMESPACE_HTML, Node.NAMESPACE_HTML_ID, null);
         treeConstructor.addToOpenElements(html);
-        treeConstructor.getDocument().appendChild(html);
+        treeConstructor.getDocument().appendChild(html, false);
         treeConstructor.setInsertionMode(IM_BEFORE_HEAD);
         treeConstructor.dispatch();
     }
@@ -1516,7 +1516,9 @@ class TreeConstructor {
     private static void handleDoctype(TreeConstructor treeConstructor) {
         DocumentType doctype = treeConstructor.buildDocumentType();
         Document doc = treeConstructor.getDocument();
-        doc.appendChild(doctype);
+
+        // TODO check, seems redundant
+        doc.appendChild(doctype, false);
         doc.setDoctype(doctype);
 
         if (!treeConstructor.correctness || quirksType(doctype) == 2) {

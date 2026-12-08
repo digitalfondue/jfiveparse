@@ -159,7 +159,7 @@ public class Parser {
         tokenHandler.context = node;
 
         // 6
-        tokenHandler.getDocument().appendChild(root);
+        tokenHandler.getDocument().appendChild(root, false);
         // 7
         tokenHandler.addToOpenElements(root);
 
