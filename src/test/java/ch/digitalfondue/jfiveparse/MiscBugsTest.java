@@ -16,6 +16,7 @@
 package ch.digitalfondue.jfiveparse;
 
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.w3c.dom.Attr;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -2181,6 +2183,36 @@ class MiscBugsTest {
         var document = JFiveParse.parse("<div>".repeat(10000) + "</div>".repeat(10000));
         var root = document.getDocumentElement();
         assertDoesNotThrow(root::normalize);
+    }
+
+    @Test
+    @Disabled
+    void serializationAttributesOptionIssues() {
+        // D-15
+        Function<Document, List<String>> attrsName = (doc) -> {
+            List<String> r = new ArrayList<>();
+            for (var a : doc.getBody().getFirstElementChild().getAttributes()) {
+                r.add(a.getName()+"="+a.getValue());
+            }
+            return r;
+        };
+
+        // when using some options, we can generate cases where the reparsed dom is different
+        // we need also to take into account what - if present - is the previous attribute!
+        var doc = JFiveParse.parse("<a a='' =b>");
+        assertEquals(List.of("a=", "=b="), attrsName.apply(doc));
+
+        var serialized = JFiveParse.serialize(doc, Set.of(Option.HIDE_EMPTY_ATTRIBUTE_VALUE));
+        doc = JFiveParse.parse(serialized);
+        assertEquals(List.of("a=", "=b="), attrsName.apply(doc));
+
+        //
+        doc = JFiveParse.parse("<a a=>");
+        doc.getBody().getFirstElementChild().setAttribute("=b", "");
+        assertEquals(List.of("a=", "=b="), attrsName.apply(doc));
+        serialized = JFiveParse.serialize(doc, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTE_QUOTE));
+        doc = JFiveParse.parse(serialized);
+        assertEquals(List.of("a=", "=b="), attrsName.apply(doc));
     }
 
 }
