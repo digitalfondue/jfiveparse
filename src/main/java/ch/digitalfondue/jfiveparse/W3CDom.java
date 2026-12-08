@@ -437,7 +437,7 @@ public final class W3CDom {
     }
 
     private static Stream<org.w3c.dom.Node> getAllNodesMatchingWrapped(org.w3c.dom.Node node, NodeMatcher<org.w3c.dom.Node> matcher, boolean onlyFirstMatch, org.w3c.dom.Node base) {
-        return NodeMatcher.stream(
+        return NodeMatcherIterator.stream(
                 node,
                 org.w3c.dom.Node::getFirstChild,
                 org.w3c.dom.Node::getNextSibling,

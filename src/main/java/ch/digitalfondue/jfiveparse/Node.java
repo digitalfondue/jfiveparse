@@ -506,7 +506,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 
     @Override
     public Stream<Node> getAllNodesMatchingAsStream(NodeMatcher<Node> matcher, boolean onlyFirstMatch, Node base) {
-        return NodeMatcher.stream(
+        return NodeMatcherIterator.stream(
                 this,
                 Node::getFirstChild,
                 Node::getNextSibling,
