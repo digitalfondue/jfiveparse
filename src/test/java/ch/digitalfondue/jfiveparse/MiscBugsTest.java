@@ -2002,4 +2002,36 @@ class MiscBugsTest {
                         "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\">" + html)));
 
     }
+
+    @Test
+    void ensureDocumentOneRootElemAndDoctype() {
+        // C-29
+
+        // root elem
+        var doc = JFiveParse.parse("<html><body><p>x</p></body></html>");
+        var extra = new Element("div");
+        assertThrows(IllegalArgumentException.class, () -> doc.appendChild(extra));
+        assertNull(extra.getParentNode());
+        assertEquals(1, doc.getAllNodesMatching(Selector.parseSelector(":root")).size());
+        assertEquals(1, doc.getChildCount());
+
+        // doctype
+        var doc2 = new Document();
+        var first = new DocumentType("html", "", "");
+        assertDoesNotThrow(() -> doc2.appendChild(first));
+        var second = new DocumentType("x", "", "");
+
+        assertThrows(IllegalArgumentException.class, () -> doc2.appendChild(second));
+        assertThrows(IllegalArgumentException.class, () -> doc2.insertChildren(0, second));
+        assertSame(first, doc2.getDoctype());
+        assertNull(second.getParentNode());
+
+        // replace still work
+        var html = doc.getDocumentElement();
+        doc.appendChild(html);
+        var replacement = new Element("html");
+        doc.replaceChild(replacement, html);
+        assertSame(replacement, doc.getDocumentElement());
+        assertEquals(1, doc.getAllNodesMatching(Selector.parseSelector(":root")).size());
+    }
 }

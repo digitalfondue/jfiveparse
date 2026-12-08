@@ -157,7 +157,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     void appendChild(Node node, boolean checkConsistency) {
         Objects.requireNonNull(node);
         if (checkConsistency) {
-            checkConsistency(node);
+            checkConsistency(node, null);
         }
         List<Node> childs = getMutableChildNodes();
         if (node.parentNode == this) {
@@ -183,7 +183,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     void insertChildren(int position, Node node, boolean checkConsistency) {
         Objects.requireNonNull(node);
         if (checkConsistency) {
-            checkConsistency(node);
+            checkConsistency(node, null);
         }
         List<Node> childs = getMutableChildNodes();
         if (position < 0 || position > childs.size()) {
@@ -246,7 +246,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     public void replaceChild(Node node, Node oldChild) {
         Objects.requireNonNull(node);
         Objects.requireNonNull(oldChild);
-        checkConsistency(node);
+        checkConsistency(node, oldChild);
         if (node == oldChild) {
             return;
         }
@@ -697,7 +697,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         }
 	}
 
-    private void checkConsistency(Node node) {
+    private void checkConsistency(Node node, Node oldChild) {
 
         // Comment, Document, DocumentType, Element, Text, ProcessingInstruction
         // CharacterData -> Text, Comment, ProcessingInstruction
@@ -718,6 +718,21 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         for (Node p = this; p != null; p = p.parentNode) {
             if (p == node) {
                 throw new IllegalArgumentException("The new child element contains the parent");
+            }
+        }
+        if (this instanceof Document) {
+            if (node instanceof Element) {
+                for (Node c : getRawChildNodes()) {
+                    if (c instanceof Element && c != node && c != oldChild) {
+                        throw new IllegalArgumentException("Only one element on document allowed");
+                    }
+                }
+            } else if (node instanceof DocumentType) {
+                for (Node c : getRawChildNodes()) {
+                    if (c instanceof DocumentType && c != node && c != oldChild) {
+                        throw new IllegalArgumentException("Only one documentType on document allowed");
+                    }
+                }
             }
         }
 
