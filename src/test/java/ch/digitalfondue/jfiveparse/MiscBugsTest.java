@@ -2060,4 +2060,35 @@ class MiscBugsTest {
         assertDoesNotThrow(() -> parsed.setDoctype(new DocumentType("xhtml", null, null)));
         assertEquals("xhtml", parsed.getDoctype().getName());
     }
+
+    @Test
+    void checkLazyStream() {
+        // B-18
+        var doc = JFiveParse.parse("<body><p id=p1>1</p><div><p id=p2>2</p></div></body>");
+        int[] visited = {0};
+        NodeMatcher<Node> counting = new NodeMatcher<>((node, base) -> {
+            visited[0]++;
+            return node instanceof Element e && "p".equals(e.getNodeName());
+        });
+        var stream = doc.getAllNodesMatchingAsStream(counting);
+
+        // we expect the stream to be lazy
+        assertEquals(0, visited[0]);
+
+        // only when invoking terminal operation we expect to get the data...
+        assertEquals(List.of("p1", "p2"), ids(stream.toList()));
+        assertEquals(8, visited[0]);
+
+
+        // short circuit triggered by findFirst
+        int[] shortCircuited = {0};
+        NodeMatcher<Node> counting2 = new NodeMatcher<>((node, base) -> {
+            shortCircuited[0]++;
+            return node instanceof Element e && "p".equals(e.getNodeName());
+        });
+        var first = (Element) doc.getAllNodesMatchingAsStream(counting2).findFirst().orElseThrow();
+        assertEquals("p1", first.getId());
+        assertEquals(4, shortCircuited[0]);
+        assertTrue(shortCircuited[0] < visited[0]);
+    }
 }

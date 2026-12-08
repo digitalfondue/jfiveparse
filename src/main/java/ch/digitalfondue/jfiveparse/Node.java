@@ -15,8 +15,6 @@
  */
 package ch.digitalfondue.jfiveparse;
 
-import org.w3c.dom.DocumentFragment;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -508,9 +506,16 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 
     @Override
     public Stream<Node> getAllNodesMatchingAsStream(NodeMatcher<Node> matcher, boolean onlyFirstMatch, Node base) {
-        var nm = new NodeMatchers<>(matcher.matcher::test, onlyFirstMatch, base);
-        traverse(nm);
-        return nm.result();
+        return NodeMatcher.stream(
+                this,
+                Node::getFirstChild,
+                Node::getNextSibling,
+                Node::hasChildNodes,
+                Node::getParentNode,
+                matcher.matcher::test,
+                onlyFirstMatch,
+                base
+        );
     }
 
     /**
