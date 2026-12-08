@@ -2174,4 +2174,13 @@ class MiscBugsTest {
                 HtmlSerializer.serialize(JFiveParse.parse(HtmlSerializer.serialize(colDoc, option), option), option));
     }
 
+
+    @Test
+    void checkNormalizeDeep() {
+        // A-12 avoid recursion
+        var document = JFiveParse.parse("<div>".repeat(10000) + "</div>".repeat(10000));
+        var root = document.getDocumentElement();
+        assertDoesNotThrow(root::normalize);
+    }
+
 }

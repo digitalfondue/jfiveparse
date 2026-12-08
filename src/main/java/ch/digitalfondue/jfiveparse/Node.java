@@ -15,6 +15,7 @@
  */
 package ch.digitalfondue.jfiveparse;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -606,7 +607,15 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      * The normalize() method removes empty Text nodes, and joins adjacent Text nodes.
      */
     public void normalize() {
+        ArrayDeque<Node> pending = new ArrayDeque<>();
+        pending.push(this);
+        while (!pending.isEmpty()) {
+            pending.pop().normalize(pending);
+        }
+    }
 
+
+    private void normalize(ArrayDeque<Node> pending) {
 		List<Node> childs = new ArrayList<>(getRawChildNodes());
 
 		// iterator helpers
@@ -636,9 +645,9 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 				updateOrRemoveTextNodeWith(text, concatenatedText);
 				concatenatedText = null;
 				text = null;
-				n.normalize();
+                pending.push(n);
 			} else {
-				n.normalize();
+                pending.push(n);
 			}
 		}
 
