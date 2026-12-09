@@ -376,6 +376,12 @@ class TreeConstructor {
         return false;
     }
 
+    private static void insertHtmlPopCurrentAck(TreeConstructor treeConstructor) {
+        treeConstructor.insertHtmlElementToken();
+        treeConstructor.popCurrentNode();
+        treeConstructor.ackSelfClosingTagIfSet();
+    }
+
     // implementation of
     // https://html.spec.whatwg.org/multipage/syntax.html#adoption-agency-algorithm
     void adoptionAgencyAlgorithm(int subjectID) {
@@ -1560,13 +1566,9 @@ class TreeConstructor {
                         Common.ELEMENT_BGSOUND_ID == tagNameID || //
                         Common.ELEMENT_LINK_ID == tagNameID
         )) {
-            treeConstructor.insertHtmlElementToken();
-            treeConstructor.popCurrentNode();
-            treeConstructor.ackSelfClosingTagIfSet();
+            insertHtmlPopCurrentAck(treeConstructor);
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_META_ID, tagNameID)) {
-            treeConstructor.insertHtmlElementToken();
-            treeConstructor.popCurrentNode();
-            treeConstructor.ackSelfClosingTagIfSet();
+            insertHtmlPopCurrentAck(treeConstructor);
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_TITLE_ID, tagNameID)) {
             genericRCDataParsing(treeConstructor);
         } else if (tokenType == TT_START_TAG && (//
@@ -1705,9 +1707,7 @@ class TreeConstructor {
                 }
             }
         } else if (isStartTagNamed(tokenType, ELEMENT_FRAME_ID, tagNameID)) {
-            treeConstructor.insertHtmlElementToken();
-            treeConstructor.popCurrentNode();
-            treeConstructor.ackSelfClosingTagIfSet();
+            insertHtmlPopCurrentAck(treeConstructor);
         } else if (isStartTagNamed(tokenType, ELEMENT_NOFRAMES_ID, tagNameID)) {
             inHead(tokenType, tagName, tagNameID, treeConstructor);
         } else if (tokenType == TT_EOF) {
@@ -1876,9 +1876,7 @@ class TreeConstructor {
                 treeConstructor.disableFosterParenting();
             } else {
                 treeConstructor.emitParseError();
-                treeConstructor.insertHtmlElementToken();
-                treeConstructor.popCurrentNode();
-                treeConstructor.ackSelfClosingTagIfSet();
+                insertHtmlPopCurrentAck(treeConstructor);
             }
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_FORM_ID, tagNameID)) {
             treeConstructor.emitParseError();
@@ -2163,9 +2161,7 @@ class TreeConstructor {
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_HTML_ID, tagNameID)) {
             inBody(tokenType, tagName, tagNameID, treeConstructor);
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_COL_ID, tagNameID)) {
-            treeConstructor.insertHtmlElementToken();
-            treeConstructor.popCurrentNode();
-            treeConstructor.ackSelfClosingTagIfSet();
+            insertHtmlPopCurrentAck(treeConstructor);
         } else if (Common.isEndTagNamed(tokenType, Common.ELEMENT_COLGROUP_ID, tagNameID)) {
             if (!Common.isHtmlNS(treeConstructor.getCurrentNode(), Common.ELEMENT_COLGROUP_ID)) {
                 treeConstructor.emitParseError();
@@ -2442,7 +2438,7 @@ class TreeConstructor {
                 startInput(treeConstructor);
                 break;
             case ELEMENT_PARAM_ID, ELEMENT_SOURCE_ID, ELEMENT_TRACK_ID:
-                startParamTrack(treeConstructor);
+                insertHtmlPopCurrentAck(treeConstructor); // startParamTrack
                 break;
             case ELEMENT_HR_ID:
                 startHr(treeConstructor);
@@ -2636,16 +2632,8 @@ class TreeConstructor {
             // If the stack of open elements has an option element in scope or has an optgroup element in scope, then this is a parse error.
         }
 
-        treeConstructor.insertHtmlElementToken();
-        treeConstructor.popCurrentNode();
-        treeConstructor.ackSelfClosingTagIfSet();
+        insertHtmlPopCurrentAck(treeConstructor);
         treeConstructor.framesetOkToFalse();
-    }
-
-    private static void startParamTrack(TreeConstructor treeConstructor) {
-        treeConstructor.insertHtmlElementToken();
-        treeConstructor.popCurrentNode();
-        treeConstructor.ackSelfClosingTagIfSet();
     }
 
     // https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody
@@ -2673,9 +2661,7 @@ class TreeConstructor {
 
     private static void startAreaWbr(TreeConstructor treeConstructor) {
         treeConstructor.activeFormattingElements.reconstruct();
-        treeConstructor.insertHtmlElementToken();
-        treeConstructor.popCurrentNode();
-        treeConstructor.ackSelfClosingTagIfSet();
+        insertHtmlPopCurrentAck(treeConstructor);
         treeConstructor.framesetOkToFalse();
     }
 
@@ -2923,9 +2909,7 @@ class TreeConstructor {
                 && treeConstructor.tagNameID == 0) {
             // only apply to unknown tag
             treeConstructor.activeFormattingElements.reconstruct();
-            treeConstructor.insertHtmlElementToken();
-            treeConstructor.popCurrentNode();
-            treeConstructor.ackSelfClosingTagIfSet();
+            insertHtmlPopCurrentAck(treeConstructor);
         } else {
             treeConstructor.activeFormattingElements.reconstruct();
             var inserted = treeConstructor.insertHtmlElementToken();
@@ -2994,9 +2978,7 @@ class TreeConstructor {
         treeConstructor.removeAttributes();
 
         treeConstructor.activeFormattingElements.reconstruct();
-        treeConstructor.insertHtmlElementToken();
-        treeConstructor.popCurrentNode();
-        treeConstructor.ackSelfClosingTagIfSet();
+        insertHtmlPopCurrentAck(treeConstructor);
         treeConstructor.framesetOkToFalse();
     }
 
