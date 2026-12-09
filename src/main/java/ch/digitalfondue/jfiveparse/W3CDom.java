@@ -447,35 +447,4 @@ public final class W3CDom {
                 base
         );
     }
-
-
-    private static void traverse(org.w3c.dom.Node rootNode, BaseNodesVisitor<org.w3c.dom.Node> visitor) {
-        var node = rootNode.getFirstChild();
-        while (node != null) {
-            visitor.start(node);
-            if (visitor.complete()) {
-                return;
-            }
-            if (node.hasChildNodes()) {
-                node = node.getFirstChild();
-            } else {
-                while (node != rootNode && node.getNextSibling() == null) {
-                    visitor.end(node);
-                    if (visitor.complete()) {
-                        return;
-                    }
-                    node = node.getParentNode();
-                }
-
-                if (node == rootNode) {
-                    break;
-                }
-                visitor.end(node);
-                if (visitor.complete()) {
-                    return;
-                }
-                node = node.getNextSibling();
-            }
-        }
-    }
 }
