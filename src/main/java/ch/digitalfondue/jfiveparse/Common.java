@@ -325,35 +325,13 @@ final class Common {
                 "title".equals(nodeName)));
     }
 
-    // TODO: this code is horrible
+    //
     private static boolean matchEncoding(AttributeNode target) {
         if (target == null) {
             return false;
         }
-
-        String value = target.getValue();
-
-        final String html = "text/html";
-        final String xhtml = "application/xhtml+xml";
-
-        final int targetLen = value.length();
-        if (targetLen == html.length()) {
-            for (int i = 0; i < targetLen; i++) {
-                if (Common.toLowerCase(value.charAt(i)) != html.charAt(i)) {
-                    return false;
-                }
-            }
-            return true;
-        } else if (targetLen == xhtml.length()) {
-            for (int i = 0; i < targetLen; i++) {
-                if (Common.toLowerCase(value.charAt(i)) != xhtml.charAt(i)) {
-                    return false;
-                }
-            }
-            return true;
-        } else {
-            return false;
-        }
+        String lowerCasedValue = convertToAsciiLowerCase(target.getValue());
+        return "text/html".equals(lowerCasedValue) || "application/xhtml+xml".equals(lowerCasedValue);
     }
 
     // isWhiteSpace
