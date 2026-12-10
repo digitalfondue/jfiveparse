@@ -2215,4 +2215,18 @@ class MiscBugsTest {
         assertEquals(List.of("a=", "=b="), attrsName.apply(doc));
     }
 
+    @Test
+    void noscriptShouldTryToFollowConfigurationAtParsingTime() {
+        // A-06
+        var doc = JFiveParse.parse("<div><noscript>&lt;b&gt;x&lt;/b&gt;</noscript></div>", Set.of(Option.SCRIPTING_DISABLED));
+        assertEquals("<b>x</b>", doc.getElementsByTagName("noscript").get(0).getTextContent());
+        var serialized = JFiveParse.serialize(doc);
+        assertEquals("<html><head></head><body><div><noscript>&lt;b&gt;x&lt;/b&gt;</noscript></div></body></html>", serialized);
+
+        var reparsed = JFiveParse.parse(serialized, Set.of(Option.SCRIPTING_DISABLED));
+        var noscript = reparsed.getElementsByTagName("noscript").get(0);
+        assertEquals("<b>x</b>", noscript.getTextContent());
+        assertEquals(0, noscript.getElementsByTagName("b").size());
+    }
+
 }

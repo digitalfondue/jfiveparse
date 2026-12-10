@@ -18,6 +18,7 @@ package ch.digitalfondue.jfiveparse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;
+import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -158,6 +159,7 @@ public class HtmlSerializer implements NodesVisitor {
                 }
             } else if (node instanceof Text t) {
                 // TODO: handle the case when the nodes are created with scripting disabled
+                // TODO: actually we are handling it correctly, CHECK
                 Node parent = node.getParentNode();
                 boolean literalAppend = false;
                 if (parent instanceof Element p) {
@@ -222,7 +224,7 @@ public class HtmlSerializer implements NodesVisitor {
         Objects.requireNonNull(node, "node must not be null");
         Objects.requireNonNull(writer, "writer must not be null");
         try {
-            node.traverseWithCurrentNode(new HtmlSerializer(writer, options));
+            node.traverseWithCurrentNode(new HtmlSerializer(writer, checkScriptingFlag(node, options)));
         } catch (UncheckedIOException e) {
             throw e.getCause();
         }
@@ -236,8 +238,25 @@ public class HtmlSerializer implements NodesVisitor {
     public static String serialize(Node node, Set<Option> options) {
         Objects.requireNonNull(node, "node must not be null");
         StringBuilder sb = new StringBuilder();
-        node.traverseWithCurrentNode(new HtmlSerializer(sb, options));
+        node.traverseWithCurrentNode(new HtmlSerializer(sb, checkScriptingFlag(node, options)));
         return sb.toString();
+    }
+
+    static Set<Option> checkScriptingFlag(Node node, Set<Option> options) {
+        var scriptingFlag =  true;
+        for (Node n = node; n != null; n = n.getParentNode()) {
+            if (n instanceof Document d) {
+                scriptingFlag = d.scriptingFlag;
+                break;
+            }
+        }
+
+        if (!scriptingFlag && !options.contains(Option.SCRIPTING_DISABLED)) {
+            var res = options.isEmpty() ? EnumSet.noneOf(Option.class) : EnumSet.copyOf(options);
+            res.add(Option.SCRIPTING_DISABLED);
+            return res;
+        }
+        return options;
     }
 
     private static boolean isTextNodeParent(int nodeNameId) {

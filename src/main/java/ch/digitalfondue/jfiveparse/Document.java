@@ -23,6 +23,10 @@ import java.util.List;
  * Represent a document.
  */
 public final class Document extends Node {
+
+
+    boolean scriptingFlag = true;
+
     private final List<Node> childNodes = new ArrayList<>(2);
 
     @Override

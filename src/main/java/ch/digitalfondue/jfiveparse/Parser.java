@@ -127,6 +127,8 @@ public class Parser {
         //
         tokenHandler.isHtmlFragmentParsing = true;
         tokenHandler.scriptingFlag = scriptingFlag;
+        // TODO: in parseFragment we need to propagate the value to the returned DocumentFragment
+        tokenHandler.getDocument().scriptingFlag = scriptingFlag;
         Tokenizer tokenizer = new Tokenizer(tokenHandler, transformEntities);
         tokenHandler.setTokenizer(tokenizer);
 
@@ -205,6 +207,7 @@ public class Parser {
                 disableInTableTextForsterParenting
         );
         tokenHandler.scriptingFlag = scriptingFlag;
+        tokenHandler.getDocument().scriptingFlag = scriptingFlag;
         Tokenizer tokenizer = new Tokenizer(tokenHandler, transformEntities);
         tokenHandler.setTokenizer(tokenizer);
         tokenizer.tokenize(is);

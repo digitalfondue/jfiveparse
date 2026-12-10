@@ -458,7 +458,7 @@ public final class Element extends Node implements SelectableElement<Node> {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        traverse(new HtmlSerializer(sb, options));
+        traverse(new HtmlSerializer(sb, HtmlSerializer.checkScriptingFlag(this, options)));
         return sb.toString();
     }
 
@@ -478,7 +478,7 @@ public final class Element extends Node implements SelectableElement<Node> {
      */
     public String getOuterHTML(Set<Option> options) {
         StringBuilder sb = new StringBuilder();
-        traverseWithCurrentNode(new HtmlSerializer(sb, options));
+        traverseWithCurrentNode(new HtmlSerializer(sb, HtmlSerializer.checkScriptingFlag(this, options)));
         return sb.toString();
     }
 
