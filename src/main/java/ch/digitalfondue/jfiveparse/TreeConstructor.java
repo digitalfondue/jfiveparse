@@ -979,14 +979,6 @@ class TreeConstructor {
         stackTemplatesInsertionMode.add(insMode);
     }
 
-    Element getHead() {
-        return head;
-    }
-
-    void setHead(Element head) {
-        this.head = head;
-    }
-
     void enableFosterParenting() {
         fosterParentingEnabled = true;
     }
@@ -1008,20 +1000,12 @@ class TreeConstructor {
         return pendingTableCharactersToken;
     }
 
-    Element getForm() {
-        return form;
-    }
-
     void setForm(Element form) {
         this.form = form;
     }
 
     void framesetOkToFalse() {
         framesetOk = Boolean.FALSE;
-    }
-
-    void framesetOkToTrue() {
-        framesetOk = Boolean.TRUE;
     }
     //
 
@@ -1067,18 +1051,6 @@ class TreeConstructor {
 
     boolean hasAttribute(String key) {
         return attrs != null && attrs.containsKey(key);
-    }
-
-    AttributeNode getAttribute(String key) {
-        return attrs.get(key);
-    }
-
-    Attributes getAttributes() {
-        return attrs;
-    }
-
-    void removeAttributes() {
-        attrs = null;
     }
 
     // insertion modes
@@ -1137,9 +1109,9 @@ class TreeConstructor {
                         Common.ELEMENT_TITLE_ID == tagNameID
         )) {
             treeConstructor.emitParseError();
-            treeConstructor.addToOpenElements(treeConstructor.getHead());
+            treeConstructor.addToOpenElements(treeConstructor.head);
             inHead(tokenType, tagName, tagNameID, treeConstructor);
-            treeConstructor.removeFromOpenElements(treeConstructor.getHead());
+            treeConstructor.removeFromOpenElements(treeConstructor.head);
         } else if (Common.isEndTagNamed(tokenType, Common.ELEMENT_TEMPLATE_ID, tagNameID)) {
             inHead(tokenType, tagName, tagNameID, treeConstructor);
         } else if (tokenType == TT_END_TAG && (
@@ -1149,7 +1121,7 @@ class TreeConstructor {
         )) {
             // Act as described in the "anything else" entry below.
             treeConstructor.insertHtmlElementWithEmptyAttributes("body", Common.ELEMENT_BODY_ID);
-            treeConstructor.framesetOkToTrue();
+            treeConstructor.framesetOk = Boolean.TRUE;
             treeConstructor.setInsertionMode(IM_IN_BODY);
             treeConstructor.dispatch();
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_HEAD_ID, tagNameID) || tokenType == TT_END_TAG) {
@@ -1157,7 +1129,7 @@ class TreeConstructor {
             // ignore token
         } else {
             treeConstructor.insertHtmlElementWithEmptyAttributes("body", Common.ELEMENT_BODY_ID);
-            treeConstructor.framesetOkToTrue();
+            treeConstructor.framesetOk = Boolean.TRUE;
             treeConstructor.setInsertionMode(IM_IN_BODY);
             treeConstructor.dispatch();
         }
@@ -1273,8 +1245,7 @@ class TreeConstructor {
         if (Common.isStartTagNamed(tokenType, Common.ELEMENT_HTML_ID, tagNameID)) {
             inBody(tokenType, tagName, tagNameID, treeConstructor);
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_HEAD_ID, tagNameID)) {
-            Element head = treeConstructor.insertHtmlElementToken();
-            treeConstructor.setHead(head);
+            treeConstructor.head = treeConstructor.insertHtmlElementToken();
             treeConstructor.setInsertionMode(IM_IN_HEAD);
         } else {
             anythingElseHead(treeConstructor);
@@ -1302,8 +1273,7 @@ class TreeConstructor {
     }
 
     private static void anythingElseHead(TreeConstructor treeConstructor) {
-        Element head = treeConstructor.insertHtmlElementWithEmptyAttributes("head", Common.ELEMENT_HEAD_ID);
-        treeConstructor.setHead(head);
+        treeConstructor.head = treeConstructor.insertHtmlElementWithEmptyAttributes("head", Common.ELEMENT_HEAD_ID);
         treeConstructor.setInsertionMode(IM_IN_HEAD);
         treeConstructor.dispatch();
     }
@@ -1334,7 +1304,7 @@ class TreeConstructor {
 
     private static void handleStartTagHtml(int tagNameID, TreeConstructor treeConstructor) {
         if (Common.ELEMENT_HTML_ID == tagNameID) {
-            Element html = TreeConstructor.buildElement("html", Common.ELEMENT_HTML_ID, treeConstructor.originalTagName, Node.NAMESPACE_HTML, Node.NAMESPACE_HTML_ID, treeConstructor.getAttributes());
+            Element html = TreeConstructor.buildElement("html", Common.ELEMENT_HTML_ID, treeConstructor.originalTagName, Node.NAMESPACE_HTML, Node.NAMESPACE_HTML_ID, treeConstructor.attrs);
             treeConstructor.addToOpenElements(html);
             treeConstructor.getDocument().appendChild(html, false);
             treeConstructor.setInsertionMode(IM_BEFORE_HEAD);
@@ -1833,7 +1803,7 @@ class TreeConstructor {
             inHead(tokenType, tagName, tagNameID, treeConstructor);
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_INPUT_ID, tagNameID)) {
             boolean hasTypeKey = treeConstructor.hasAttribute("type");
-            if (!hasTypeKey || (!"hidden".equalsIgnoreCase(treeConstructor.getAttribute("type").getValue()))) {
+            if (!hasTypeKey || (!"hidden".equalsIgnoreCase(treeConstructor.attrs.get("type").getValue()))) {
                 treeConstructor.emitParseError();
                 treeConstructor.enableFosterParenting();
                 inBody(tokenType, tagName, tagNameID, treeConstructor);
@@ -1845,7 +1815,7 @@ class TreeConstructor {
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_FORM_ID, tagNameID)) {
             treeConstructor.emitParseError();
             boolean parsingTemplateContents = treeConstructor.parsingTemplateContents();
-            if (treeConstructor.getForm() != null && !parsingTemplateContents) {
+            if (treeConstructor.form != null && !parsingTemplateContents) {
                 // ignore
             } else {
                 Element form = treeConstructor.insertHtmlElementToken();
@@ -2325,7 +2295,7 @@ class TreeConstructor {
                 // we ignore the token if template is present
                 if (!treeConstructor.stackOfOpenElementsContainsElementTemplateAndNamespaceHtml()) {
                     Element firstInserted = treeConstructor.openElementAt(0);
-                    Attributes attrs = treeConstructor.getAttributes();
+                    Attributes attrs = treeConstructor.attrs;
                     if (attrs != null) {
                         Attributes firstInsertedAttrs = firstInserted.getAttributes();
                         for (AttributeNode attr : attrs) {
@@ -2471,7 +2441,7 @@ class TreeConstructor {
                 // startMath(treeConstructor);
                 treeConstructor.activeFormattingElements.reconstruct();
 
-                Attributes attrs = treeConstructor.getAttributes();
+                Attributes attrs = treeConstructor.attrs;
                 Common.adjustMathMLAttributes(attrs);
                 Common.adjustForeignAttributes(attrs);
 
@@ -2485,7 +2455,7 @@ class TreeConstructor {
             case ELEMENT_SVG_ID: {
                 // startSvg(treeConstructor);
                 treeConstructor.activeFormattingElements.reconstruct();
-                Attributes attrs = treeConstructor.getAttributes();
+                Attributes attrs = treeConstructor.attrs;
                 Common.adjustSVGAttributes(attrs);
                 Common.adjustForeignAttributes(attrs);
 
@@ -2771,7 +2741,7 @@ class TreeConstructor {
 
     private static void startForm(TreeConstructor treeConstructor) {
         boolean parsingTemplateContents = treeConstructor.parsingTemplateContents();
-        if (treeConstructor.getForm() != null && !parsingTemplateContents) {
+        if (treeConstructor.form != null && !parsingTemplateContents) {
             treeConstructor.emitParseError();
             // ignore the token
         } else {
@@ -2854,7 +2824,7 @@ class TreeConstructor {
         } else {
             treeConstructor.framesetOkToFalse();
             Element secondInserted = treeConstructor.openElementAt(1);
-            Attributes attrs = treeConstructor.getAttributes();
+            Attributes attrs = treeConstructor.attrs;
             if (attrs != null) {
                 Attributes secondInsertedAttrs = secondInserted.getAttributes();
                 for (AttributeNode attr : attrs) {
@@ -2939,7 +2909,8 @@ class TreeConstructor {
     private static void endBr(TreeConstructor treeConstructor) {
         treeConstructor.emitParseError();
 
-        treeConstructor.removeAttributes();
+        // remove attr
+        treeConstructor.attrs = null;
 
         treeConstructor.activeFormattingElements.reconstruct();
         insertHtmlPopCurrentAck(treeConstructor);
@@ -3025,7 +2996,7 @@ class TreeConstructor {
     private static void endForm(TreeConstructor treeConstructor) {
         boolean parsingTemplateContents = treeConstructor.parsingTemplateContents();
         if (!parsingTemplateContents) {
-            Element node = treeConstructor.getForm();
+            Element node = treeConstructor.form;
             treeConstructor.setForm(null);
             if (node == null || !treeConstructor.hasElementInScope(node)) {
                 treeConstructor.emitParseError();
@@ -3279,19 +3250,19 @@ class TreeConstructor {
     private static void anyOtherStartTag(String tagName, TreeConstructor treeConstructor) {
         Element currentNode = treeConstructor.getAdjustedCurrentNode();
         if (Node.NAMESPACE_MATHML_ID == currentNode.namespaceID) {
-            adjustMathMLAttributes(treeConstructor.getAttributes());
+            adjustMathMLAttributes(treeConstructor.attrs);
         }
         if (Node.NAMESPACE_SVG_ID == currentNode.namespaceID) {
 
             if (SVG_ELEMENT_CASE_CORRECTION.containsKey(tagName)) {
                 tagName = SVG_ELEMENT_CASE_CORRECTION.get(tagName);
             }
-            adjustSVGAttributes(treeConstructor.getAttributes());
+            adjustSVGAttributes(treeConstructor.attrs);
         }
 
-        adjustForeignAttributes(treeConstructor.getAttributes());
+        adjustForeignAttributes(treeConstructor.attrs);
 
-        treeConstructor.insertElementToken(tagName, Common.tagNameToID(tagName), currentNode.namespaceURI, currentNode.namespaceID, treeConstructor.getAttributes());
+        treeConstructor.insertElementToken(tagName, Common.tagNameToID(tagName), currentNode.namespaceURI, currentNode.namespaceID, treeConstructor.attrs);
 
         if (treeConstructor.selfClosing) {
             // we don't execute scripts
