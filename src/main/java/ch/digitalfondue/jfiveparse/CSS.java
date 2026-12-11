@@ -55,7 +55,7 @@ final class CSS {
                 throw new ParserException("Unmatched selector: " + selector.substring(endIndex));
             }
             for (var sub : subselects) {
-                if (!sub.isEmpty() && sub.get(0) instanceof CSS.Combinator) {
+                if (!sub.isEmpty() && isCombinator(sub.get(0))) {
                     throw new ParserException(selector + " is not a valid selector");
                 }
             }
@@ -65,103 +65,74 @@ final class CSS {
         }
     }
 
-    sealed interface CssSelector {}
-
-    // child '>', parent '<', sibling '~', adjacent '+', column '||', descendant 'a b'
-    static final class Combinator implements CssSelector {
-        final int type;
-
-        Combinator(int type) {
-            this.type = type;
-        }
-    }
-
-    static final class TagSelector implements CssSelector {
-        final String name;
-        final String namespace;
-
-        TagSelector(String name, String namespace) {
-            this.name = name;
-            this.namespace = namespace;
-        }
-    }
-
-
     static final int IGNORE_CASE_UNKNOWN = -1;
     static final int IGNORE_CASE_TRUE = 0;
     static final int IGNORE_CASE_FALSE = 1;
     static final int IGNORE_CASE_QUIRKS = 2;
 
-    static final class AttributeSelector implements CssSelector {
+    static final class CssSelector {
+        static final int COMBINATOR = 0;
+        static final int TAG = 1;
+        static final int ATTRIBUTE = 2;
+        static final int PSEUDO_ELEMENT = 3;
+        static final int PSEUDO = 4;
+        static final int INTERNAL = 5;
+        static final int UNIVERSAL = 6;
+
+        final int selectorType;
         final String name;
-        final int action;
+        final String namespace;
         final String value;
+        final List<List<CssSelector>> subselectors;
+        final int type;
         final int ignoreCase;
-        final String namespace;
 
-        AttributeSelector(String name, int action, String value, int ignoreCase, String namespace) {
+        private CssSelector(int selectorType, String name, String namespace, String value, List<List<CssSelector>> subselectors, int type, int ignoreCase) {
+            this.selectorType = selectorType;
             this.name = name;
-            this.action = action;
+            this.namespace = namespace;
             this.value = value;
+            this.subselectors = subselectors;
+            this.type = type;
             this.ignoreCase = ignoreCase;
-            this.namespace = namespace;
         }
     }
 
-    static final class PseudoElement implements CssSelector {
-        final String name;
-        final String data;
-
-        PseudoElement(String name, String data) {
-            this.name = name;
-            this.data = data;
-        }
+    static CssSelector combinator(int type) {
+        return new CssSelector(CssSelector.COMBINATOR, null, null, null, null, type, 0);
     }
 
-    sealed interface DataPseudo {}
-
-    static final class DataString implements DataPseudo {
-        final String value;
-
-        DataString(String value) {
-            this.value = value;
-        }
+    static CssSelector tag(String name, String namespace) {
+        return new CssSelector(CssSelector.TAG, name, namespace, null, null, 0, 0);
     }
 
-    static final class DataSelectors implements DataPseudo {
-        final List<List<CssSelector>> value;
-
-        DataSelectors(List<List<CssSelector>> value) {
-            this.value = value;
-        }
+    static CssSelector attribute(String name, int action, String value, int ignoreCase, String namespace) {
+        return new CssSelector(CssSelector.ATTRIBUTE, name, namespace, value, null, action, ignoreCase);
     }
 
-    static final class PseudoSelector implements CssSelector {
-        final String name;
-        final DataPseudo data;
-
-        PseudoSelector(String name, DataPseudo data) {
-            this.name = name;
-            this.data = data;
-        }
+    static CssSelector pseudoElement(String name, String data) {
+        return new CssSelector(CssSelector.PSEUDO_ELEMENT, name, null, data, null, 0, 0);
     }
 
-    static final class InternalSelector implements CssSelector {
-        final String name;
-
-        InternalSelector(String name) {
-            this.name = name;
-        }
+    static CssSelector pseudo(String name, String data, List<List<CssSelector>> subselectors) {
+        return new CssSelector(CssSelector.PSEUDO, name, null, data, subselectors, 0, 0);
     }
 
-    static final class UniversalSelector implements CssSelector {
-        final String namespace;
-
-        UniversalSelector(String namespace) {
-            this.namespace = namespace;
-        }
+    static CssSelector internal(String name) {
+        return new CssSelector(CssSelector.INTERNAL, name, null, null, null, 0, 0);
     }
 
+    static CssSelector universal(String namespace) {
+        return new CssSelector(CssSelector.UNIVERSAL, null, namespace, null, null, 0, 0);
+    }
+
+    static boolean isCombinator(CssSelector selector) {
+        return selector != null && selector.selectorType == CssSelector.COMBINATOR;
+    }
+
+    static boolean isDescendant(CssSelector selector) {
+        return isCombinator(selector) && selector.type == CT_DESCENDANT;
+    }
 
     static final int CT_CHILD = 0;
     static final int CT_SIBLING = 1; // subsequent-sibling combinator: "~"
@@ -320,25 +291,24 @@ final class CSS {
         }
 
         void ensureNotCombinator() {
-            if (lastToken() instanceof Combinator) {
+            if (isCombinator(lastToken())) {
                 throw new ParserException("Did not expect successive combinators.");
             }
         }
 
         void addTraversal(int type) {
-            if (lastToken() instanceof Combinator ct && ct.type == CT_DESCENDANT
-            ) {
-                tokens.set(tokens.size() - 1, new Combinator(type));
+            if (isDescendant(lastToken())) {
+                tokens.set(tokens.size() - 1, combinator(type));
                 return;
             }
 
             ensureNotCombinator();
 
-            tokens.add(new Combinator(type));
+            tokens.add(combinator(type));
         }
 
         void addSpecialAttribute(String name, int action) {
-            tokens.add(new AttributeSelector(
+            tokens.add(attribute(
                     name,
                     action,
                     getName(1),
@@ -348,11 +318,11 @@ final class CSS {
         }
 
         void finalizeSubselector() {
-            if (lastToken() instanceof Combinator ct && ct.type == CT_DESCENDANT) {
+            if (isDescendant(lastToken())) {
                 tokens.remove(tokens.size()-1);
             }
 
-            if (lastToken() instanceof Combinator) {
+            if (isCombinator(lastToken())) {
                 throw new ParserException(selector + " is not a valid selector");
             }
 
@@ -381,9 +351,9 @@ final class CSS {
                     case 13: // carriage return
                     case 32: // space
                     {
-                        if (tokens.isEmpty() || !((lastToken() instanceof Combinator ct) && ct.type == CT_DESCENDANT)) {
+                        if (tokens.isEmpty() || !isDescendant(lastToken())) {
                             ensureNotCombinator();
-                            tokens.add(new Combinator(CT_DESCENDANT));
+                            tokens.add(combinator(CT_DESCENDANT));
                         }
                         stripWhitespace(1);
                         break;
@@ -520,33 +490,33 @@ final class CSS {
                         }
 
                         selectorIndex += 1;
-                        tokens.add(new AttributeSelector(name, action, value, ignoreCase, namespace));
+                        tokens.add(attribute(name, action, value, ignoreCase, namespace));
                         break;
                     }
                     case ':': {
                         if (charAtIsEqual(selectorIndex + 1, ':')) {
                             String name = getName(2).toLowerCase(Locale.ROOT);
                             String data = charAtIsEqual(selectorIndex, '(') ? unescapeCSS(readValueWithParenthesis()) : null;
-                            tokens.add(new PseudoElement(name, data));
+                            tokens.add(pseudoElement(name, data));
                             break;
                         }
 
                         String name = getName(1).toLowerCase(Locale.ROOT);
                         if (isPseudosToPseudoElements(name)) {
-                            tokens.add(new PseudoElement(name, null));
+                            tokens.add(pseudoElement(name, null));
                             break;
                         }
 
-                        DataPseudo data = null;
+                        String data = null;
+                        List<List<CssSelector>> subselectors = null;
                         if (charAtIsEqual(selectorIndex, '(')) {
                             if (isUnpackPseudos(name)) {
                                 if (canCharAt(selectorIndex + 1) && isQuote(charAt(selectorIndex + 1))) {
                                     throw new ParserException("Pseudo-selector " + name + " cannot be quoted");
                                 }
 
-                                List<List<CssSelector>> subselects = new ArrayList<>();
-                                data = new DataSelectors(subselects);
-                                selectorIndex = new ParseSelector(subselects, selector, selectorIndex + 1, depth + 1).parse();
+                                subselectors = new ArrayList<>();
+                                selectorIndex = new ParseSelector(subselectors, selector, selectorIndex + 1, depth + 1).parse();
                                 if (!charAtIsEqual(selectorIndex, ')')) {
                                     throw new ParserException("Missing closing parenthesis in :" + name + " (" + selector + ")");
                                 }
@@ -559,10 +529,10 @@ final class CSS {
                                         value = value.substring(1, value.length() - 1);
                                     }
                                 }
-                                data = new DataString(unescapeCSS(value));
+                                data = unescapeCSS(value);
                             }
                         }
-                        tokens.add(new PseudoSelector(name, data));
+                        tokens.add(pseudo(name, data, subselectors));
                         break;
                     }
                     case ',': {
@@ -576,7 +546,7 @@ final class CSS {
                             int endIndex = selector.indexOf("*/", selectorIndex + 2);
                             selectorIndex = endIndex < 0 ? selectorLength : endIndex + 2;
                             // Remove whitespace (also after a combinator)
-                            if (tokens.isEmpty() || lastToken() instanceof Combinator) {
+                            if (tokens.isEmpty() || isCombinator(lastToken())) {
                                 stripWhitespace(0);
                             }
 
@@ -614,10 +584,10 @@ final class CSS {
                         }
                         // type or universal selector can only come first
                         var ltoken = lastToken();
-                        if (ltoken != null && !(ltoken instanceof Combinator)) {
+                        if (ltoken != null && !isCombinator(ltoken)) {
                             throw new ParserException(selector + " is not a valid selector");
                         }
-                        tokens.add(universal ? new UniversalSelector(namespace) : new TagSelector(name, namespace));
+                        tokens.add(universal ? universal(namespace) : tag(name, namespace));
                     }
                 }
             }

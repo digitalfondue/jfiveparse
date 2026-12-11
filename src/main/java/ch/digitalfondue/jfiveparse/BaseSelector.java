@@ -262,26 +262,26 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     BiPredicate<SelectableNode<T>, SelectableNode<T>> toBaseNodeMatcher(List<CSS.CssSelector> selector, Supplier<BaseSelector<T, R>> stateSupplier) {
         var res = stateSupplier.get();
         for (var part : selector) {
-            if (part instanceof CSS.Combinator c) {
-                switch (c.type) {
+            if (part.selectorType == CSS.CssSelector.COMBINATOR) {
+                switch (part.type) {
                     case CSS.CT_CHILD -> res.withChild();
                     case CSS.CT_SIBLING -> res.subsequentSibling();
                     case CSS.CT_ADJACENT -> res.nextSibling();
                     case CSS.CT_DESCENDANT -> res.withDescendant();
-                    default -> throw new ParserException("Combinator " + c + " is not supported");
+                    default -> throw new ParserException("Combinator " + part.selectorType + " is not supported");
                 }
-            } else if (part instanceof CSS.TagSelector t) {
-                if (t.namespace == null || "*".equals(t.namespace)) {
-                    res.element(t.name, "*", false);
+            } else if (part.selectorType == CSS.CssSelector.TAG) {
+                if (part.namespace == null || "*".equals(part.namespace)) {
+                    res.element(part.name, "*", false);
                 } else {
-                    res.element(t.name, t.namespace, false);
+                    res.element(part.name, part.namespace, false);
                 }
-            } else if (part instanceof CSS.AttributeSelector a) {
-                var action = a.action;
-                var name = a.name;
-                var value = a.value;
-                var namespace = a.namespace;
-                var ignoreCase = a.ignoreCase == CSS.IGNORE_CASE_TRUE;
+            } else if (part.selectorType == CSS.CssSelector.ATTRIBUTE) {
+                var action = part.type;
+                var name = part.name;
+                var value = part.value;
+                var namespace = part.namespace;
+                var ignoreCase = part.ignoreCase == CSS.IGNORE_CASE_TRUE;
                 boolean isEq;
                 if ((isEq = action == CSS.ATTR_ACTION_EQUALS) || action == CSS.ATTR_ACTION_NOT) {
                     res.attrValEq(name, value, namespace, ignoreCase, isEq);
@@ -300,13 +300,13 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 } else {
                     throw new ParserException("AttributeSelector is not supported");
                 }
-            } else if (part instanceof CSS.InternalSelector is && "base".equals(is.name)) {
+            } else if (part.selectorType == CSS.CssSelector.INTERNAL && "base".equals(part.name)) {
                 res.matchers.add((node, base) -> base.isSameNode(unwrapper.apply(node)));
-            } else if (part instanceof CSS.PseudoSelector ps) {
-                String name = ps.name;
+            } else if (part.selectorType == CSS.CssSelector.PSEUDO) {
+                String name = part.name;
                 boolean caseSensitive;
-                if (((caseSensitive = "contains".equals(name)) || "icontains".equals(name)) && ps.data instanceof CSS.DataString ds) {
-                    res.contains(ds.value, caseSensitive);
+                if (((caseSensitive = "contains".equals(name)) || "icontains".equals(name)) && part.value != null) {
+                    res.contains(part.value, caseSensitive);
                 } else if ("first-child".equals(name)) {
                     res.matchers.add(this::isFirstElementChild);
                 } else if ("last-child".equals(name)) {
@@ -323,22 +323,22 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                     res.matchers.add(andMatchers(List.of(this::isFirstOfType, this::isLastOfType)));
                 } else if ("root".equals(name)) {
                     res.matchers.add(this::isRoot);
-                } else if (("is".equals(name) || "where".equals(name) || "not".equals(name)) && ps.data instanceof CSS.DataSelectors ds) {
-                    var isMatchers = orMatchers(ds.value.stream().map((l) -> toBaseNodeMatcher(l, stateSupplier)).toList());
+                } else if (("is".equals(name) || "where".equals(name) || "not".equals(name)) && part.subselectors != null) {
+                    var isMatchers = orMatchers(part.subselectors.stream().map((l) -> toBaseNodeMatcher(l, stateSupplier)).toList());
                     var baseRule = res.collectMatchers();
                     var mustMatch = !"not".equals(name);
                     res.matchers.add((node, base) ->
                             isElement(node) && baseRule.test(node, base) && isMatchers.test(node, base) == mustMatch
                     );
-                } else if ("has".equals(name) && ps.data instanceof CSS.DataSelectors ds) {
+                } else if ("has".equals(name) && part.subselectors != null) {
                     // see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_selectors/Selector_structure#relative_selector
-                    var hasMatchers = orMatchers(ds.value.stream().map(s -> {
+                    var hasMatchers = orMatchers(part.subselectors.stream().map(s -> {
                         var r = new ArrayList<CSS.CssSelector>(s.size() + 2);
-                        r.add(new CSS.InternalSelector("base"));
-                        int comb = !s.isEmpty() && s.get(0) instanceof CSS.Combinator combinator ? combinator.type : -1;
+                        r.add(CSS.internal("base"));
+                        int comb = !s.isEmpty() && CSS.isCombinator(s.get(0)) ? s.get(0).type : -1;
                         if (comb == -1) {
                             comb = CSS.CT_DESCENDANT;
-                            r.add(new CSS.Combinator(comb));
+                            r.add(CSS.combinator(comb));
                         }
                         r.addAll(s);
                         var nm = toBaseNodeMatcher(r, stateSupplier);
@@ -356,25 +356,25 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                     }).toList());
                     var baseRule = res.collectMatchers();
                     res.matchers.add((node, base) -> baseRule.test(node, base) && hasMatchers.test(node, node));
-                } else if (("nth-child".equals(name) || "nth-last-child".equals(name)) && ps.data instanceof CSS.DataString s) {
-                    var idxPredicate = CSS.parseNth(s.value);
+                } else if (("nth-child".equals(name) || "nth-last-child".equals(name)) && part.value != null) {
+                    var idxPredicate = CSS.parseNth(part.value);
                     var reversedOrder = "nth-last-child".equals(name);
                     res.matchers.add((node, base) -> isAt(node, idxPredicate, reversedOrder));
-                } else if (("nth-of-type".equals(name) || "nth-last-of-type".equals(name)) && ps.data instanceof CSS.DataString s) {
-                    var idxPredicate = CSS.parseNth(s.value);
+                } else if (("nth-of-type".equals(name) || "nth-last-of-type".equals(name)) && part.value != null) {
+                    var idxPredicate = CSS.parseNth(part.value);
                     var reversedOrder = "nth-last-of-type".equals(name);
                     res.matchers.add((node, base) -> isAtNthOfType(node, idxPredicate, reversedOrder));
                 } else {
                     throw new ParserException("PseudoSelector '" + name + "' is not supported");
                 }
-            } else if (part instanceof CSS.UniversalSelector u) {
-                if (u.namespace == null || "*".equals(u.namespace)) {
+            } else if (part.selectorType == CSS.CssSelector.UNIVERSAL) {
+                if (part.namespace == null || "*".equals(part.namespace)) {
                     res.element("*");
                 } else {
-                    res.element("*", u.namespace);
+                    res.element("*", part.namespace);
                 }
             } else {
-                throw new ParserException(part + " is not supported");
+                throw new ParserException("Selector " + part.selectorType + " is not supported");
             }
         }
         return andMatchers(List.of(BaseSelector::isElement, res.internalToMatcher()));

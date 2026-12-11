@@ -81,7 +81,7 @@ class CSSImportedTest {
 
     private static CSS.CssSelector from(String type, JsonObject elem) {
         return switch (type) {
-            case "attribute" -> new CSS.AttributeSelector(
+            case "attribute" -> CSS.attribute(
                     elem.get("name").getAsString(),
                     ATTRIBUTE_ACTION.getOrDefault(elem.get("action").getAsString(), -1),
                     elem.get("value").getAsString(),
@@ -95,24 +95,24 @@ class CSSImportedTest {
             );
             case "pseudo" -> {
                 var pseudoData = elem.get("data");
-                CSS.DataPseudo data = null;
+                String data = null;
+                List<List<CSS.CssSelector>> subselectors = null;
                 if (pseudoData instanceof JsonPrimitive p && p.isString()) {
-                    data = new CSS.DataString(p.getAsString());
+                    data = p.getAsString();
                 } else if (pseudoData.isJsonArray() && pseudoData instanceof JsonArray subSelectors) {
-                    data = new CSS.DataSelectors(convertFromJson(subSelectors));
+                    subselectors = convertFromJson(subSelectors);
                 }
-                yield new CSS.PseudoSelector(elem.get("name").getAsString(), data);
+                yield CSS.pseudo(elem.get("name").getAsString(), data, subselectors);
             }
-            case "pseudo-element" ->
-                    new CSS.PseudoElement(elem.get("name").getAsString(), fromStringOrNull(elem.get("data")));
-            case "tag" -> new CSS.TagSelector(elem.get("name").getAsString(), fromStringOrNull(elem.get("namespace")));
-            case "universal" -> new CSS.UniversalSelector(fromStringOrNull(elem.get("namespace")));
-            case "adjacent" -> new CSS.Combinator(CSS.CT_ADJACENT);
-            case "child" -> new CSS.Combinator(CSS.CT_CHILD);
-            case "descendant" -> new CSS.Combinator(CSS.CT_DESCENDANT);
-            case "parent" -> new CSS.Combinator(CSS.CT_PARENT);
-            case "sibling" -> new CSS.Combinator(CSS.CT_SIBLING);
-            case "column-combinator" -> new CSS.Combinator(CSS.CT_COLUMN_COMBINATOR);
+            case "pseudo-element" -> CSS.pseudoElement(elem.get("name").getAsString(), fromStringOrNull(elem.get("data")));
+            case "tag" -> CSS.tag(elem.get("name").getAsString(), fromStringOrNull(elem.get("namespace")));
+            case "universal" -> CSS.universal(fromStringOrNull(elem.get("namespace")));
+            case "adjacent" -> CSS.combinator(CSS.CT_ADJACENT);
+            case "child" -> CSS.combinator(CSS.CT_CHILD);
+            case "descendant" -> CSS.combinator(CSS.CT_DESCENDANT);
+            case "parent" -> CSS.combinator(CSS.CT_PARENT);
+            case "sibling" -> CSS.combinator(CSS.CT_SIBLING);
+            case "column-combinator" -> CSS.combinator(CSS.CT_COLUMN_COMBINATOR);
             default -> throw new IllegalStateException(type);
         };
     }
