@@ -31,34 +31,29 @@ final class ResizableIntBuffer {
 
     void addFirst(int c) {
         if (start == 0) {
-            resizeForStart();
+            // resize for start
+            // we don't have space at the beginning...
+            int[] buffNew = new int[buff.length * 2];
+            System.arraycopy(buff, 0, buffNew, buff.length, buff.length);
+            start += buff.length;
+            pos += buff.length;
+            buff = buffNew;
         }
         buff[--start] = c;
 
         isEmpty = false;
     }
 
-    private void resizeForStart() {
-        // we don't have space at the beginning...
-        int[] buffNew = new int[buff.length * 2];
-        System.arraycopy(buff, 0, buffNew, buff.length, buff.length);
-        start += buff.length;
-        pos += buff.length;
-        buff = buffNew;
-    }
-
     void add(int c) {
         if (pos == buff.length) {
-            resizeForEnd();
+            // resize for end
+            buff = Arrays.copyOf(buff, buff.length * 2 + 2);
         }
         buff[pos++] = c;
 
         isEmpty = false;
     }
 
-    private void resizeForEnd() {
-        buff = Arrays.copyOf(buff, buff.length * 2 + 2);
-    }
 
     int getCharAt(int offset) {
         return buff[start + offset - 1];

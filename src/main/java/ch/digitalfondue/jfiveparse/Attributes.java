@@ -220,23 +220,19 @@ public final class Attributes implements Iterable<AttributeNode> {
             return;
         }
         if (attributes instanceof AttributeNode[] arr) {
-            removeAt(arr, index);
+            // identify how many we need to shift left:
+            int amountToShiftLeft = count - index - 1;
+            // shift left
+            System.arraycopy(arr, index + 1, arr, index, amountToShiftLeft);
+            // set to null last element
+            arr[--count] = null;
+            // collapse back to a single attribute when possible
+            if (count == 1) {
+                attributes = arr[0];
+            }
         } else {
             attributes = null;
             count = 0;
-        }
-    }
-
-    private void removeAt(AttributeNode[] arr, int index) {
-        // identify how many we need to shift left:
-        int amountToShiftLeft = count - index - 1;
-        // shift left
-        System.arraycopy(arr, index + 1, arr, index, amountToShiftLeft);
-        // set to null last element
-        arr[--count] = null;
-        // collapse back to a single attribute when possible
-        if (count == 1) {
-            attributes = arr[0];
         }
     }
 
