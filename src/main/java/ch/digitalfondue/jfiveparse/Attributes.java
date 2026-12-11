@@ -40,11 +40,11 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     public boolean containsKey(String key) {
-        return get(key) != null;
+        return indexOfName(key) > -1;
     }
 
     public boolean containsKey(String namespace, String localName) {
-        return get(namespace, localName) != null;
+        return indexOfNameNS(namespace, localName) > -1;
     }
 
     @Override
@@ -111,6 +111,7 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     private int indexOfName(String key) {
+        key = nameKey(key);
         for (int i = 0; i < count; i++) {
             if (Objects.equals(adjustedAttributeName(attributeAt(i)), key)) {
                 return i;
@@ -130,16 +131,14 @@ public final class Attributes implements Iterable<AttributeNode> {
         return -1;
     }
 
-    private AttributeNode attributeAtOrNull(int index) {
-        return index < 0 ? null : attributeAt(index);
-    }
-
     public AttributeNode get(String key) {
-        return attributeAtOrNull(indexOfName(nameKey(key)));
+        var idx = indexOfName(key);
+        return idx < 0 ? null : attributeAt(idx);
     }
 
     public AttributeNode get(String namespace, String localName) {
-        return attributeAtOrNull(indexOfNameNS(namespace, localName));
+        var idx = indexOfNameNS(namespace, localName);
+        return idx < 0 ? null : attributeAt(idx);
     }
 
     AttributeNode set(AttributeNode attribute) {
@@ -205,7 +204,7 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     public void remove(String key) {
-        removeAtIndex(indexOfName(nameKey(key)));
+        removeAtIndex(indexOfName(key));
     }
 
     /**
