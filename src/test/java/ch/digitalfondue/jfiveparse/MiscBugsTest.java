@@ -2186,7 +2186,6 @@ class MiscBugsTest {
     }
 
     @Test
-    @Disabled
     void serializationAttributesOptionIssues() {
         // D-15
         Function<Document, List<String>> attrsName = (doc) -> {

@@ -138,16 +138,22 @@ public class HtmlSerializer implements NodesVisitor {
                 // TODO: for tag outside of html,mathml,svg namespace : use qualified name!
                 appendable.append('<').append(getNodeName(e));
                 if (e.hasAttributes()) {
-                    for (AttributeNode attr : e.getAttributes()) {
+                    Attributes attributes = e.getAttributes();
+                    for (int i = 0; i < attributes.count; i++) {
+                        AttributeNode attr = attributes.attributeAt(i);
                         appendable.append(' ');
                         serializeAttributeName(appendable, attr);//
 
                         boolean emptyString = attr.getValue() != null && attr.getValue().isEmpty();
                         if ((hideEmptyAttributeValue || (printOriginalAttributeQuote && attr.getAttributeQuoteType() == Tokenizer.ATTRIBUTE_VALUE_UNQUOTED_STATE))
-                                && emptyString) {
+                                && emptyString
+                                && !nextAttributeNameStartsWithEquals(attributes, i)) {
                             continue;
                         }
                         String quoteChars = quoteCharacters(attr);
+                        if (emptyString && quoteChars.isEmpty()) {
+                            quoteChars = "\"";
+                        }
                         appendable.append('=').append(quoteChars);
                         escapeTextDataAttributeValue(appendable, attr.getValue(), true, quoteChars);
                         appendable.append(quoteChars);
@@ -266,5 +272,15 @@ public class HtmlSerializer implements NodesVisitor {
                  ELEMENT_NOFRAMES_ID, ELEMENT_PLAINTEXT_ID -> true;
             default -> false;
         };
+    }
+
+    // when we serialize with HIDE_EMPTY_ATTRIBUTE_VALUE, if the next attribute name starts
+    // with =, we serialize the data in an ambiguous way
+    private static boolean nextAttributeNameStartsWithEquals(Attributes attributes, int index) {
+        if (index + 1 >= attributes.count) {
+            return false;
+        }
+        String nextName = attributes.attributeAt(index + 1).getName();
+        return nextName != null && nextName.startsWith("=");
     }
 }
