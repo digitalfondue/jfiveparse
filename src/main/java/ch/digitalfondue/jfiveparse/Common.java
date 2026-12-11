@@ -148,24 +148,25 @@ final class Common {
 
     // most commonly used attributes:
     private static final Interned[][] INTERNED_ATTRS = new Interned[][]{
-            buildInterned("d", "x", "y"),  // length 1
-            buildInterned("as", "id", "is"), // 2
-            buildInterned("alt", "dir", "for", "low", "max", "min", "rel", "src"), // 3
-            buildInterned("fill", "href", "lang", "name", "open", "role", "type"), // 4
-            buildInterned("async", "class", "color", "defer", "label", "media", "sizes", "style", "title", "value", "width", "xmlns"), // 5
-            buildInterned("accept", "action", "coords", "height", "hidden", "srcset", "stroke", "target"), // 6
-            buildInterned("content", "loading", "onclick", "version", "viewbox"), // 7
-            buildInterned("datetime", "decoding", "hreflang", "itemprop", "property", "tabindex"), // 8
-            buildInterned("accesskey", "fill-rule", "integrity"), // 9
+            buildInterned("d x y"),  // length 1
+            buildInterned("as id is"), // 2
+            buildInterned("alt dir for low max min rel src"), // 3
+            buildInterned("fill href lang name open role type"), // 4
+            buildInterned("async class color defer label media sizes style title value width xmlns"), // 5
+            buildInterned("accept action coords height hidden srcset stroke target"), // 6
+            buildInterned("content loading onclick version viewbox"), // 7
+            buildInterned("datetime decoding hreflang itemprop property tabindex"), // 8
+            buildInterned("accesskey fill-rule integrity"), // 9
             buildInterned("aria-label"), // 10
-            buildInterned("aria-hidden", "crossorigin"), // 11
-            buildInterned(), // 12
-            buildInterned(), // 13
-            buildInterned(), // 14
+            buildInterned("aria-hidden crossorigin"), // 11
+            buildInterned(""), // 12
+            buildInterned(""), // 13
+            buildInterned(""), // 14
             buildInterned("aria-labelledby") // 15
     };
 
-    private static Interned[] buildInterned(String... v) {
+    private static Interned[] buildInterned(String s) {
+        var v = s.isEmpty() ? new String[0] : s.split(" ");
         var res = new Interned[v.length];
         for (int i = 0; i < res.length; i++) {
             res[i] = new Interned(v[i]);
