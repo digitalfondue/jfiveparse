@@ -110,70 +110,54 @@ public final class Attributes implements Iterable<AttributeNode> {
                 : node.getName();
     }
 
-    public AttributeNode get(String key) {
-        key = nameKey(key);
-        if (attributes instanceof AttributeNode single) {
-            return Objects.equals(adjustedAttributeName(single), key) ? single : null;
-        }
-        if (attributes instanceof AttributeNode[] arr) {
-            for (int i = 0; i < count; i++) {
-                var attr = arr[i];
-                if (Objects.equals(adjustedAttributeName(attr), key)) {
-                    return attr;
-                }
+    private int indexOfName(String key) {
+        for (int i = 0; i < count; i++) {
+            if (Objects.equals(adjustedAttributeName(attributeAt(i)), key)) {
+                return i;
             }
         }
-        return null;
+        return -1;
+    }
+
+    private int indexOfNameNS(String namespace, String localName) {
+        namespace = AttributeNode.normalizeNamespace(namespace);
+        localName = Common.nullToString(localName);
+        for (int i = 0; i < count; i++) {
+            if (attributeAt(i).matches(namespace, localName)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private AttributeNode attributeAtOrNull(int index) {
+        return index < 0 ? null : attributeAt(index);
+    }
+
+    public AttributeNode get(String key) {
+        return attributeAtOrNull(indexOfName(nameKey(key)));
     }
 
     public AttributeNode get(String namespace, String localName) {
-        namespace = AttributeNode.normalizeNamespace(namespace);
-        localName = Common.nullToString(localName);
-        if (attributes instanceof AttributeNode single) {
-            return single.matches(namespace, localName) ? single : null;
-        }
-        if (attributes instanceof AttributeNode[] arr) {
-            for (int i = 0; i < count; i++) {
-                if (arr[i].matches(namespace, localName)) {
-                    return arr[i];
-                }
-            }
-        }
-        return null;
+        return attributeAtOrNull(indexOfNameNS(namespace, localName));
     }
 
     AttributeNode set(AttributeNode attribute) {
         if (html && attribute.getNamespace() == null && !attribute.isNamespaceAware()) {
             attribute.setNameAndLocalName(Common.convertToAsciiLowerCase(attribute.getName()));
         }
-        String namespace = AttributeNode.normalizeNamespace(attribute.getNamespace());
-        String localName = attribute.getLocalName();
-        if (attributes == null) {
+        int idx = indexOfNameNS(attribute.getNamespace(), attribute.getLocalName());
+        if (idx < 0) {
+            add(attribute);
+            return null;
+        }
+        var old = attributeAt(idx);
+        if (attributes instanceof AttributeNode[] arr) {
+            arr[idx] = attribute;
+        } else {
             attributes = attribute;
-            count = 1;
-            return null;
         }
-        if (attributes instanceof AttributeNode single) {
-            if (single.matches(namespace, localName)) {
-                attributes = attribute; // replace
-                return single;
-            }
-            attributes = new AttributeNode[] { single, attribute };
-            count = 2;
-            return null;
-        }
-        var arr = (AttributeNode[]) attributes;
-        // replace in place
-        for (var i = 0; i < count; i++) {
-            if (arr[i].matches(namespace, localName)) {
-                var old = arr[i];
-                arr[i] = attribute;
-                return old;
-            }
-        }
-        // add if not present
-        add(attribute);
-        return null;
+        return old;
     }
 
     public void put(AttributeNode attribute) {
@@ -221,22 +205,7 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     public void remove(String key) {
-        key = nameKey(key);
-        if (attributes instanceof AttributeNode single) {
-            if (Objects.equals(key, adjustedAttributeName(single))) {
-                attributes = null;
-                count = 0;
-            }
-            return;
-        }
-        if (attributes instanceof AttributeNode[] arr) {
-            for (var i = 0; i < count; i++) {
-                if (Objects.equals(key, adjustedAttributeName(arr[i]))) {
-                    removeAt(arr, i);
-                    return;
-                }
-            }
-        }
+        removeAtIndex(indexOfName(nameKey(key)));
     }
 
     /**
@@ -244,22 +213,18 @@ public final class Attributes implements Iterable<AttributeNode> {
      * namespace is treated as null.
      */
     public void remove(String namespace, String localName) {
-        namespace = AttributeNode.normalizeNamespace(namespace);
-        localName = Common.nullToString(localName);
-        if (attributes instanceof AttributeNode single) {
-            if (single.matches(namespace, localName)) {
-                attributes = null;
-                count = 0;
-            }
+        removeAtIndex(indexOfNameNS(namespace, localName));
+    }
+
+    private void removeAtIndex(int index) {
+        if (index < 0) {
             return;
         }
         if (attributes instanceof AttributeNode[] arr) {
-            for (var i = 0; i < count; i++) {
-                if (arr[i].matches(namespace, localName)) {
-                    removeAt(arr, i);
-                    return;
-                }
-            }
+            removeAt(arr, index);
+        } else {
+            attributes = null;
+            count = 0;
         }
     }
 
