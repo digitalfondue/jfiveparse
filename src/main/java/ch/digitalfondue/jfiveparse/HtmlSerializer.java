@@ -179,12 +179,13 @@ public class HtmlSerializer implements NodesVisitor {
                 appendable.append("<!DOCTYPE ").append(dt.getName());
                 boolean hasPublicId = Common.notEmpty(dt.getPublicId());
                 boolean hasSystemId = Common.notEmpty(dt.getSystemId());
-                if (hasPublicId && hasSystemId) {
-                    appendable.append(" PUBLIC \"").append(dt.getPublicId()).append("\" \"").append(dt.getSystemId()).append("\"");
-                } else if (hasPublicId) {
-                    appendable.append(" PUBLIC \"").append(dt.getPublicId()).append("\"");
+                if (hasPublicId) {
+                    appendable.append(" PUBLIC \"").append(dt.getPublicId()).append('"');
                 } else if (hasSystemId) {
-                    appendable.append(" SYSTEM \"").append(dt.getSystemId()).append("\"");
+                    appendable.append(" SYSTEM");
+                }
+                if (hasSystemId) {
+                    appendable.append(" \"").append(dt.getSystemId()).append('"');
                 }
                 appendable.append('>');
             }
