@@ -113,10 +113,6 @@ class TreeConstructor {
     private final Common.InternedRes tagNameInternedRes = new Common.InternedRes();
     // ----
 
-    void setTokenizerState(int state) {
-        tokenizer.setState(state);
-    }
-
     void setTokenizer(Tokenizer tokenizer) {
         this.tokenizer = tokenizer;
     }
@@ -949,14 +945,6 @@ class TreeConstructor {
         }
     }
 
-    int getTokenType() {
-        return tokenType;
-    }
-
-    void setTokenType(int tokenType) {
-        this.tokenType = tokenType;
-    }
-
     // ------------------------------------------
 
     //
@@ -973,14 +961,6 @@ class TreeConstructor {
         return inHtmlContent;
     }
 
-    boolean isQuirksMode() {
-        return quirksMode;
-    }
-
-    void setQuirksMode(boolean quirksMode) {
-        this.quirksMode = quirksMode;
-    }
-
     DocumentType buildDocumentType() {
         return new DocumentType(toStringOrEmptyString(doctypeName),//
                 toStringOrEmptyString(doctypePublicId),//
@@ -989,10 +969,6 @@ class TreeConstructor {
 
     private static String toStringOrEmptyString(StringBuilder sb) {
         return sb == null ? "" : sb.toString();
-    }
-
-    boolean isSelfClosing() {
-        return selfClosing;
     }
 
     void ignoreCharacterTokenLF() {
@@ -1038,10 +1014,6 @@ class TreeConstructor {
 
     void setForm(Element form) {
         this.form = form;
-    }
-
-    Boolean getFramesetOk() {
-        return framesetOk;
     }
 
     void framesetOkToFalse() {
@@ -1520,7 +1492,7 @@ class TreeConstructor {
         doc.setDoctype(doctype);
 
         if (!treeConstructor.correctness || quirksType(doctype) == 2) {
-            treeConstructor.setQuirksMode(true);
+            treeConstructor.quirksMode = true;
         }
 
         treeConstructor.setInsertionMode(IM_BEFORE_HTML);
@@ -1535,7 +1507,7 @@ class TreeConstructor {
     }
 
     private static void initialOthers(TreeConstructor treeConstructor) {
-        treeConstructor.setQuirksMode(true);
+        treeConstructor.quirksMode = true;
         treeConstructor.setInsertionMode(IM_BEFORE_HTML);
         treeConstructor.dispatch();
     }
@@ -1574,7 +1546,7 @@ class TreeConstructor {
 
             // TODO check
             treeConstructor.insertHtmlElementToken();
-            treeConstructor.setTokenizerState(Tokenizer.SCRIPT_DATA_STATE);
+            treeConstructor.tokenizer.setState(Tokenizer.SCRIPT_DATA_STATE);
             treeConstructor.saveInsertionMode();
 
             treeConstructor.setInsertionMode(IM_TEXT);
@@ -2009,13 +1981,13 @@ class TreeConstructor {
 
                 // save tokenType and chr value
 
-                final int currentTokenType = treeConstructor.getTokenType();
+                final int currentTokenType = treeConstructor.tokenType;
                 final int currentChar = treeConstructor.chr;
 
                 //
                 treeConstructor.enableFosterParenting();
                 //
-                treeConstructor.setTokenType(TT_CHARACTER);
+                treeConstructor.tokenType = TT_CHARACTER;
                 int pos = chars.pos();
                 for (int i = 0; i < pos; i++) {
                     treeConstructor.chr = chars.at(i);
@@ -2026,7 +1998,7 @@ class TreeConstructor {
                 treeConstructor.disableFosterParenting();
 
                 // restore
-                treeConstructor.setTokenType(currentTokenType);
+                treeConstructor.tokenType = currentTokenType;
                 treeConstructor.chr = ((char) currentChar);
             } else {
                 int pos = chars.pos();
@@ -2504,7 +2476,7 @@ class TreeConstructor {
                 Common.adjustForeignAttributes(attrs);
 
                 treeConstructor.insertElementToken("math", Common.ELEMENT_MATH_ID, Node.NAMESPACE_MATHML, Node.NAMESPACE_MATHML_ID, attrs);
-                if (treeConstructor.isSelfClosing()) {
+                if (treeConstructor.selfClosing) {
                     treeConstructor.popCurrentNode();
                     treeConstructor.ackSelfClosingTagIfSet();
                 }
@@ -2518,7 +2490,7 @@ class TreeConstructor {
                 Common.adjustForeignAttributes(attrs);
 
                 treeConstructor.insertElementToken("svg", Common.ELEMENT_SVG_ID, Node.NAMESPACE_SVG, Node.NAMESPACE_SVG_ID, attrs);
-                if (treeConstructor.isSelfClosing()) {
+                if (treeConstructor.selfClosing) {
                     treeConstructor.popCurrentNode();
                     treeConstructor.ackSelfClosingTagIfSet();
                 }
@@ -2596,7 +2568,7 @@ class TreeConstructor {
     private static void startTextarea(TreeConstructor treeConstructor) {
         treeConstructor.insertHtmlElementToken();
 
-        treeConstructor.setTokenizerState(Tokenizer.RCDATA_STATE);
+        treeConstructor.tokenizer.setState(Tokenizer.RCDATA_STATE);
         treeConstructor.saveInsertionMode();
 
         treeConstructor.framesetOkToFalse();
@@ -2658,7 +2630,7 @@ class TreeConstructor {
     }
 
     private static void startTable(TreeConstructor treeConstructor) {
-        if (!treeConstructor.isQuirksMode() && treeConstructor.hasElementInButtonScope(ELEMENT_P_ID)) {
+        if (!treeConstructor.quirksMode && treeConstructor.hasElementInButtonScope(ELEMENT_P_ID)) {
             treeConstructor.closePElement();
         }
         treeConstructor.insertHtmlElementToken();
@@ -2722,7 +2694,7 @@ class TreeConstructor {
             treeConstructor.closePElement();
         }
         treeConstructor.insertHtmlElementToken();
-        treeConstructor.setTokenizerState(Tokenizer.PLAINTEXT_STATE);
+        treeConstructor.tokenizer.setState(Tokenizer.PLAINTEXT_STATE);
     }
 
     private static void startDdDt(TreeConstructor treeConstructor) {
@@ -2852,7 +2824,7 @@ class TreeConstructor {
         treeConstructor.emitParseError();
         if (treeConstructor.openElementsSize() == 1 || !Common.isHtmlNS(treeConstructor.openElementAt(1), ELEMENT_BODY_ID)) {
             // ignore
-        } else if (Boolean.FALSE.equals(treeConstructor.getFramesetOk())) {
+        } else if (Boolean.FALSE.equals(treeConstructor.framesetOk)) {
             // ignore
         } else {
 
@@ -2897,7 +2869,7 @@ class TreeConstructor {
     private static void inBodyStartTagAnythingElse(TreeConstructor treeConstructor) {
         // special case for handling INTERPRET_SELF_CLOSING_ANYTHING_ELSE
         if (treeConstructor.interpretSelfClosingAnythingElse
-                && treeConstructor.isSelfClosing()
+                && treeConstructor.selfClosing
                 && treeConstructor.tagNameID == 0) {
             // only apply to unknown tag
             treeConstructor.activeFormattingElements.reconstruct();
@@ -3321,7 +3293,7 @@ class TreeConstructor {
 
         treeConstructor.insertElementToken(tagName, Common.tagNameToID(tagName), currentNode.namespaceURI, currentNode.namespaceID, treeConstructor.getAttributes());
 
-        if (treeConstructor.isSelfClosing()) {
+        if (treeConstructor.selfClosing) {
             // we don't execute scripts
             treeConstructor.popCurrentNode();
         }
