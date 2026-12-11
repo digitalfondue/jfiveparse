@@ -48,13 +48,7 @@ final class Characters {
     static final char GRAVE_ACCENT = 0x0060;
     static final char NUMBER_SIGN = 0x0023;
     static final char SEMICOLON = 0x003B;
-    static final char LATIN_CAPITAL_LETTER_A = 0x0041;
-    static final char LATIN_CAPITAL_LETTER_Z = 0x005A;
     static final char RIGHT_SQUARE_BRACKET = 0x005D;
-    static final char LATIN_SMALL_LETTER_A = 0x0061;
-    static final char LATIN_SMALL_LETTER_Z = 0x007A;
-    static final char LATIN_SMALL_LETTER_X = 0x0078;
-    static final char LATIN_CAPITAL_LETTER_X = 0x0058;
     
     static final char NO_BREAK_SPACE = 0x00A0;
     

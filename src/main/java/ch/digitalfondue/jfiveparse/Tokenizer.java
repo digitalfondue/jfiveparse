@@ -2286,7 +2286,7 @@ final class Tokenizer {
                 // parseNumberSign
                 processedInputStream.consume();
                 int nextChar = processedInputStream.peekNextInputCharacter(1);
-                if (nextChar == Characters.LATIN_SMALL_LETTER_X || nextChar == Characters.LATIN_CAPITAL_LETTER_X) {
+                if (nextChar == 'x' || nextChar == 'X') {
                     return parseHexSection(processedInputStream, tokenHandler, nextChar);
                 } else {
                     return parseDecSection(processedInputStream, tokenHandler);

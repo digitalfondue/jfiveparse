@@ -86,11 +86,11 @@ final class Common {
     }
 
     private static boolean isLowerCaseASCIILetter(int chr) {
-        return chr >= Characters.LATIN_SMALL_LETTER_A && chr <= Characters.LATIN_SMALL_LETTER_Z;
+        return chr >= 'a' && chr <= 'z';
     }
 
     static boolean isUpperCaseASCIILetter(int chr) {
-        return chr >= Characters.LATIN_CAPITAL_LETTER_A && chr <= Characters.LATIN_CAPITAL_LETTER_Z;
+        return chr >= 'A' && chr <= 'Z';
     }
 
     static boolean isASCIIHexDigit(int chr) {
