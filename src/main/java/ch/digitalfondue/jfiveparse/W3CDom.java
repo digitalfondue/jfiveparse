@@ -271,7 +271,7 @@ public final class W3CDom {
         return new SelectableNodeWrapper(node);
     }
 
-    static sealed class SelectableNodeWrapper implements SelectableNode<org.w3c.dom.Node> {
+    static sealed class SelectableNodeWrapper implements SelectableNode<org.w3c.dom.Node>, SelectableElement.SelectableAttribute {
 
         protected final org.w3c.dom.Node node;
 
@@ -357,30 +357,22 @@ public final class W3CDom {
 
         @Override
         public boolean isSameNode(org.w3c.dom.Node otherNode) {
-            return  node.isSameNode(otherNode);
+            return node.isSameNode(otherNode);
         }
 
         @Override
         public String getTextContent() {
             return node.getTextContent();
         }
-    }
-
-    private static final class SelectableAttributeWrapper implements SelectableElement.SelectableAttribute {
-        private final Attr attr;
-
-        private SelectableAttributeWrapper(Attr attr) {
-            this.attr = attr;
-        }
 
         @Override
         public String getLocalName() {
-            return attr.getLocalName() != null ? attr.getLocalName() : attr.getNodeName();
+            return node.getLocalName() != null ? node.getLocalName() : node.getNodeName();
         }
 
         @Override
         public String getValue() {
-            return attr.getNodeValue();
+            return node.getNodeValue();
         }
     }
 
@@ -408,7 +400,7 @@ public final class W3CDom {
             var result = new ArrayList<SelectableAttribute>(length);
             for (var i = 0; i < length; i++) {
                 var attr = attrs.item(i);
-                result.add(new SelectableAttributeWrapper((Attr) attr));
+                result.add(new SelectableNodeWrapper(attr));
             }
             return result;
         }
