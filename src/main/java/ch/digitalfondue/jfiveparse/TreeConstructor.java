@@ -961,14 +961,6 @@ class TreeConstructor {
 
     //
 
-    char getChr() {
-        return chr;
-    }
-
-    void setChr(char chr) {
-        this.chr = chr;
-    }
-
     ResizableCharBuilder getInsertCharacterPreviousTextNode() {
         return insertCharacterPreviousTextNode;
     }
@@ -1144,7 +1136,7 @@ class TreeConstructor {
 
 
     static void afterHead(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
-        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             treeConstructor.insertCharacter();
         } else if (tokenType == TT_COMMENT || tokenType == TT_PROCESSING_INSTRUCTION) {
             treeConstructor.insertCommentProcessInstruction(tokenType);
@@ -1200,7 +1192,7 @@ class TreeConstructor {
     }
 
     static void afterBody(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
-        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             inBody(tokenType, tagName, tagNameID, treeConstructor);
         } else if (tokenType == TT_COMMENT || tokenType == TT_PROCESSING_INSTRUCTION) {
             treeConstructor.insertCommentProcessingInstructionToHtmlElement(tokenType);
@@ -1225,7 +1217,7 @@ class TreeConstructor {
 
     static void afterFrameset(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
 
-        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             treeConstructor.insertCharacter();
         } else if (tokenType == TT_COMMENT || tokenType == TT_PROCESSING_INSTRUCTION) {
             treeConstructor.insertCommentProcessInstruction(tokenType);
@@ -1250,7 +1242,7 @@ class TreeConstructor {
         if (tokenType == TT_COMMENT || tokenType == TT_PROCESSING_INSTRUCTION) {
             treeConstructor.insertCommentProcessingInstructionToDocument(tokenType);
         } else if (tokenType == TT_DOCTYPE || //
-                (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) || //
+                (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.chr)) || //
                 Common.isStartTagNamed(tokenType, Common.ELEMENT_HTML_ID, tagNameID)) {
             inBody(tokenType, tagName, tagNameID, treeConstructor);
         } else if (tokenType == TT_EOF) {
@@ -1266,7 +1258,7 @@ class TreeConstructor {
         if (tokenType == TT_COMMENT || tokenType == TT_PROCESSING_INSTRUCTION) {
             treeConstructor.insertCommentProcessingInstructionToDocument(tokenType);
         } else if ((tokenType == TT_DOCTYPE) || //
-                (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) || //
+                (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.chr)) || //
                 (Common.isStartTagNamed(tokenType, Common.ELEMENT_HTML_ID, tagNameID))) {
             inBody(tokenType, tagName, tagNameID, treeConstructor);
         } else if (tokenType == TT_EOF) {
@@ -1330,7 +1322,7 @@ class TreeConstructor {
     }
 
     private static void handleCharacterHead(TreeConstructor treeConstructor) {
-        if (Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             // ignore
         } else {
             anythingElseHead(treeConstructor);
@@ -1390,7 +1382,7 @@ class TreeConstructor {
     }
 
     private static void handleCharacterHtml(TreeConstructor treeConstructor) {
-        if (Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             // ignore
         } else {
             anythingElseHtml(treeConstructor);
@@ -1535,7 +1527,7 @@ class TreeConstructor {
     }
 
     private static void handleCharacters(TreeConstructor treeConstructor) {
-        if (Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             // ignore
         } else {
             initialOthers(treeConstructor);
@@ -1551,7 +1543,7 @@ class TreeConstructor {
     // --- in head ---
 
     static void inHead(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
-        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             treeConstructor.insertCharacter();
         } else if (tokenType == TT_COMMENT || tokenType == TT_PROCESSING_INSTRUCTION) {
             treeConstructor.insertCommentProcessInstruction(tokenType);
@@ -1626,7 +1618,7 @@ class TreeConstructor {
     }
 
     static void inHeadNoScript(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
-        final int chr = treeConstructor.getChr();
+        final int chr = treeConstructor.chr;
         if (tokenType == TT_DOCTYPE) {
             treeConstructor.emitParseError();
             // ignore
@@ -1682,7 +1674,7 @@ class TreeConstructor {
 
     static void inFrameset(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
 
-        if (tokenType == TT_CHARACTER && isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (tokenType == TT_CHARACTER && isTabLfFfCrOrSpace(treeConstructor.chr)) {
             treeConstructor.insertCharacter();
         } else if (tokenType == TT_COMMENT || tokenType == TT_PROCESSING_INSTRUCTION) {
             treeConstructor.insertCommentProcessInstruction(tokenType);
@@ -1999,7 +1991,7 @@ class TreeConstructor {
     // in table text
 
     static void inTableText(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
-        int chr = treeConstructor.getChr();
+        int chr = treeConstructor.chr;
         if (tokenType == TT_CHARACTER && chr == Characters.NULL) {
             treeConstructor.emitParseError();
             // ignore
@@ -2018,7 +2010,7 @@ class TreeConstructor {
                 // save tokenType and chr value
 
                 final int currentTokenType = treeConstructor.getTokenType();
-                final int currentChar = treeConstructor.getChr();
+                final int currentChar = treeConstructor.chr;
 
                 //
                 treeConstructor.enableFosterParenting();
@@ -2026,7 +2018,7 @@ class TreeConstructor {
                 treeConstructor.setTokenType(TT_CHARACTER);
                 int pos = chars.pos();
                 for (int i = 0; i < pos; i++) {
-                    treeConstructor.setChr(chars.at(i));
+                    treeConstructor.chr = chars.at(i);
                     inBody(TT_CHARACTER, tagName, tagNameID, treeConstructor);
                 }
 
@@ -2035,7 +2027,7 @@ class TreeConstructor {
 
                 // restore
                 treeConstructor.setTokenType(currentTokenType);
-                treeConstructor.setChr((char) currentChar);
+                treeConstructor.chr = ((char) currentChar);
             } else {
                 int pos = chars.pos();
                 ResizableCharBuilder insertCharacterPreviousTextNode = null;
@@ -2151,7 +2143,7 @@ class TreeConstructor {
     // in colgroup
     static void inColumnGroup(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
 
-        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             treeConstructor.insertCharacter();
         } else if (tokenType == TT_COMMENT || tokenType == TT_PROCESSING_INSTRUCTION) {
             treeConstructor.insertCommentProcessInstruction(tokenType);
@@ -3126,7 +3118,7 @@ class TreeConstructor {
         switch (tokenType) {
             case TT_CHARACTER: {
                 // in body character
-                int chr = treeConstructor.getChr();
+                int chr = treeConstructor.chr;
                 if (chr != Characters.NULL) {
                     treeConstructor.activeFormattingElements.reconstruct();
                     treeConstructor.insertCharacter((char) chr);
@@ -3203,10 +3195,10 @@ class TreeConstructor {
     // ---------------------------
 
     static void foreignContent(int tokenType, String tagName, int tagNameID, TreeConstructor treeConstructor) {
-        if (tokenType == TT_CHARACTER && treeConstructor.getChr() == Characters.NULL) {
+        if (tokenType == TT_CHARACTER && treeConstructor.chr == Characters.NULL) {
             treeConstructor.emitParseError();
             treeConstructor.insertCharacter(Characters.REPLACEMENT_CHARACTER);
-        } else if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.getChr())) {
+        } else if (tokenType == TT_CHARACTER && Common.isTabLfFfCrOrSpace(treeConstructor.chr)) {
             treeConstructor.insertCharacter();
         } else if (tokenType == TT_CHARACTER) {
             treeConstructor.insertCharacter();
