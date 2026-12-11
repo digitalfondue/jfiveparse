@@ -107,9 +107,9 @@ final class Common {
         return isUpperOrLowerCaseASCIILetter(chr) || isASCIIDigit(chr);
     }
 
-    static final char[] SYSTEM = new char[] {'s', 'y', 's', 't', 'e', 'm'}; //system
-    static final char[] PUBLIC = new char[] {'p', 'u', 'b', 'l', 'i', 'c'}; //public
-    static final char[] DOCTYPE = new char[] {'d', 'o', 'c', 't', 'y', 'p', 'e'}; //doctype
+    static final char[] SYSTEM = "system".toCharArray(); //system
+    static final char[] PUBLIC = "public".toCharArray(); //public
+    static final char[] DOCTYPE = "doctype".toCharArray(); //doctype
 
 
     static final ResizableCharBuilder XML = new ResizableCharBuilder(new char[] {'x', 'm', 'l'});
@@ -130,7 +130,7 @@ final class Common {
         int id;
     }
 
-    private static final class Interned {
+    static final class Interned {
         final char firstChar;
         final String interned;
         final int id;
@@ -146,32 +146,39 @@ final class Common {
         }
     }
 
-    // most commonly used attributes:
-    private static final Interned[][] INTERNED_ATTRS = new Interned[][]{
-            buildInterned("d x y"),  // length 1
-            buildInterned("as id is"), // 2
-            buildInterned("alt dir for low max min rel src"), // 3
-            buildInterned("fill href lang name open role type"), // 4
-            buildInterned("async class color defer label media sizes style title value width xmlns"), // 5
-            buildInterned("accept action coords height hidden srcset stroke target"), // 6
-            buildInterned("content loading onclick version viewbox"), // 7
-            buildInterned("datetime decoding hreflang itemprop property tabindex"), // 8
-            buildInterned("accesskey fill-rule integrity"), // 9
-            buildInterned("aria-label"), // 10
-            buildInterned("aria-hidden crossorigin"), // 11
-            buildInterned(""), // 12
-            buildInterned(""), // 13
-            buildInterned(""), // 14
-            buildInterned("aria-labelledby") // 15
-    };
+    // most commonly used attributes, each line correspond to an attribute length,
+    // first line length = 1, last line length = 15
+    private static final Interned[][] INTERNED_ATTRS = buildInterned("""
+            d x y
+            as id is
+            alt dir for low max min rel src
+            fill href lang name open role type
+            async class color defer label media sizes style title value width xmlns
+            accept action coords height hidden srcset stroke target
+            content loading onclick version viewbox
+            datetime decoding hreflang itemprop property tabindex
+            accesskey fill-rule integrity
+            aria-label
+            aria-hidden crossorigin
+            
+            
+            
+            aria-labelledby
+            """);
 
-    private static Interned[] buildInterned(String s) {
-        var v = s.isEmpty() ? new String[0] : s.split(" ");
-        var res = new Interned[v.length];
-        for (int i = 0; i < res.length; i++) {
-            res[i] = new Interned(v[i]);
+    private static Interned[][] buildInterned(String all) {
+        var splitted = all.split("\n");
+        Interned[][] resAll = new Interned[splitted.length][];
+        for (int i = 0; i < splitted.length; i++) {
+            var s = splitted[i];
+            var v = s.isEmpty() ? new String[0] : s.split(" ");
+            var res = new Interned[v.length];
+            for (int j = 0; j < res.length; j++) {
+                res[j] = new Interned(v[j]);
+            }
+            resAll[i] = res;
         }
-        return res;
+        return resAll;
     }
 
     private static boolean matchCaseASCIIInsensitive(Interned interned, ResizableCharBuilder builder, InternedRes res) {
@@ -469,140 +476,34 @@ final class Common {
     static final int ELEMENT_VAR_ID = 112;
 
 
-    private static final Interned[][] INTERNED_TAG_NAME = new Interned[][]{
-            new Interned[]{
-                    new Interned("a", ELEMENT_A_ID),
-                    new Interned("b", ELEMENT_B_ID),
-                    new Interned("i", ELEMENT_I_ID),
-                    new Interned("p", ELEMENT_P_ID),
-                    new Interned("s", ELEMENT_S_ID),
-                    new Interned("u", ELEMENT_U_ID),
-            }, // 1
-            new Interned[]{
-                    new Interned("br", ELEMENT_BR_ID),
-                    new Interned("dd", ELEMENT_DD_ID),
-                    new Interned("dl", ELEMENT_DL_ID),
-                    new Interned("dt", ELEMENT_DT_ID),
-                    new Interned("em", ELEMENT_EM_ID),
-                    new Interned("h1", ELEMENT_H1_ID),
-                    new Interned("h2", ELEMENT_H2_ID),
-                    new Interned("h3", ELEMENT_H3_ID),
-                    new Interned("h4", ELEMENT_H4_ID),
-                    new Interned("h5", ELEMENT_H5_ID),
-                    new Interned("h6", ELEMENT_H6_ID),
-                    new Interned("hr", ELEMENT_HR_ID),
-                    new Interned("li", ELEMENT_LI_ID),
-                    new Interned("ol", ELEMENT_OL_ID),
-                    new Interned("rb", ELEMENT_RB_ID),
-                    new Interned("rp", ELEMENT_RP_ID),
-                    new Interned("rt", ELEMENT_RT_ID),
-                    new Interned("td", ELEMENT_TD_ID),
-                    new Interned("th", ELEMENT_TH_ID),
-                    new Interned("tr", ELEMENT_TR_ID),
-                    new Interned("tt", ELEMENT_TT_ID),
-                    new Interned("ul", ELEMENT_UL_ID),
-            }, // 2
-            new Interned[]{
-                    new Interned("big", ELEMENT_BIG_ID),
-                    new Interned("col", ELEMENT_COL_ID),
-                    new Interned("dir", ELEMENT_DIR_ID),
-                    new Interned("div", ELEMENT_DIV_ID),
-                    new Interned("img", ELEMENT_IMG_ID),
-                    new Interned("nav", ELEMENT_NAV_ID),
-                    new Interned("pre", ELEMENT_PRE_ID),
-                    new Interned("rtc", ELEMENT_RTC_ID),
-                    new Interned("sub", ELEMENT_SUB_ID),
-                    new Interned("sup", ELEMENT_SUP_ID),
-                    new Interned("svg", ELEMENT_SVG_ID),
-                    new Interned("var", ELEMENT_VAR_ID),
-                    new Interned("wbr", ELEMENT_WBR_ID),
-                    new Interned("xmp", ELEMENT_XMP_ID),
-            }, // 3
-            new Interned[]{
-                    new Interned("area", ELEMENT_AREA_ID),
-                    new Interned("base", ELEMENT_BASE_ID),
-                    new Interned("body", ELEMENT_BODY_ID),
-                    new Interned("code", ELEMENT_CODE_ID),
-                    new Interned("font", ELEMENT_FONT_ID),
-                    new Interned("form", ELEMENT_FORM_ID),
-                    new Interned("head", ELEMENT_HEAD_ID),
-                    new Interned("html", ELEMENT_HTML_ID),
-                    new Interned("link", ELEMENT_LINK_ID),
-                    new Interned("main", ELEMENT_MAIN_ID),
-                    new Interned("math", ELEMENT_MATH_ID),
-                    new Interned("menu", ELEMENT_MENU_ID),
-                    new Interned("meta", ELEMENT_META_ID),
-                    new Interned("nobr", ELEMENT_NOBR_ID),
-                    new Interned("ruby", ELEMENT_RUBY_ID),
-                    new Interned("span", ELEMENT_SPAN_ID),
-            }, // 4
-            new Interned[]{
-                    new Interned("aside", ELEMENT_ASIDE_ID),
-                    new Interned("embed", ELEMENT_EMBED_ID),
-                    new Interned("frame", ELEMENT_FRAME_ID),
-                    new Interned("image", ELEMENT_IMAGE_ID),
-                    new Interned("input", ELEMENT_INPUT_ID),
-                    new Interned("param", ELEMENT_PARAM_ID),
-                    new Interned("small", ELEMENT_SMALL_ID),
-                    new Interned("style", ELEMENT_STYLE_ID),
-                    new Interned("table", ELEMENT_TABLE_ID),
-                    new Interned("tbody", ELEMENT_TBODY_ID),
-                    new Interned("tfoot", ELEMENT_TFOOT_ID),
-                    new Interned("thead", ELEMENT_THEAD_ID),
-                    new Interned("title", ELEMENT_TITLE_ID),
-                    new Interned("track", ELEMENT_TRACK_ID),
-            }, // 5
-            new Interned[]{
-                    new Interned("applet", ELEMENT_APPLET_ID),
-                    new Interned("button", ELEMENT_BUTTON_ID),
-                    new Interned("center", ELEMENT_CENTER_ID),
-                    new Interned("dialog", ELEMENT_DIALOG_ID),
-                    new Interned("figure", ELEMENT_FIGURE_ID),
-                    new Interned("footer", ELEMENT_FOOTER_ID),
-                    new Interned("header", ELEMENT_HEADER_ID),
-                    new Interned("hgroup", ELEMENT_HGROUP_ID),
-                    new Interned("iframe", ELEMENT_IFRAME_ID),
-                    new Interned("keygen", ELEMENT_KEYGEN_ID),
-                    new Interned("object", ELEMENT_OBJECT_ID),
-                    new Interned("option", ELEMENT_OPTION_ID),
-                    new Interned("script", ELEMENT_SCRIPT_ID),
-                    new Interned("search", ELEMENT_SEARCH_ID),
-                    new Interned("select", ELEMENT_SELECT_ID),
-                    new Interned("source", ELEMENT_SOURCE_ID),
-                    new Interned("strike", ELEMENT_STRIKE_ID),
-                    new Interned("strong", ELEMENT_STRONG_ID),
-            }, // 6
-            new Interned[]{
-                    new Interned("address", ELEMENT_ADDRESS_ID),
-                    new Interned("article", ELEMENT_ARTICLE_ID),
-                    new Interned("bgsound", ELEMENT_BGSOUND_ID),
-                    new Interned("caption", ELEMENT_CAPTION_ID),
-                    new Interned("details", ELEMENT_DETAILS_ID),
-                    new Interned("listing", ELEMENT_LISTING_ID),
-                    new Interned("marquee", ELEMENT_MARQUEE_ID),
-                    new Interned("noembed", ELEMENT_NOEMBED_ID),
-                    new Interned("section", ELEMENT_SECTION_ID),
-                    new Interned("summary", ELEMENT_SUMMARY_ID),
-            }, // 7
-            new Interned[]{
-                    new Interned("basefont", ELEMENT_BASEFONT_ID),
-                    new Interned("colgroup", ELEMENT_COLGROUP_ID),
-                    new Interned("fieldset", ELEMENT_FIELDSET_ID),
-                    new Interned("frameset", ELEMENT_FRAMESET_ID),
-                    new Interned("noframes", ELEMENT_NOFRAMES_ID),
-                    new Interned("noscript", ELEMENT_NOSCRIPT_ID),
-                    new Interned("optgroup", ELEMENT_OPTGROUP_ID),
-                    new Interned("template", ELEMENT_TEMPLATE_ID),
-                    new Interned("textarea", ELEMENT_TEXTAREA_ID),
-            }, // 8
-            new Interned[]{
-                    new Interned("plaintext", ELEMENT_PLAINTEXT_ID),
-            },// 9
-            new Interned[]{
-                    new Interned("blockquote", ELEMENT_BLOCKQUOTE_ID),
-                    new Interned("figcaption", ELEMENT_FIGCAPTION_ID),
+    static final Interned[][] INTERNED_TAG_NAME;
+    static {
+        // see CommonTest for the final form.
+        var splitted = """
+                a:89 b:91 i:96 p:58 s:97 u:102
+                br:11 dd:17 dl:21 dt:22 em:94 h1:31 h2:32 h3:33 h4:34 h5:35 h6:36 hr:40 li:45 ol:57 rb:85 rp:86 rt:87 td:71 th:75 tr:78 tt:101 ul:80
+                big:92 col:15 dir:19 div:20 img:43 nav:52 pre:61 rtc:88 sub:110 sup:111 svg:107 var:112 wbr:81 xmp:82
+                area:3 base:6 body:10 code:93 font:95 form:28 head:37 html:41 link:46 main:48 math:106 menu:50 meta:51 nobr:103 ruby:108 span:109
+                aside:5 embed:23 frame:29 image:105 input:44 param:59 small:98 style:67 table:69 tbody:70 tfoot:74 thead:76 title:77 track:79
+                applet:2 button:12 center:14 dialog:90 figure:26 footer:27 header:38 hgroup:39 iframe:42 keygen:104 object:56 option:84 script:62 search:63 select:65 source:66 strike:99 strong:100
+                address:1 article:4 bgsound:8 caption:13 details:18 listing:47 marquee:49 noembed:53 section:64 summary:68
+                basefont:7 colgroup:16 fieldset:24 frameset:30 noframes:54 noscript:55 optgroup:83 template:72 textarea:73
+                plaintext:60
+                blockquote:9 figcaption:25
+                """.split("\n");
+        INTERNED_TAG_NAME = new Interned[splitted.length][];
+        for (int i = 0; i < splitted.length; i++) {
+            var entries = splitted[i].split(" ");
+            var bucket = new Interned[entries.length];
+            for (int j = 0; j < entries.length; j++) {
+                String entry = entries[j];
+                int idxSeparator = entry.indexOf(':');
+                bucket[j] = new Interned(entry.substring(0, idxSeparator),
+                        Integer.parseInt(entry.substring(idxSeparator+1)));
             }
-    };
+            INTERNED_TAG_NAME[i] = bucket;
+        }
+    }
 
     static boolean isSpecialCategory(Element element) {
     	String nodeName = element.nodeName;
