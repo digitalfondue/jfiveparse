@@ -400,7 +400,6 @@ class MiscBugsTest {
     @Test
     void cssUniversalSelectorUnknownNamespace() {
         Document doc = JFiveParse.parse("<div></div>");
-        assertEquals(0, doc.getAllNodesMatching(Selector.parseSelector("svg|*")).size());
         assertEquals(0, doc.getAllNodesMatching(Selector.parseSelector("|*")).size());
     }
 
@@ -2261,6 +2260,21 @@ class MiscBugsTest {
         assertEquals("x", b.getAttribute("class"));
         assertNull(a.getAttribute("class"));
         assertEquals(b, attr.getOwnerElement());
+    }
+
+    @Test
+    void cssSelectorNamespacePrefixCheck() {
+        // B-33
+        // we should launch an exception like for unmapped prefix -> namespace
+        var doc = JFiveParse.parse("<body><svg><rect id='r'/></svg><div id='d'></div></body>");
+        for (String sel : List.of("svg|rect", "div|div", "math|mi", "[xlink|href]", "[svg|id]")) {
+            assertThrows(ParserException.class, () -> Selector.parseSelector(sel));
+        }
+        assertEquals(1, doc.getAllNodesMatching(Selector.parseSelector("s|rect", Map.of("s", Node.NAMESPACE_SVG))).size());
+        assertEquals(1, doc.getAllNodesMatching(Selector.parseSelector("*|rect")).size());
+        assertEquals(0, doc.getAllNodesMatching(Selector.parseSelector("|div")).size());
+        assertEquals(1, doc.getAllNodesMatching(Selector.parseSelector("*|div")).size());
+
     }
 
 }

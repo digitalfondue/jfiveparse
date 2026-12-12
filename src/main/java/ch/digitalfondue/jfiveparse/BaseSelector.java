@@ -46,7 +46,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     private R element(String name, String namespace, boolean anyName) {
         String namespaceToMatch = Common.isEmpty(namespace)
                 ? null
-                : nameSpaceAlias.getOrDefault(namespace, namespace);
+                : checkNamespace(namespace);
         boolean anyNamespace = "*".equals(namespaceToMatch);
         var toLowerCasedName = Common.convertToAsciiLowerCase(name);
         matchers.add((node, base) -> node instanceof SelectableElement<?> ce &&
@@ -84,7 +84,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     private R attrMatch(String name, String value, String namespace, boolean ignoreCase, int action) {
         var valueToMatch = asciiLowerCase(value, ignoreCase);
         var lowerCasedName = Common.convertToAsciiLowerCase(name);
-        var resolvedNamespace = namespace == null ? null : nameSpaceAlias.getOrDefault(namespace, namespace);
+        var resolvedNamespace = namespace == null ? null : checkNamespace(namespace);
         matchers.add((node, base) -> {
             if (!(node instanceof SelectableElement<?> elem)) {
                 return false;
@@ -529,6 +529,17 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
             }
         }
         return false;
+    }
+
+    private String checkNamespace(String prefix) {
+        if (prefix == null || "*".equals(prefix)) {
+            return prefix;
+        }
+        String ns = nameSpaceAlias.get(prefix);
+        if (ns == null) {
+            throw new ParserException("Unmapped alias for prefix " + prefix);
+        }
+        return ns;
     }
 
 }
