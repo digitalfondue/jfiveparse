@@ -2242,4 +2242,25 @@ class MiscBugsTest {
         assertEquals("a\"b", JFiveParse.parse(JFiveParse.serialize(doc)).getDoctype().getPublicId());
     }
 
+
+
+    @Test
+    void attributeOwnership() {
+        // C-04
+        var a = new Element("div");
+        var b = new Element("div");
+        var attr = new AttributeNode("class", "x");
+
+        a.setAttributeNode(attr);
+        assertEquals(a, attr.getOwnerElement());
+        assertThrows(IllegalStateException.class, () -> b.setAttributeNode(attr));
+
+        a.removeAttribute("class");
+        assertNull(attr.getOwnerElement());
+        b.setAttributeNode(attr);
+        assertEquals("x", b.getAttribute("class"));
+        assertNull(a.getAttribute("class"));
+        assertEquals(b, attr.getOwnerElement());
+    }
+
 }

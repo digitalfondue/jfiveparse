@@ -73,6 +73,7 @@ public final class Element extends Node implements SelectableElement<Node> {
         this.attributes = attributes;
         if (attributes != null) {
             attributes.html = Node.NAMESPACE_HTML_ID == namespaceID;
+            attributes.setOwnerElement(this);
         }
     }
 
@@ -90,6 +91,7 @@ public final class Element extends Node implements SelectableElement<Node> {
         this.attributes = attributes;
         if (attributes != null) {
             attributes.html = Node.NAMESPACE_HTML_ID == namespaceID;
+            attributes.setOwnerElement(this);
         }
     }
 
@@ -253,6 +255,7 @@ public final class Element extends Node implements SelectableElement<Node> {
         if (attributes == null) {
             attributes = new Attributes();
             attributes.html = Node.NAMESPACE_HTML_ID == namespaceID;
+            attributes.setOwnerElement(this);
         }
         return attributes;
     }

@@ -22,6 +22,7 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
     // qualified name: "xlink:href"
     String name;
     private String value;
+    Element ownerElement;
 
     // optional fields, only allocated for namespaced/foreign, case-preserved or
     // non-double-quoted attributes
@@ -132,6 +133,13 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
 
     public String getName() {
         return name;
+    }
+
+    /**
+     * Return the {@link Element} this attribute is attached to, or null.
+     */
+    public Element getOwnerElement() {
+        return ownerElement;
     }
 
     @Override

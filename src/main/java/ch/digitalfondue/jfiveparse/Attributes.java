@@ -26,6 +26,7 @@ public final class Attributes implements Iterable<AttributeNode> {
     // operations are then ASCII case-insensitive, mirroring the NamedNodeMap
     // behaviour in browsers.
     boolean html;
+    Element ownerElement;
 
     public Attributes() {
     }
@@ -78,6 +79,21 @@ public final class Attributes implements Iterable<AttributeNode> {
 
     AttributeNode attributeAt(int index) {
         return attributes instanceof AttributeNode[] arr ? arr[index] : (AttributeNode) attributes;
+    }
+
+    void setOwnerElement(Element ownerElement) {
+        this.ownerElement = ownerElement;
+        for (int i = 0; i < count; i++) {
+            var attr = attributeAt(i);
+            checkOwner(attr);
+            attr.ownerElement = ownerElement;
+        }
+    }
+
+    private void checkOwner(AttributeNode attribute) {
+        if (attribute.ownerElement != null && attribute.ownerElement != ownerElement) {
+            throw new IllegalStateException("The attribute is already an attribute of another element");
+        }
     }
 
     private String nameKey(String key) {
@@ -142,6 +158,7 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     AttributeNode set(AttributeNode attribute) {
+        checkOwner(attribute);
         if (html && attribute.getNamespace() == null && !attribute.isNamespaceAware()) {
             attribute.setNameAndLocalName(Common.convertToAsciiLowerCase(attribute.getName()));
         }
@@ -151,11 +168,13 @@ public final class Attributes implements Iterable<AttributeNode> {
             return null;
         }
         var old = attributeAt(idx);
+        old.ownerElement = null;
         if (attributes instanceof AttributeNode[] arr) {
             arr[idx] = attribute;
         } else {
             attributes = attribute;
         }
+        attribute.ownerElement = ownerElement;
         return old;
     }
 
@@ -165,6 +184,8 @@ public final class Attributes implements Iterable<AttributeNode> {
 
     // add without checking if the attribute name is already present
     void add(AttributeNode attributeNode) {
+        checkOwner(attributeNode);
+        attributeNode.ownerElement = ownerElement;
         if (attributes == null) {
             attributes = attributeNode;
             count = 1;
@@ -220,6 +241,7 @@ public final class Attributes implements Iterable<AttributeNode> {
             return;
         }
         if (attributes instanceof AttributeNode[] arr) {
+            arr[index].ownerElement = null;
             // identify how many we need to shift left:
             int amountToShiftLeft = count - index - 1;
             // shift left
@@ -231,6 +253,7 @@ public final class Attributes implements Iterable<AttributeNode> {
                 attributes = arr[0];
             }
         } else {
+            ((AttributeNode) attributes).ownerElement = null;
             attributes = null;
             count = 0;
         }
