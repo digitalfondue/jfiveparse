@@ -2303,4 +2303,32 @@ class MiscBugsTest {
         // is clear, document.createProcessing
         assertDoesNotThrow(() -> new ProcessingInstruction("target", "data> > >"));
     }
+
+    @Test
+    void checkCRHandlingSerializingParsing() {
+        // D-11
+        // align behaviour with the browser
+        var textDoc = JFiveParse.parse("<p>&#13;</p>");
+        var textSerialized = JFiveParse.serialize(textDoc);
+
+        var attrDoc = JFiveParse.parse("<div title=\"&#13;\"></div>");
+        var attrSerialized = JFiveParse.serialize(attrDoc);
+
+        var textareaDoc = JFiveParse.parse("<textarea>&#13;</textarea>");
+        var textareaSerialized = JFiveParse.serialize(textareaDoc);
+
+        assertEquals("\r", textDoc.getBody().getTextContent());
+        assertEquals("\r", attrDoc.getBody().getFirstElementChild().getAttribute("title"));
+        assertEquals("\r", textareaDoc.getBody().getFirstChild().getTextContent());
+
+        assertEquals("<html><head></head><body><p>\r</p></body></html>", textSerialized);
+        assertEquals("<html><head></head><body><div title=\"\r\"></div></body></html>", attrSerialized);
+        assertEquals("<html><head></head><body><textarea>\r</textarea></body></html>", textareaSerialized);
+
+        // when reparsing, the entity will be lost (as chrome do)
+
+        assertEquals("<html><head></head><body><p>\n</p></body></html>", JFiveParse.serialize(JFiveParse.parse(textSerialized)));
+        assertEquals("<html><head></head><body><div title=\"\n\"></div></body></html>", JFiveParse.serialize(JFiveParse.parse(attrSerialized)));
+        assertEquals("<html><head></head><body><textarea></textarea></body></html>", JFiveParse.serialize(JFiveParse.parse(textareaSerialized)));
+    }
 }
