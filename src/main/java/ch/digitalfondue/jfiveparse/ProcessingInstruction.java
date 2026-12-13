@@ -24,7 +24,15 @@ public final class ProcessingInstruction extends Node {
 
     public ProcessingInstruction(String target, String data) {
         this.target = Common.nullToString(target);
-        this.data = Common.nullToString(data);
+        this.data = checkData(Common.nullToString(data));
+    }
+
+
+    private static String checkData(String data) {
+        if (data.contains("?>")) {
+            throw new IllegalArgumentException("The data provided ('" + data + "') contains '?>'");
+        }
+        return data;
     }
 
     public String getTarget() {
@@ -36,7 +44,7 @@ public final class ProcessingInstruction extends Node {
     }
 
     public void setData(String data) {
-        this.data = data == null ? "" : data;
+        this.data = data == null ? "" : checkData(data);
     }
 
     @Override

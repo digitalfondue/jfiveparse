@@ -2291,4 +2291,16 @@ class MiscBugsTest {
         assertThrows(ParserException.class, () -> Selector.parseSelector("div:has(> p, ::before)"));
     }
 
+
+    @Test
+    void checkProcessingInstructionDataValidation() {
+        // D-13
+        // we cannot accept "?>"
+        // see https://developer.mozilla.org/en-US/docs/Web/API/Document/createProcessingInstruction#data
+        assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("target", "data?>"));
+        assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("target", "data?> middle"));
+        // but we can accept ">" -> it does not roundtrip when doing parse -> serialize -> parse. But the specification
+        // is clear, document.createProcessing
+        assertDoesNotThrow(() -> new ProcessingInstruction("target", "data> > >"));
+    }
 }
