@@ -16,7 +16,6 @@
 package ch.digitalfondue.jfiveparse;
 
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.w3c.dom.Attr;
@@ -2261,6 +2260,33 @@ class MiscBugsTest {
         assertEquals("x", b.getAttribute("class"));
         assertNull(a.getAttribute("class"));
         assertEquals(b, attr.getOwnerElement());
+    }
+
+    @Test
+    void checkForgivingSelector() {
+        // B-36
+        var doc = JFiveParse.parse("<body><div><p>1</p><p id='x'>2</p></div></body>");
+
+        // must ignore invalid entries
+        assertEquals(1, doc.getAllNodesMatching(Selector.parseSelector(":is(div, >)")).size());
+        assertEquals(2, doc.getAllNodesMatching(Selector.parseSelector(":is(p, ::before)")).size());
+        assertEquals(3, doc.getAllNodesMatching(Selector.parseSelector(":is(div,,p)")).size());
+        assertEquals(1, doc.getAllNodesMatching(Selector.parseSelector(":where(div, >)")).size());
+        assertEquals(6, doc.getAllNodesMatching(Selector.parseSelector(":is(*, >>>)")).size());
+
+        doc = JFiveParse.parse("<body><div><p>1</p></div></body>");
+        // must match nothing
+        assertEquals(0, doc.getAllNodesMatching(Selector.parseSelector(":is()")).size());
+        assertEquals(0, doc.getAllNodesMatching(Selector.parseSelector(":where()")).size());
+        assertEquals(0, doc.getAllNodesMatching(Selector.parseSelector(":is(,)")).size());
+        assertEquals(0, doc.getAllNodesMatching(Selector.parseSelector(":is(:is())")).size());
+
+
+        // not / has has not forgiving list
+        assertThrows(ParserException.class, () -> Selector.parseSelector(":not()"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector(":not(div, >)"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector(":has()"));
+        assertThrows(ParserException.class, () -> Selector.parseSelector("div:has(> p, ::before)"));
     }
 
 }
