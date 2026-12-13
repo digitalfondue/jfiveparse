@@ -17,7 +17,6 @@ package ch.digitalfondue.jfiveparse;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.IntPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -497,13 +496,13 @@ final class CSS {
                     }
                     case ':': {
                         if (charAtIsEqual(selectorIndex + 1, ':')) {
-                            String name = getName(2).toLowerCase(Locale.ROOT);
+                            String name = Common.convertToAsciiLowerCase(getName(2));
                             String data = charAtIsEqual(selectorIndex, '(') ? unescapeCSS(readValueWithParenthesis()) : null;
                             tokens.add(pseudoElement(name, data));
                             break;
                         }
 
-                        String name = getName(1).toLowerCase(Locale.ROOT);
+                        String name = Common.convertToAsciiLowerCase(getName(1));
                         if (isPseudosToPseudoElements(name)) {
                             tokens.add(pseudoElement(name, null));
                             break;
@@ -627,7 +626,7 @@ final class CSS {
         private final int exprLength;
 
         NthParserState(String expression) {
-            this.expression = expression.trim().toLowerCase(Locale.ROOT);
+            this.expression = Common.convertToAsciiLowerCase(expression.trim());
             this.exprLength = this.expression.length();
             parse();
         }

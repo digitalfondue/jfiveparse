@@ -168,7 +168,7 @@ public final class Element extends Node implements SelectableElement<Node> {
 
     private Node insertAdjacentNode(String position, Node node) {
         Objects.requireNonNull(position, "position must not be null");
-        position = position.toLowerCase(Locale.ROOT);
+        position = Common.convertToAsciiLowerCase(position);
         Node parentNode = getParentNode();
         switch (position) {
             case "beforebegin":
@@ -206,7 +206,7 @@ public final class Element extends Node implements SelectableElement<Node> {
     public void insertAdjacentHTML(String position, String html) {
         Objects.requireNonNull(position, "position must not be null");
         Objects.requireNonNull(html, "html must not be null");
-        position = position.toLowerCase(Locale.ROOT);
+        position = Common.convertToAsciiLowerCase(position);
     	Parser parser = new Parser();
     	Node parentNode = getParentNode();
 
