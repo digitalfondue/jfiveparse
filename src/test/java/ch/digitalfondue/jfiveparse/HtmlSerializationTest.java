@@ -134,10 +134,10 @@ class HtmlSerializationTest {
     }
 
     // this spec change was not tracked ^^'
-    // we don't need to add the double \n back
+    // we don't need to add the double \n back , wpt has aligned
     @Test
     void alignNoMoreExtraLF() {
-
+        //A-11
         var pre = new Element("pre");
         pre.appendChild(new Text("\nfoo"));
         assertEquals("<pre>\nfoo</pre>", JFiveParse.serialize(pre));
