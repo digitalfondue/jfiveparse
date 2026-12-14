@@ -2331,4 +2331,20 @@ class MiscBugsTest {
         assertEquals("<html><head></head><body><div title=\"\n\"></div></body></html>", JFiveParse.serialize(JFiveParse.parse(attrSerialized)));
         assertEquals("<html><head></head><body><textarea></textarea></body></html>", JFiveParse.serialize(JFiveParse.parse(textareaSerialized)));
     }
+
+    @Test
+    void checkCommentSerializingParsing() {
+        // D-08
+        // there is no validation when creating comment (see chrome & co).
+        // so the round trip parse -> serialize -> parse is lossy
+
+        var doc = JFiveParse.parse("<div></div>");
+        doc.getBody().appendChild(new Comment("> a"));
+        doc.getBody().appendChild(new Comment("-> a"));
+        doc.getBody().appendChild(new Comment("a <!-- a"));
+        doc.getBody().appendChild(new Comment("aaaa --> a"));
+        doc.getBody().appendChild(new Comment("aaaa --!> a"));
+        doc.getBody().appendChild(new Comment("aaaa<!-"));
+        assertEquals("<html><head></head><body><div></div><!--> a--><!---> a--><!--a <!-- a--><!--aaaa --> a--><!--aaaa --!> a--><!--aaaa<!---></body></html>", JFiveParse.serialize(doc));
+    }
 }
