@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -2363,5 +2364,18 @@ class MiscBugsTest {
         var p = document.getBody().getFirstElementChild();
         pi = assertInstanceOf(ProcessingInstruction.class, p.getFirstChild());
         assertEquals("b\uFFFDc", pi.getData());
+    }
+
+    @Test
+    void checkTraversalComplexity() {
+        // A-15 as we are using indexOf, it's quadratic
+        // fix consist in using an index in node
+        var document = JFiveParse.parse("<div></div>".repeat(1_000_000));
+        AtomicInteger visited = new AtomicInteger();
+        long start = System.nanoTime();
+        document.traverse(node -> visited.incrementAndGet());
+        long end = System.nanoTime() - start;
+        Assertions.assertEquals(1000003, visited.get());
+        Assertions.assertTrue(((double) end / 1_000_000_000.0) < 1.);
     }
 }

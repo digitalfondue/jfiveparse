@@ -156,7 +156,7 @@ public final class Document extends Node {
         for (Node child : childNodes) {
             Node clonedChild = child.cloneNode(true);
             clonedChild.parentNode = cloned;
-            cloned.childNodes.add(clonedChild);
+            insertChild(cloned.childNodes, cloned.childNodes.size(), clonedChild);
         }
         return cloned;
 	}

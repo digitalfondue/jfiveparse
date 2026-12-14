@@ -522,7 +522,7 @@ class TreeConstructor {
             } else {
                 toInsert = place[0];
                 // insert before
-                position = toInsert.getRawChildNodes().indexOf(place[1]);
+                position = place[1].idx;
             }
             toInsert.insertChildren(position, lastNode, false);
 
@@ -712,7 +712,7 @@ class TreeConstructor {
             } else { // insert before
                 toInsert = place[0];
                 nodes = toInsert.getRawChildNodes();
-                position = nodes.indexOf(place[1]);
+                position = place[1].idx;
             }
         }
 
@@ -743,7 +743,7 @@ class TreeConstructor {
             } else {
                 toInsert = place[0];
                 // insert before
-                position = toInsert.getRawChildNodes().indexOf(place[1]);
+                position = place[1].idx;
             }
 
         } else {
@@ -776,7 +776,7 @@ class TreeConstructor {
             } else {
                 toInsert = place[0];
                 // insert before
-                position = toInsert.getRawChildNodes().indexOf(place[1]);
+                position = place[1].idx;
             }
         } else {
             toInsert = openElements.get(openElements.size() - 1);

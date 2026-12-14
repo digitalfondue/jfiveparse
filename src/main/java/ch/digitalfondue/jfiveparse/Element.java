@@ -187,7 +187,7 @@ public final class Element extends Node implements SelectableElement<Node> {
                 if(checkParentNoteInsertAdjacent(parentNode) == null) {
                     return null;
                 }
-                parentNode.insertChildren(parentNode.getRawChildNodes().indexOf(this) + 1, node);
+                parentNode.insertChildren(idx + 1, node);
                 break;
             default:
                 throw new IllegalArgumentException("The position provided ('" + position + "') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.");
@@ -236,7 +236,7 @@ public final class Element extends Node implements SelectableElement<Node> {
                 if (afterEndContext == null) {
                     return;
                 }
-                int afterEndIndex = parentNode.getRawChildNodes().indexOf(this) + 1;
+                int afterEndIndex = idx + 1;
                 for (Node node : parser.parseFragment(afterEndContext, html)) {
                     parentNode.insertChildren(afterEndIndex++, node);
                 }
@@ -407,7 +407,7 @@ public final class Element extends Node implements SelectableElement<Node> {
             for (Node node : childNodes) {
                 Node clonedChild = node.cloneNode(true);
                 clonedChild.parentNode = clone;
-                clone.childNodes.add(clonedChild);
+                insertChild(clone.childNodes, clone.childNodes.size(), clonedChild);
             }
         }
         return clone;

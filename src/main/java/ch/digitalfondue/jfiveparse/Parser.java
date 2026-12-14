@@ -186,6 +186,7 @@ public class Parser {
         var result = root.getRawChildNodes();
         for (var child : result) {
             child.parentNode = null;
+            child.idx = -1;
         }
         return result == Node.EMPTY_LIST ? new ArrayList<>(0) : result;
     }

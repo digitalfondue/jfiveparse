@@ -29,6 +29,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     static final List<Node> EMPTY_LIST = List.of();
 
     Node parentNode;
+    int idx = -1; // position of element inside the child list
 
     public static final String NAMESPACE_HTML = "http://www.w3.org/1999/xhtml";
     static final int NAMESPACE_HTML_ID = 1;
@@ -133,6 +134,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 
         for (Node n : childs) {
             n.parentNode = null;
+            n.idx = -1;
         }
 
         childs.clear();
@@ -160,8 +162,9 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         }
         List<Node> childs = getMutableChildNodes();
         if (node.parentNode == this) {
-            childs.remove(node);
+            removeChild(childs, node.idx);
             node.parentNode = null;
+            node.idx = -1;
         }
         insertChildren(childs.size(), node, checkConsistency);
     }
@@ -202,9 +205,9 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 
         // case where we insert/move existing child
         if (previousParent == this) {
-            int currentIndex = childs.indexOf(node);
+            int currentIndex = node.idx;
             if (currentIndex >= 0) {
-                childs.remove(currentIndex);
+                removeChild(childs, currentIndex);
                 if (currentIndex < position) {
                     // adjust position
                     // example childs [a 0, b 1, c 2, d 3]
@@ -215,11 +218,11 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
                 }
             }
         } else if (previousParent != null) {
-            previousParent.getMutableChildNodes().remove(node);
+            removeChild(previousParent.getMutableChildNodes(), node.idx);
         }
 
         node.parentNode = this;
-        childs.add(position, node);
+        insertChild(childs, position, node);
     }
 
     /**
@@ -237,9 +240,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             appendChild(toInsert);
             return;
         }
-        int idx = getRawChildNodes().indexOf(referenceNode);
-        if (idx >= 0) {
-            insertChildren(idx, toInsert);
+        if (referenceNode.parentNode == this) {
+            insertChildren(referenceNode.idx, toInsert);
         }
     }
 
@@ -259,29 +261,31 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             return;
         }
         List<Node> childs = getMutableChildNodes();
-        int idx = childs.indexOf(oldChild);
-        if (idx < 0) {
+        if (oldChild.parentNode != this) {
             throw new IllegalArgumentException("The node to be replaced is not a child of this node");
         }
+        int idx = oldChild.idx;
 
         Node previousParent = node.parentNode;
         if (previousParent == this) {
             // handle case node has the same parent as before
-            int currentIndex = childs.indexOf(node);
+            int currentIndex = node.idx;
             if (currentIndex >= 0) {
                 // we need to adjust the idx,
                 // as we remove it and will shift all
-                childs.remove(currentIndex);
+                removeChild(childs, currentIndex);
                 if (currentIndex < idx) {
                     idx--;
                 }
             }
         } else if (previousParent != null) {
-            previousParent.getMutableChildNodes().remove(node);
+            removeChild(previousParent.getMutableChildNodes(), node.idx);
         }
         node.parentNode = this;
+        node.idx = idx;
         childs.set(idx, node);
         oldChild.parentNode = null;
+        oldChild.idx = -1;
     }
 
     /**
@@ -293,10 +297,12 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     public void removeChild(Node node) {
         Objects.requireNonNull(node);
         List<Node> childs = getMutableChildNodes();
-        if (childs == EMPTY_LIST || !childs.remove(node)) {
+        if (childs == EMPTY_LIST ||  node.parentNode != this) {
             throw new IllegalArgumentException("The node to be removed is not a child of this node");
         }
+        removeChild(childs, node.idx);
         node.parentNode = null;
+        node.idx = -1;
     }
 
     /**
@@ -361,10 +367,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         if (parentNode == null) {
             return null;
         }
-
-        List<Node> siblings = parentNode.getRawChildNodes();
-        int currentElemIdx = siblings.indexOf(this);
-        return currentElemIdx == 0 ? null : siblings.get(currentElemIdx - 1);
+        return idx <= 0 ? null : parentNode.getRawChildNodes().get(idx - 1);
     }
 
     /**
@@ -376,8 +379,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             return null;
         }
         List<Node> siblings = parentNode.getRawChildNodes();
-        int currentElemIdx = siblings.indexOf(this);
-        for (int i = currentElemIdx - 1; i >= 0; i--) {
+        for (int i = idx - 1; i >= 0; i--) {
             if (siblings.get(i) instanceof Element e) {
                 return e;
             }
@@ -392,11 +394,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         if (parentNode == null) {
             return null;
         }
-
         List<Node> siblings = parentNode.getRawChildNodes();
-        int currentElemIdx = siblings.indexOf(this);
-
-        return currentElemIdx == siblings.size() - 1 ? null : siblings.get(currentElemIdx + 1);
+        return idx == siblings.size() - 1 ? null : siblings.get(idx + 1);
     }
 
     /**
@@ -408,10 +407,9 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             return null;
         }
         List<Node> siblings = parentNode.getRawChildNodes();
-        int currentElemIdx = siblings.indexOf(this);
         int count = siblings.size();
 
-        for (int i = currentElemIdx + 1; i < count; i++) {
+        for (int i = idx + 1; i < count; i++) {
             if (siblings.get(i) instanceof Element e) {
                 return e;
             }
@@ -764,5 +762,21 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     @Override
     public String toString() {
         return getNodeName();
+    }
+
+
+    static void insertChild(List<Node> childs, int pos, Node node) {
+        childs.add(pos, node);
+        node.idx = pos;
+        for (int i = pos + 1; i < childs.size(); i++) {
+            childs.get(i).idx = i;
+        }
+    }
+
+    static void removeChild(List<Node> childs, int pos) {
+        childs.remove(pos);
+        for (int i = pos; i < childs.size(); i++) {
+            childs.get(i).idx = i;
+        }
     }
 }
