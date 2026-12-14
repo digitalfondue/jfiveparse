@@ -2981,6 +2981,9 @@ final class Tokenizer {
         } else if (chr == Characters.EOF) {
             tokenizer.emitParseError();
             tokenizer.emitEOF();
+        } else if (chr == Characters.NULL) {
+            tokenizer.emitParseError();
+            tokenizer.processingInstructionTokenData.append(Characters.REPLACEMENT_CHARACTER);
         } else {
             tokenizer.processingInstructionTokenData.append((char) chr);
         }

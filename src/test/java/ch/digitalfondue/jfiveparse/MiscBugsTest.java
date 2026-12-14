@@ -2347,4 +2347,21 @@ class MiscBugsTest {
         doc.getBody().appendChild(new Comment("aaaa<!-"));
         assertEquals("<html><head></head><body><div></div><!--> a--><!---> a--><!--a <!-- a--><!--aaaa --> a--><!--aaaa --!> a--><!--aaaa<!---></body></html>", JFiveParse.serialize(doc));
     }
+
+    @Test
+    void checkProcessingInstructionNullCharacterReplacement() {
+        // E-12
+        // still not in the specification, but wip it seems? https://github.com/whatwg/html/issues/13036
+        // the browsers already do the replacement
+        var document = JFiveParse.parse("<?a \u0000?>");
+        var children = document.getChildNodes();
+        ProcessingInstruction pi = assertInstanceOf(ProcessingInstruction.class, children.get(0));
+        assertEquals("a", pi.getTarget());
+        assertEquals("\uFFFD", pi.getData());
+
+        document = JFiveParse.parse("<p><?a b\u0000c?></p>");
+        var p = document.getBody().getFirstElementChild();
+        pi = assertInstanceOf(ProcessingInstruction.class, p.getFirstChild());
+        assertEquals("b\uFFFDc", pi.getData());
+    }
 }
