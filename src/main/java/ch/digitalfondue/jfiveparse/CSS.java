@@ -148,9 +148,7 @@ final class CSS {
     static final int ATTR_ACTION_ANY = 4;
     static final int ATTR_ACTION_NOT = 5;
     static final int ATTR_ACTION_HYPHEN = 6;
-    static final int ATTR_ACTION_ELEMENT = 7;
-
-    private static final String QUOTED_REPLACEMENT = Matcher.quoteReplacement("\ufffd");
+    static final int ATTR_ACTION_ELEMENT = 7;;
 
     private static String unescapeCSS(String cssString) {
         try {
@@ -170,7 +168,7 @@ final class CSS {
                 // https://www.w3.org/TR/css-syntax-3/#consume-escaped-code-point
                 // 0 || surrogate || over max code point -> use  replacement
                 if (codePoint == 0 || (codePoint >= 0xd8_00 && codePoint <= 0xdf_ff) || codePoint > 0x10_ff_ff) {
-                    return QUOTED_REPLACEMENT;
+                    return "\ufffd";
                 }
                 return Matcher.quoteReplacement(new String(Character.toChars(codePoint)));
             });
@@ -617,109 +615,99 @@ final class CSS {
 
     //
 
-    static final class NthParserState {
-        int a;
-        int b;
-        private Integer number;
-        private int idx, sign = 1;
-        private final String expression;
-        private final int exprLength;
-
-        NthParserState(String expression) {
-            this.expression = Common.convertToAsciiLowerCase(expression.trim());
-            this.exprLength = this.expression.length();
-            parse();
+    // Parses an an+b expression (or "even"/"odd") and returns { a, b } for the rule.
+    static int[] parseNthAB(String expression) {
+        String expr = Common.convertToAsciiLowerCase(expression.trim());
+        if ("even".equals(expr)) {
+            return new int[] {2, 0};
+        }
+        if ("odd".equals(expr)) {
+            return new int[] {2, 1};
         }
 
-        private void parse() {
-            if ("even".equals(expression)) {
-                a = 2;
-                b = 0;
-                return;
-            } else if ("odd".equals(expression)) {
-                a = 2;
-                b = 1;
-                return;
-            }
+        int expressionLength = expr.length();
+        int idx = 0;
 
-            readSign(false);
-            readNumber();
-
-            if (idx < exprLength && expression.charAt(idx) == 'n') {
-                idx++;
-                a = sign * (number != null ? number : 1);
-
-                skipWhitespace();
-
-                if (idx < exprLength) {
-                    number = null;
-                    readSign(true);
-                    skipWhitespace();
-                    readNumber();
-                    if (number == null) {
-                        throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
-                    }
-                } else {
-                    sign = number = 0;
-                }
-            }
-
-            if (number == null || idx < exprLength) {
-                throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
-            }
-            b = sign * number;
+        if (expressionLength == 0) {
+            throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
         }
 
-        private void readNumber() {
-            int start = idx;
-            long value = 0; // <- read as long, then clamp to int to avoid overflow
-            while (idx < exprLength && expression.charAt(idx) >= '0' && expression.charAt(idx) <= '9') {
-                value = Math.min(value * 10 + (expression.charAt(idx) - '0'), Integer.MAX_VALUE);
+        int sign = 1;
+        char c = expr.charAt(idx);
+        if (c == '-') {
+            sign = -1;
+            idx++;
+        } else if (c == '+') {
+            idx++;
+        }
+
+        int number = -1; // -1: no number
+        int start = idx;
+        long value = 0; // <- read as long, then clamp to int to avoid overflow
+        while (idx < expressionLength && (c = expr.charAt(idx)) >= '0' && c <= '9') {
+            value = Math.min(value * 10 + (c - '0'), Integer.MAX_VALUE);
+            idx++;
+        }
+        if (idx != start) {
+            number = (int) value;
+        }
+
+        int a = 0;
+        if (idx < expressionLength && expr.charAt(idx) == 'n') {
+            idx++;
+            a = sign * (number != -1 ? number : 1);
+            while (idx < expressionLength && Common.isTabLfFfCrOrSpace(expr.charAt(idx))) {
                 idx++;
             }
-            if (idx != start) {
-                number = (int) value;
-            }
-        }
-
-        private void readSign(boolean required) {
-            if (idx >= exprLength) {
-                throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
-            }
-            switch (expression.charAt(idx)) {
-                case '-': {
-                    idx++;
+            if (idx < expressionLength) {
+                number = -1;
+                c = expr.charAt(idx);
+                if (c == '-') {
                     sign = -1;
-                    return;
-                }
-                case '+': {
                     idx++;
+                } else if (c == '+') {
                     sign = 1;
-                    return;
+                    idx++;
+                } else {
+                    throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
                 }
-                default:
+                while (idx < expressionLength && Common.isTabLfFfCrOrSpace(expr.charAt(idx))) {
+                    idx++;
+                }
+                start = idx;
+                value = 0;
+                while (idx < expressionLength && (c = expr.charAt(idx)) >= '0' && c <= '9') {
+                    value = Math.min(value * 10 + (c - '0'), Integer.MAX_VALUE);
+                    idx++;
+                }
+                if (idx != start) {
+                    number = (int) value;
+                }
+                if (number == -1) {
+                    throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
+                }
+            } else {
+                sign = 0;
+                number = 0;
             }
-            if (required) {
-                throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
-            }
-            sign = 1;
         }
 
-        private void skipWhitespace() {
-            while (idx < exprLength && Common.isTabLfFfCrOrSpace(expression.charAt(idx))) {
-                idx++;
-            }
+        if (number == -1 || idx < expressionLength) {
+            throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
         }
+        int b = sign * number;
+
+        return new int[] {a, b};
     }
 
     static IntPredicate parseNth(String expression) {
-        var state = new NthParserState(expression);
-        int a = state.a;
-        int b = state.b;
+        int[] ab = parseNthAB(expression);
+        int a = ab[0];
+        int b = ab[1];
         if (b < 0 && a <= 0) return (i) -> false;
         if (a == -1) return (i) -> i <= b;
         if (a == 0) return (i) -> i == b;
-        if (a == 1) return b < 0 ? (n) -> true : (i) -> i >= b;
+        if (a == 1) return (i) -> i >= b;
         int absA = Math.abs(a);
         int bMod = Math.floorMod(b, absA);
         return a > 1

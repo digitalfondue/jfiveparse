@@ -262,9 +262,9 @@ class CSSTest {
     @Test
     void checkNthParsing() {
         NTH_EXPRS.forEach(e -> {
-            var res = new CSS.NthParserState(e.expr);
-            Assertions.assertEquals(e.a, res.a);
-            Assertions.assertEquals(e.b, res.b);
+            var res = CSS.parseNthAB(e.expr);
+            Assertions.assertEquals(e.a, res[0]);
+            Assertions.assertEquals(e.b, res[1]);
         });
     }
 
@@ -280,7 +280,7 @@ class CSSTest {
                 "b",
                 "expr",
                 "odd|even|x").forEach(e -> {
-            Assertions.assertThrows(ParserException.class, () -> new CSS.NthParserState(e));
+            Assertions.assertThrows(ParserException.class, () -> CSS.parseNthAB(e));
         });
     }
 }
