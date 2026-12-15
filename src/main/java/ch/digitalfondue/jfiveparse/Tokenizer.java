@@ -2304,13 +2304,21 @@ final class Tokenizer {
         // further than the longest match (ex: &notin without ';' matches &not)
         int completePrefix = EntitiesPrefix.NO_NODE;
         int completePrefixLength = 0;
-        tokenHandler.characterReferenceTmpBuffer.reset();
-        ResizableCharBuilder tentativelyMatched = tokenHandler.characterReferenceTmpBuffer;
+        // The probed characters are only needed to recognise a parse error when nothing matches, so
+        // their properties are tracked here instead of being buffered: a complete entity, the
+        // common case, then copies nothing.
+        int probedCount = 0;
+        char lastProbed = 0;
+        boolean alphaNumericPrefix = true;
 
         for (;;) {
             int next = processedInputStream.peekNextInputCharacter(matchedCount + 1);
             if (next != Characters.EOF) {
-                tentativelyMatched.append((char) next);
+                if (probedCount > 0 && !Common.isAlphaNumericASCII(lastProbed)) {
+                    alphaNumericPrefix = false;
+                }
+                lastProbed = (char) next;
+                probedCount++;
             }
             int tmpPrefix = EntitiesPrefix.getNode(currentPrefix, (char) next);
             if (tmpPrefix == EntitiesPrefix.NO_NODE) {
@@ -2342,13 +2350,8 @@ final class Tokenizer {
             // followed by a U+003B SEMICOLON character (;), then this is a
             // parse error.
 
-            int tentativelyMatchedLength = tentativelyMatched.pos();
-            boolean emitParseError = tentativelyMatchedLength > 1 && tentativelyMatched.at(tentativelyMatchedLength - 1) == Characters.SEMICOLON;
-            if (emitParseError) {
-                for (int i = 0; emitParseError && i < tentativelyMatchedLength - 1; i++) {
-                    emitParseError = Common.isAlphaNumericASCII(tentativelyMatched.at(i));
-                }
-            }
+            // the probed characters must be one or more alphanumeric ASCII characters followed by ';
+            boolean emitParseError = probedCount > 1 && lastProbed == Characters.SEMICOLON && alphaNumericPrefix;
 
             if (emitParseError) {
                 tokenHandler.emitParseError();

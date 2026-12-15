@@ -162,10 +162,10 @@ class CommonTest {
     void ensureInternedStability() {
         // as we are packing a little bit more the data, to reduce jar size
         // we need to ensure the meaning remain the same...
-        Assertions.assertEquals(INTERNED_TAG_NAME.length, Common.INTERNED_TAG_NAME.length);
+        Assertions.assertEquals(INTERNED_TAG_NAME.length, Common.INTERNED_TAG_NAME.byLength().length);
         for (int i = 0; i < INTERNED_TAG_NAME.length; i++) {
             var bucketReference = INTERNED_TAG_NAME[i];
-            var bucketToCompare = Common.INTERNED_TAG_NAME[i];
+            var bucketToCompare = Common.INTERNED_TAG_NAME.byLength()[i];
             Assertions.assertEquals(bucketReference.length, bucketToCompare.length);
             for (int j = 0; j < bucketReference.length; j++) {
                 var entryReference = bucketReference[j];

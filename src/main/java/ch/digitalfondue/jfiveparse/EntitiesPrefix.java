@@ -28,10 +28,11 @@ import java.util.Arrays;
  * A position in the trie is an {@code int} (the node id), {@link #ROOT} is the starting point and
  * {@link #NO_NODE} means "no match".
  *
- * The trie is stored as a left-child/right-sibling tree: every node has a pointer to its left
- * child ({@link #LEFT_CHILD}) and to its right sibling ({@link #RIGHT_SIBLING}), while
- * {@link #NODE_CHAR} holds the character carried by the edge from the parent. Looking up a child is
- * a linear scan of the right-sibling chain.
+ * The trie is built from a sorted and prefix compressed list of names as a left-child/right-sibling
+ * tree, then flattened: {@link #CHILD_ENTRIES} holds the children of every node one after the
+ * other, {@link #CHILD_START} and {@link #CHILD_END} delimiting them, and an entry carries both the
+ * id of the child and the character of the edge leading to it. Looking up a child of a node is then
+ * a scan of adjacent ints rather than a walk of a sibling chain.
  *
  * The encoding of the resource is big endian, split in streams so it compresses well:
  *
@@ -65,12 +66,24 @@ final class EntitiesPrefix {
     /** id of the root of the trie, the cursor a lookup must start with */
     static final int ROOT = 0;
 
-    /** char of the edge leading to the node (left-child/right-sibling tree) */
+    /** char of the edge leading to the node */
     private static final byte[] NODE_CHAR;
-    /** id of the left child, or {@link #NO_NODE} */
-    private static final int[] LEFT_CHILD;
-    /** id of the right sibling, or {@link #NO_NODE} */
-    private static final int[] RIGHT_SIBLING;
+    /**
+     * the children of the trie, flattened: the children of {@code node} are
+     * {@code CHILD_ENTRIES[CHILD_START[node] .. CHILD_END[node]}, each entry holding
+     * {@code (childId << 16) | char of the edge}.
+     * <p>
+     * The trie is built as a left-child/right-sibling tree, but a lookup then walks a chain of
+     * dependent loads (<i>char?</i> then <i>sibling</i>, then the next sibling's <i>char?</i>...)
+     * that nothing can overlap. Flattening turns the walk into a scan of adjacent ints: the loads
+     * are independent, so several candidates are tested while the first one's compare is still
+     * waiting, and the children of a node share a cache line.
+     */
+    private static final int[] CHILD_ENTRIES;
+    /** index in {@link #CHILD_ENTRIES} of the first child of the node */
+    private static final int[] CHILD_START;
+    /** index in {@link #CHILD_ENTRIES} one past the last child of the node */
+    private static final int[] CHILD_END;
     /**
      * {@code (start << 3) | length} of the replacement chars in {@link #VALUES}, or
      * {@link #NO_VALUE} if the node does not represent a complete entity
@@ -159,10 +172,31 @@ final class EntitiesPrefix {
         }
 
         NODE_CHAR = nodeChar;
-        LEFT_CHILD = leftChild;
-        RIGHT_SIBLING = rightSibling;
         VALUE = value;
         VALUES = values;
+
+        // flatten the left-child/right-sibling tree: the children of a node become a slice of a
+        // single array, so that a lookup scans adjacent ints instead of chasing pointers
+        int[] childStart = new int[nextNode];
+        int[] childEnd = new int[nextNode];
+        int entries = 0;
+        for (int node = 0; node < nextNode; node++) {
+            childStart[node] = entries;
+            for (int child = leftChild[node]; child != NO_NODE; child = rightSibling[child]) {
+                entries++;
+            }
+            childEnd[node] = entries;
+        }
+        int[] childEntries = new int[entries];
+        for (int node = 0; node < nextNode; node++) {
+            int pos = childStart[node];
+            for (int child = leftChild[node]; child != NO_NODE; child = rightSibling[child]) {
+                childEntries[pos++] = (child << 16) | (nodeChar[child] & 0xff);
+            }
+        }
+        CHILD_ENTRIES = childEntries;
+        CHILD_START = childStart;
+        CHILD_END = childEnd;
     }
 
     private EntitiesPrefix() {
@@ -172,12 +206,12 @@ final class EntitiesPrefix {
      * @return the child of {@code node} matching {@code c}, or {@link #NO_NODE}
      */
     static int getNode(int node, char c) {
-        int child = LEFT_CHILD[node];
-        while (child != NO_NODE) {
-            if (NODE_CHAR[child] ==  c) {
-                return child;
+        int end = CHILD_END[node];
+        for (int i = CHILD_START[node]; i < end; i++) {
+            int entry = CHILD_ENTRIES[i];
+            if ((char) entry == c) {
+                return entry >>> 16;
             }
-            child = RIGHT_SIBLING[child];
         }
         return NO_NODE;
     }

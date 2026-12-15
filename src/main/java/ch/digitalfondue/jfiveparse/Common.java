@@ -133,6 +133,8 @@ final class Common {
     static final class Interned {
         final char firstChar;
         final String interned;
+        /** the chars of {@link #interned}: comparing against an array skips the String's checks */
+        final char[] chars;
         final int id;
 
         Interned(String interned) {
@@ -142,13 +144,14 @@ final class Common {
         Interned(String interned, int id) {
             this.interned = interned;
             this.firstChar = interned.charAt(0);
+            this.chars = interned.toCharArray();
             this.id = id;
         }
     }
 
     // most commonly used attributes, each line correspond to an attribute length,
     // first line length = 1, last line length = 15
-    private static final Interned[][] INTERNED_ATTRS = buildInterned("""
+    private static final InternedTable INTERNED_ATTRS = buildInterned("""
             d x y
             as id is
             alt dir for low max min rel src
@@ -166,7 +169,54 @@ final class Common {
             aria-labelledby
             """);
 
-    private static Interned[][] buildInterned(String all) {
+    /**
+     * The interned names to match against, indexed by the length of the name and by its lowercase
+     * ascii first character: {@code start} and {@code end} delimit, in {@code entries}, the
+     * candidates of a slot, so that a name is compared against one or two of them instead of
+     * against the whole length bucket (up to a dozen entries, whose first characters are fields of
+     * objects spread over the heap).
+     *
+     * @param byLength the candidates by length alone, kept for {@code CommonTest}
+     */
+    record InternedTable(int[] start, int[] end, Interned[] entries, int maxLength, Interned[][] byLength) {
+        /** number of candidate lists: one per lowercase ascii first character */
+        private static final int FIRST_CHAR_COUNT = 128;
+
+        private static int key(int length, int firstCharLower) {
+            return (length << 7) | firstCharLower;
+        }
+
+        static InternedTable of(Interned[][] byLength) {
+            int maxLength = byLength.length;
+            int slots = (maxLength + 1) * FIRST_CHAR_COUNT;
+            var start = new int[slots];
+            var end = new int[slots];
+            var cursor = new int[slots];
+            int entriesCount = 0;
+            for (int length = 1; length <= maxLength; length++) {
+                for (var interned : byLength[length - 1]) {
+                    start[key(length, interned.firstChar)]++;
+                }
+            }
+            for (int slot = 0; slot < slots; slot++) {
+                int count = start[slot];
+                start[slot] = entriesCount;
+                cursor[slot] = entriesCount;
+                entriesCount += count;
+                end[slot] = entriesCount;
+            }
+            var entries = new Interned[entriesCount];
+            for (int length = 1; length <= maxLength; length++) {
+                for (var interned : byLength[length - 1]) {
+                    int slot = key(length, interned.firstChar);
+                    entries[cursor[slot]++] = interned;
+                }
+            }
+            return new InternedTable(start, end, entries, maxLength, byLength);
+        }
+    }
+
+    private static InternedTable buildInterned(String all) {
         var splitted = all.split("\n");
         Interned[][] resAll = new Interned[splitted.length][];
         for (int i = 0; i < splitted.length; i++) {
@@ -178,16 +228,17 @@ final class Common {
             }
             resAll[i] = res;
         }
-        return resAll;
+        return InternedTable.of(resAll);
     }
 
     private static boolean matchCaseASCIIInsensitive(Interned interned, ResizableCharBuilder builder, InternedRes res) {
-        var length = interned.interned.length();
+        var expected = interned.chars;
+        var length = expected.length;
         boolean match = true, containsUpperCase = false;
         for (int i = 0; i < length; i++) {
             var c = builder.at(i);
             containsUpperCase |= isUpperCaseASCIILetter(c);
-            match &= toLowerCase(c) == interned.interned.charAt(i);
+            match &= toLowerCase(c) == expected[i];
         }
         res.containsUpperCase = containsUpperCase;
         builder.containsUpperCase = containsUpperCase;
@@ -208,9 +259,11 @@ final class Common {
         }
         var size = s.length();
         var c = s.charAt(0);
-        if (size < INTERNED_TAG_NAME.length + 1) {
-            for (var interned : INTERNED_TAG_NAME[size - 1]) {
-                if (interned.firstChar == c && interned.interned.equals(s)) {
+        if (size <= INTERNED_TAG_NAME.maxLength() && c < InternedTable.FIRST_CHAR_COUNT) {
+            int key = InternedTable.key(size, c);
+            for (int i = INTERNED_TAG_NAME.start()[key], end = INTERNED_TAG_NAME.end()[key]; i < end; i++) {
+                var interned = INTERNED_TAG_NAME.entries()[i];
+                if (interned.interned.equals(s)) {
                     return interned.id;
                 }
             }
@@ -218,7 +271,7 @@ final class Common {
         return 0;
     }
 
-    private static void matchInterned(ResizableCharBuilder resizableCharBuilder, InternedRes res, Interned[][] internedToMatch) {
+    private static void matchInterned(ResizableCharBuilder resizableCharBuilder, InternedRes res, InternedTable internedToMatch) {
         int size = resizableCharBuilder.pos();
         if (size < 1) {
             res.lowerCaseValue = "";
@@ -226,13 +279,18 @@ final class Common {
             res.id = 0;
             return;
         }
-        var firstCharLower = toLowerCase(resizableCharBuilder.at(0));
-        if (size < internedToMatch.length + 1) {
-            for (var interned : internedToMatch[size - 1]) {
-                if (interned.firstChar == firstCharLower && matchCaseASCIIInsensitive(interned, resizableCharBuilder, res)) {
-                    res.lowerCaseValue = interned.interned;
-                    res.id = interned.id;
-                    return;
+        if (size <= internedToMatch.maxLength()) {
+            int firstCharLower = toLowerCase(resizableCharBuilder.at(0));
+            // a first character outside of ascii cannot start any of the interned names
+            if (firstCharLower < InternedTable.FIRST_CHAR_COUNT) {
+                int key = InternedTable.key(size, firstCharLower);
+                for (int i = internedToMatch.start()[key], end = internedToMatch.end()[key]; i < end; i++) {
+                    var interned = internedToMatch.entries()[i];
+                    if (matchCaseASCIIInsensitive(interned, resizableCharBuilder, res)) {
+                        res.lowerCaseValue = interned.interned;
+                        res.id = interned.id;
+                        return;
+                    }
                 }
             }
         }
@@ -476,7 +534,7 @@ final class Common {
     static final int ELEMENT_VAR_ID = 112;
 
 
-    static final Interned[][] INTERNED_TAG_NAME;
+    static final InternedTable INTERNED_TAG_NAME;
     static {
         // see CommonTest for the final form.
         var splitted = """
@@ -491,7 +549,7 @@ final class Common {
                 plaintext:60
                 blockquote:9 figcaption:25
                 """.split("\n");
-        INTERNED_TAG_NAME = new Interned[splitted.length][];
+        var byLength = new Interned[splitted.length][];
         for (int i = 0; i < splitted.length; i++) {
             var entries = splitted[i].split(" ");
             var bucket = new Interned[entries.length];
@@ -501,8 +559,9 @@ final class Common {
                 bucket[j] = new Interned(entry.substring(0, idxSeparator),
                         Integer.parseInt(entry.substring(idxSeparator+1)));
             }
-            INTERNED_TAG_NAME[i] = bucket;
+            byLength[i] = bucket;
         }
+        INTERNED_TAG_NAME = InternedTable.of(byLength);
     }
 
     static boolean isSpecialCategory(Element element) {
