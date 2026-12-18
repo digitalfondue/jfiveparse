@@ -2378,4 +2378,14 @@ class MiscBugsTest {
         Assertions.assertEquals(1000003, visited.get());
         Assertions.assertTrue(((double) end / 1_000_000_000.0) < 1.);
     }
+
+    @Test
+    void checkProcessingInstructionTarget() {
+        // D-17
+        assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("a b", "x"));
+        assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("a?>b", "x"));
+        assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("?a", "x"));
+        assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("", "x"));
+        assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("1a", "x"));
+    }
 }

@@ -16,6 +16,8 @@
 package ch.digitalfondue.jfiveparse;
 
 import java.util.Objects;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 public final class ProcessingInstruction extends Node {
 
@@ -23,8 +25,19 @@ public final class ProcessingInstruction extends Node {
     private String data;
 
     public ProcessingInstruction(String target, String data) {
-        this.target = Common.nullToString(target);
+        this.target = checkTarget(Common.nullToString(target));
         this.data = checkData(Common.nullToString(data));
+    }
+
+    // for first char: Common.isUpperOrLowerCaseASCIILetter(c) || c == Characters.LOW_LINE
+    // the other chars: Common.isAlphaNumericASCII(c) || c == Characters.HYPHEN_MINUS || c == Characters.LOW_LINE;
+    private static final Predicate<String> PI_FORMAT = Pattern.compile("[A-Za-z_][A-Za-z0-9_-]*").asMatchPredicate();
+
+    private static String checkTarget(String target) {
+        if (!PI_FORMAT.test(target)) {
+            throw new IllegalArgumentException("The target provided ('" + target + "') is not a valid name");
+        }
+        return target;
     }
 
 
