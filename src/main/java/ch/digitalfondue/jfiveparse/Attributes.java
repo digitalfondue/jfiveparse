@@ -186,7 +186,7 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     private static void validateName(String name) {
-        if (name != null && !Common.isValidXmlName(name)) {
+        if (name != null && !Common.isValidAttributeLocalName(name)) {
             throw new IllegalArgumentException("The attribute name '" + name + "' is not valid");
         }
     }

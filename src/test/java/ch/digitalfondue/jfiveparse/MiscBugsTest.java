@@ -2416,19 +2416,26 @@ class MiscBugsTest {
 
     @Test
     void attributeNameValidation() {
-        // C-02
+        // C-02 / C-41
+        // (dom.spec.whatwg.org/#valid-attribute-local-name)
         var div = new Element("div");
 
         assertThrows(IllegalArgumentException.class, () -> div.setAttribute("a b", "v"));
         assertThrows(IllegalArgumentException.class, () -> div.setAttribute("", "v"));
         assertThrows(IllegalArgumentException.class, () -> div.setAttribute("a>b", "v"));
         assertThrows(IllegalArgumentException.class, () -> div.setAttribute("a/b", "v"));
-        assertThrows(IllegalArgumentException.class, () -> div.setAttribute("1a", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttribute("a=b", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttribute("a\tb", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttribute("a\u0000b", "v"));
+
+
+        div.setAttribute("1a", "v");
+        assertEquals("v", div.getAttribute("1a"));
 
         // valid names keep working
         div.setAttribute("data-x", "v");
         div.setAttributeNS("urn:x", "x:y", "v");
-        assertEquals("<div data-x=\"v\" x:y=\"v\"></div>", div.getOuterHTML());
+        assertEquals("<div 1a=\"v\" data-x=\"v\" x:y=\"v\"></div>", div.getOuterHTML());
 
         // C-02
         var attributes = new Attributes();
@@ -2439,13 +2446,16 @@ class MiscBugsTest {
         assertThrows(IllegalArgumentException.class, () -> div2.setAttributeNode(new AttributeNode("a b", "v")));
 
         var validNames = new String[]{":a", "a:b", "a.b", "a\u00b7b", "\u00e9", "\u00c0", "\u4e2d", "_a", "a-b", "a_b",
-                "a\u0300b", ":", "a:", "::", "ns:a", "xml", "XML", "data-x"};
+                "a\u0300b", ":", "a:", "::", "ns:a", "xml", "XML", "data-x",
+                "-a", "1a", "?a", "\u00b7a", "a<b", "\u00d7", "\u00f7", ".a", "0", "-", ".", "..", "a?b", "a!b",
+                "a@b", "a#b", "a$b", "a%b", "a^b", "a&b", "a*b", "a+b", "a|b", "a\\b", "a~b", "a(b", "a)b", "a[b",
+                "a]b", "a{b", "a}b", "a,b", "a;b", "\u00a0a", "a\u00a0b", "a\u000bb"};
         for (String name : validNames) {
             var d = new Element("div");
             assertDoesNotThrow(() -> d.setAttribute(name, "v"));
         }
 
-        var invalidNames = new String[]{"-a", "1a", "a b", "?a", "", "a?>b", "\u00b7a", "a=b", "a<b", "\u00d7", "\u00f7"};
+        var invalidNames = new String[]{"a b", "", "a?>b", "a=b", "a/b", "a>b", "a\tb", "a\u0000b", "a\nb", "a\fb", "a\rb"};
         for (String name : invalidNames) {
             var d = new Element("div");
             assertThrows(IllegalArgumentException.class, () -> d.setAttribute(name, "v"));

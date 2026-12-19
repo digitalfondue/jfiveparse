@@ -318,6 +318,20 @@ final class Common {
         return name != null && XML_NAME.test(name);
     }
 
+    static boolean isValidAttributeLocalName(String name) {
+        if (name == null || name.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (isTabLfFfCrOrSpace(c) || c == Characters.NULL || c == Characters.SOLIDUS || c == Characters.EQUALS_SIGN
+                    || c == Characters.GREATERTHAN_SIGN) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // ----------------
 
     static boolean isMathMLIntegrationPoint(Element e) {
