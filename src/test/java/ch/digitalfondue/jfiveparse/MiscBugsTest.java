@@ -2648,4 +2648,112 @@ class MiscBugsTest {
         assertEquals("xlink", xlink.getPrefix());
         assertEquals("href", xlink.getLocalName());
     }
+
+
+
+
+    @Test
+    void checkLowerCaseAttrs() {
+        // C-46
+        // browser: document.createAttribute("DATA-X").name === "data-x"
+        assertEquals("data-x", new AttributeNode("DATA-X", "v").getName());
+        assertEquals("class", new AttributeNode("CLASS", "v").getName());
+        assertEquals("a:b", new AttributeNode("A:B", "v").getName());
+
+        // browser: createAttribute("CLASS") + svg.setAttributeNode(a) -> <svg class="v"></svg>
+        var doc = JFiveParse.parse("<svg></svg>");
+        var svg = doc.getElementsByTagName("svg").get(0);
+        svg.setAttributeNode(new AttributeNode("CLASS", "v"));
+        assertEquals("v", svg.getAttribute("class"));
+        assertNull(svg.getAttribute("CLASS"));
+        assertEquals(1, svg.getClassList().size());
+        assertEquals("<svg class=\"v\"></svg>", JFiveParse.serialize(svg));
+
+
+        doc = JFiveParse.parse("<math></math>");
+        var math = doc.getElementsByTagName("math").get(0);
+        math.setAttributeNode(new AttributeNode("CLASS", "v"));
+        assertEquals("<math class=\"v\"></math>", JFiveParse.serialize(math));
+    }
+
+    @Test
+    void setAttributeNodeDontLowerCase() {
+        // C-46
+        // Chrome: <div viewBox="0 0 1 1"></div> — setAttributeNode has no lowercasing step
+        var doc = JFiveParse.parse("<svg viewBox=\"0 0 1 1\" preserveAspectRatio=\"x\"></svg>");
+        var svg = doc.getElementsByTagName("svg").get(0);
+        var viewBox = svg.getAttributeNode("viewBox");
+        svg.removeAttribute("viewBox");
+        var div = JFiveParse.parse("<div></div>").getElementsByTagName("div").get(0);
+        div.setAttributeNode(viewBox);
+        assertEquals("viewBox", viewBox.getName()); // not mutated to "viewbox"
+        assertEquals("<div viewBox=\"0 0 1 1\"></div>", JFiveParse.serialize(div));
+
+        var par = svg.getAttributeNode("preserveAspectRatio");
+        svg.removeAttribute("preserveAspectRatio");
+        var div2 = JFiveParse.parse("<div></div>").getElementsByTagName("div").get(0);
+        div2.setAttributeNode(par);
+        assertEquals("<div preserveAspectRatio=\"x\"></div>", JFiveParse.serialize(div2));
+    }
+
+    @Test
+    void checkAttributeCaseForeign() {
+        // C-47
+        var doc = JFiveParse.parse("<svg viewBox=\"0 0 2 2\"></svg>");
+        var svg = doc.getElementsByTagName("svg").get(0);
+        var attr = svg.getAttributeNode("viewBox");
+        svg.removeAttribute("viewBox");
+        var div = JFiveParse.parse("<div></div>").getElementsByTagName("div").get(0);
+        div.getAttributes().put(attr);
+        assertEquals("<div viewBox=\"0 0 2 2\"></div>", JFiveParse.serialize(div));
+
+
+        // setAttribute("CLASS") on SVG keeps the case (setAttribute only lowercases for
+        // HTML-namespace elements)
+        var svgDoc = JFiveParse.parse("<svg></svg>");
+        svg = svgDoc.getElementsByTagName("svg").get(0);
+        svg.setAttribute("CLASS", "v");
+        assertEquals("<svg CLASS=\"v\"></svg>", JFiveParse.serialize(svg));
+
+        // setAttributeNS(null, "CLASS") on an HTML div keeps the case
+        var divDoc = JFiveParse.parse("<div></div>");
+        div = divDoc.getElementsByTagName("div").get(0);
+        div.setAttributeNS(null, "CLASS", "v");
+        assertEquals("<div CLASS=\"v\"></div>", JFiveParse.serialize(div));
+
+        //
+        var svg2 = JFiveParse.parse("<svg></svg>").getElementsByTagName("svg").get(0);
+        var namespaced = new AttributeNode("CLASS", "v", "urn:ns");
+        svg2.setAttributeNode(namespaced);
+        assertEquals("CLASS", namespaced.getName());
+        assertEquals("v", svg2.getAttributeNS("urn:ns", "CLASS"));
+
+        //
+        var div2 = JFiveParse.parse("<div></div>").getElementsByTagName("div").get(0);
+        div2.setAttributeNode(new AttributeNode("CLASS", "v"));
+        assertEquals("<div class=\"v\"></div>", JFiveParse.serialize(div2));
+
+        // HTML parser attribute re-attach keeps working
+        var doc3 = JFiveParse.parse("<div data-x=\"1\"></div>");
+        var div3 = doc3.getElementsByTagName("div").get(0);
+        var dataX = div3.getAttributeNode("data-x");
+        div3.removeAttribute("data-x");
+        var div4 = JFiveParse.parse("<div></div>").getElementsByTagName("div").get(0);
+        div4.setAttributeNode(dataX);
+        assertEquals("<div data-x=\"1\"></div>", JFiveParse.serialize(div4));
+
+        // new DOMTokenList(svg, "CLASS") keeps the case on a foreign element
+        var svg3 = JFiveParse.parse("<svg></svg>").getElementsByTagName("svg").get(0);
+        var tokenList = new DOMTokenList(svg3, "CLASS");
+        tokenList.add("x");
+        assertEquals("<svg CLASS=\"x\"></svg>", JFiveParse.serialize(svg3));
+
+        // classList on an HTML div lowercases
+        var div5 = JFiveParse.parse("<div></div>").getElementsByTagName("div").get(0);
+        div5.getClassList().add("foo");
+        assertEquals("<div class=\"foo\"></div>", JFiveParse.serialize(div5));
+
+        // new AttributeNode(null, "v") -> "null"
+        assertEquals("null", new AttributeNode(null, "v").getName());
+    }
 }

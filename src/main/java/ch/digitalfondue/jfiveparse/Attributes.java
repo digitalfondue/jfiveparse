@@ -165,9 +165,6 @@ public final class Attributes implements Iterable<AttributeNode> {
     // internal entry point, without name validation
     AttributeNode setParsed(AttributeNode attribute) {
         checkOwner(attribute);
-        if (html && attribute.getNamespace() == null && !attribute.isNamespaceAware()) {
-            attribute.setNameAndLocalName(Common.convertToAsciiLowerCase(attribute.getName()));
-        }
         int idx = indexOfNameNS(attribute.getNamespace(), attribute.getLocalName());
         if (idx < 0) {
             add(attribute);
@@ -223,7 +220,7 @@ public final class Attributes implements Iterable<AttributeNode> {
         if (existing != null) {
             existing.setValue(value);
         } else {
-            add(new AttributeNode(key, value));
+            add(new AttributeNode(key, key, value, Tokenizer.ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE));
         }
     }
 

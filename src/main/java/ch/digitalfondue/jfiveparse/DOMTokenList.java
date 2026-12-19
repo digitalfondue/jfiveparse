@@ -184,7 +184,7 @@ public final class DOMTokenList implements Iterable<String> {
         if (current != null) {
             current.setValue(value);
         } else {
-            element.getAttributes().put(new AttributeNode(localName, value));
+            element.getAttributes().put(new AttributeNode(localName, localName, value, Tokenizer.ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE));
         }
     }
 

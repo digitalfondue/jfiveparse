@@ -41,11 +41,16 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
         int attributeQuoteType = Tokenizer.ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE;
     }
 
+    /**
+     * @param name of the attribute, will be lowercased
+     * @param value of the attribute
+     */
     public AttributeNode(String name, String value) {
-        this.name = Common.nullToString(name);
-        if (!Common.isValidAttributeLocalName(this.name)) {
-            throw new IllegalArgumentException("The attribute name '" + this.name + "' is not valid");
+        name = Common.nullToString(name);
+        if (!Common.isValidAttributeLocalName(name)) {
+            throw new IllegalArgumentException("The attribute name '" + name + "' is not valid");
         }
+        this.name = Common.convertToAsciiLowerCase(name);
         this.value = Common.nullToString(value);
     }
 
