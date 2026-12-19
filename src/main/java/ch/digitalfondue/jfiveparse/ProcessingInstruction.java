@@ -25,20 +25,22 @@ public final class ProcessingInstruction extends Node {
     private String data;
 
     public ProcessingInstruction(String target, String data) {
-        this.target = checkTarget(Common.nullToString(target));
+        target = Common.nullToString(target);
+        if (!PI_TARGET_FORMAT.test(target)) {
+            throw new IllegalArgumentException("The target provided ('" + target + "') is not a valid name");
+        }
+        this.target = target;
         this.data = checkData(Common.nullToString(data));
     }
 
-    // for first char: Common.isUpperOrLowerCaseASCIILetter(c) || c == Characters.LOW_LINE
-    // the other chars: Common.isAlphaNumericASCII(c) || c == Characters.HYPHEN_MINUS || c == Characters.LOW_LINE;
-    private static final Predicate<String> PI_FORMAT = Pattern.compile("[A-Za-z_][A-Za-z0-9_-]*").asMatchPredicate();
 
-    private static String checkTarget(String target) {
-        if (!PI_FORMAT.test(target)) {
-            throw new IllegalArgumentException("The target provided ('" + target + "') is not a valid name");
-        }
-        return target;
-    }
+    // "target" validation
+    private static final String NAME_START_CHAR = ":A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D"
+            + "\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF"
+            + "\\uFDF0-\\uFFFD\\x{10000}-\\x{EFFFF}";
+    private static final Predicate<String> PI_TARGET_FORMAT = Pattern.compile(
+                    "[" + NAME_START_CHAR + "][-" + NAME_START_CHAR + ".0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*")
+            .asMatchPredicate();
 
 
     private static String checkData(String data) {
@@ -57,7 +59,8 @@ public final class ProcessingInstruction extends Node {
     }
 
     public void setData(String data) {
-        this.data = data == null ? "" : checkData(data);
+        // no validation on set
+        this.data = data == null ? "" : data;
     }
 
     @Override
@@ -72,7 +75,10 @@ public final class ProcessingInstruction extends Node {
 
     @Override
     public Node cloneNode(boolean deep) {
-        return new ProcessingInstruction(target, data);
+        // no validation on clone
+        var pi = new ProcessingInstruction(target, "");
+        pi.setData(data);
+        return pi;
     }
 
     @Override

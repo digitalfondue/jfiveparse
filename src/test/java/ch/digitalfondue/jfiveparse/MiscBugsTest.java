@@ -2387,5 +2387,30 @@ class MiscBugsTest {
         assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("?a", "x"));
         assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("", "x"));
         assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("1a", "x"));
+
+        // C-37
+        // setting data does not trigger validation
+        var pi = new ProcessingInstruction("a", "x");
+        assertDoesNotThrow(() -> pi.setData("y?>z"));
+        assertEquals("y?>z", pi.getData());
+
+        var pi2 = new ProcessingInstruction("a", "x");
+        pi2.setData("y?>z");
+        var clone = (ProcessingInstruction) pi2.cloneNode(false);
+        assertEquals("y?>z", clone.getData());
+
+        // C-36 accept unicode
+        var validTargets = new String[]{":a", "a:b", "a.b", "a\u00b7b", "\u00e9", "\u00c0", "\u4e2d", "_a", "a-b", "a_b",
+                "a\u0300b", ":", "a:", "::", "ns:a", "xml", "XML", "pi"};
+        for (String target : validTargets) {
+            assertDoesNotThrow(() -> new ProcessingInstruction(target, "x"));
+        }
+
+        // check it still fails for invalid one...
+        var invalidTargets = new String[]{"-a", "1a", "a b", "?a", "", "a?>b", "\u00b7a"};
+        for (String target : invalidTargets) {
+            assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction(target, "x"));
+        }
+
     }
 }
