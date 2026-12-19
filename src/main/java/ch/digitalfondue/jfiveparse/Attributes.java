@@ -280,10 +280,24 @@ public final class Attributes implements Iterable<AttributeNode> {
 
     @Override
     public Iterator<AttributeNode> iterator() {
-        if (attributes instanceof AttributeNode single) {
-            return Collections.singleton(single).iterator();
-        }
-        return attributes == null ? Collections.emptyIterator() : Arrays.stream((AttributeNode[]) attributes, 0, count).iterator();
+        return new Iterator<>() {
+            private int index;
+            private boolean done;
+
+            @Override
+            public boolean hasNext() {
+                return !done && index < count;
+            }
+
+            @Override
+            public AttributeNode next() {
+                if (done || index >= count) {
+                    done = true;
+                    throw new NoSuchElementException();
+                }
+                return attributeAt(index++);
+            }
+        };
     }
 
     public String getNamedItem(String name) {
