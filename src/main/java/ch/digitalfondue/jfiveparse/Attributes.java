@@ -158,6 +158,13 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     AttributeNode set(AttributeNode attribute) {
+        Objects.requireNonNull(attribute);
+        validateName(attribute.getName());
+        return setParsed(attribute);
+    }
+
+    // internal entry point, without name validation
+    AttributeNode setParsed(AttributeNode attribute) {
         checkOwner(attribute);
         if (html && attribute.getNamespace() == null && !attribute.isNamespaceAware()) {
             attribute.setNameAndLocalName(Common.convertToAsciiLowerCase(attribute.getName()));
@@ -176,6 +183,12 @@ public final class Attributes implements Iterable<AttributeNode> {
         }
         attribute.ownerElement = ownerElement;
         return old;
+    }
+
+    private static void validateName(String name) {
+        if (name != null && !Common.isValidXmlName(name)) {
+            throw new IllegalArgumentException("The attribute name '" + name + "' is not valid");
+        }
     }
 
     public void put(AttributeNode attribute) {
@@ -204,6 +217,7 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     public void put(String key, String value) {
+        validateName(Common.nullToString(key));
         key = nameKey(key);
         value = Common.nullToString(value);
         var existing = get(key);
@@ -215,6 +229,7 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     public void put(String namespace, String name, String value) {
+        validateName(name);
         var attribute = new AttributeNode(name, value, namespace);
         var existing = get(attribute.getNamespace(), attribute.getLocalName());
         if (existing != null) {

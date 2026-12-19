@@ -2301,7 +2301,7 @@ class TreeConstructor {
                         Attributes firstInsertedAttrs = firstInserted.getAttributes();
                         for (AttributeNode attr : attrs) {
                             if (!firstInsertedAttrs.containsKey(attr.name)) {
-                                firstInsertedAttrs.put(attr);
+                                firstInsertedAttrs.setParsed(attr);
                             }
                         }
                     }
@@ -2830,7 +2830,7 @@ class TreeConstructor {
                 Attributes secondInsertedAttrs = secondInserted.getAttributes();
                 for (AttributeNode attr : attrs) {
                     if (!secondInsertedAttrs.containsKey(attr.name)) {
-                        secondInsertedAttrs.put(attr);
+                        secondInsertedAttrs.setParsed(attr);
                     }
                 }
             }
