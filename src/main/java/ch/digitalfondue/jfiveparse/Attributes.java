@@ -159,7 +159,6 @@ public final class Attributes implements Iterable<AttributeNode> {
 
     AttributeNode set(AttributeNode attribute) {
         Objects.requireNonNull(attribute);
-        validateName(attribute.getName());
         return setParsed(attribute);
     }
 
@@ -229,7 +228,6 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     public void put(String namespace, String name, String value) {
-        validateName(name);
         var attribute = new AttributeNode(name, value, namespace);
         var existing = get(attribute.getNamespace(), attribute.getLocalName());
         if (existing != null) {

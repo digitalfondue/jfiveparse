@@ -2208,7 +2208,11 @@ class MiscBugsTest {
 
         //
         doc = JFiveParse.parse("<a a=>");
-        doc.getBody().getFirstElementChild().getAttributes().add(new AttributeNode("=b", ""));
+        // C-45: the public 2-arg constructor now validates (Chrome throws InvalidCharacterError for
+        // createAttribute('=b')), so build the parser-style '=b' attribute with the package-private
+        // tokenizer constructor instead
+        doc.getBody().getFirstElementChild().getAttributes()
+                .add(new AttributeNode("=b", "=b", "", Tokenizer.ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE));
         assertEquals(List.of("a=", "=b="), attrsName.apply(doc));
         serialized = JFiveParse.serialize(doc, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTE_QUOTE));
         doc = JFiveParse.parse(serialized);
@@ -2460,5 +2464,188 @@ class MiscBugsTest {
             var d = new Element("div");
             assertThrows(IllegalArgumentException.class, () -> d.setAttribute(name, "v"));
         }
+    }
+
+
+    @Test
+    void checkSetAttributeNSXmlPrefix() {
+        // C-42
+        var div = new Element("div");
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS("urn:wrong", "xml:lang", "v"));
+        // createAttributeNS equivalent
+        assertThrows(IllegalArgumentException.class, () -> new AttributeNode("xml:lang", "v", "urn:wrong"));
+
+        var div2 = new Element("div");
+        assertThrows(IllegalArgumentException.class, () -> div2.setAttributeNS(Node.NAMESPACE_XMLNS, "xml:lang", "v"));
+
+        var attributes = new Attributes();
+        assertThrows(IllegalArgumentException.class, () -> attributes.put("urn:wrong", "xml:lang", "v"));
+
+
+        var div3 = new Element("div");
+        // xml:lang + the XML namespace -> accepted
+        div3.setAttributeNS(Node.NAMESPACE_XML, "xml:lang", "v");
+        var attr = div3.getAttributeNodeNS(Node.NAMESPACE_XML, "lang");
+        assertNotNull(attr);
+        assertEquals("xml", attr.getPrefix());
+        assertEquals("lang", attr.getLocalName());
+        assertEquals("xml:lang", attr.getName());
+        // plain "xml" (no colon, so no prefix) + any namespace -> accepted
+        assertDoesNotThrow(() -> div3.setAttributeNS("urn:x", "xml", "v"));
+        // my:lang + the XML namespace -> accepted (the rule binds only the 'xml' prefix)
+        assertDoesNotThrow(() -> div3.setAttributeNS(Node.NAMESPACE_XML, "my:lang", "v"));
+    }
+
+    @Test
+    void checkAttributeNameValidation1() {
+        // C-43
+        var div = new Element("div");
+        div.setAttributeNS("urn:x", "a=b:c", "v");
+        var attr = div.getAttributeNodeNS("urn:x", "c");
+        assertNotNull(attr);
+        assertEquals("a=b:c", attr.getName());
+        assertEquals("a=b", attr.getPrefix());
+        assertEquals("c", attr.getLocalName());
+    }
+
+    @Test
+    void checkAttributeNameValidation2() {
+        // C-43
+        var div = new Element("div");
+        div.setAttributeNS("urn:x", "=:b", "v");
+        var attr = div.getAttributeNodeNS("urn:x", "b");
+        assertNotNull(attr);
+        assertEquals("=", attr.getPrefix());
+        assertEquals("b", attr.getLocalName());
+    }
+
+    @Test
+    void checkAttributeNameValidation3() {
+        // C-43
+        var div = new Element("div");
+        div.setAttributeNS("urn:x", "=a:b", "v");
+        var attr = div.getAttributeNodeNS("urn:x", "b");
+        assertNotNull(attr);
+        assertEquals("=a", attr.getPrefix());
+        assertEquals("b", attr.getLocalName());
+        // createAttributeNS equivalent
+        var node = new AttributeNode("a=b:c", "v", "urn:x");
+        assertEquals("a=b", node.getPrefix());
+        assertEquals("c", node.getLocalName());
+    }
+
+    @Test
+    void checkSetAttributeNS() {
+        // C-43
+        var div = new Element("div");
+        // '=' in the localName part -> rejected
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS("urn:x", "ab:c=d", "v"));
+        // no colon -> the whole name is the localName, '=' forbidden
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS("urn:x", "a=b", "v"));
+        // '>', '/', space in the prefix -> rejected
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS("urn:x", "a>b:c", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS("urn:x", "a/b:c", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS("urn:x", "a b:c", "v"));
+        // prefix + null namespace -> rejected
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS(null, "a:b", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS("", "a:b", "v"));
+    }
+
+    @Test
+    void checkSetAttributeNode() {
+        // C-44: setAttributeNode / Attributes.set re-validate names and over-reject
+        var div = new Element("div");
+        var attr = new AttributeNode("a=b:c", "v", "urn:x");
+        assertDoesNotThrow(() -> div.setAttributeNode(attr));
+        assertEquals("v", div.getAttributeNS("urn:x", "c"));
+        assertSame(div, attr.getOwnerElement());
+    }
+
+    @Test
+    void setAttributeNodeEquals() {
+        // C-44: setAttributeNode / Attributes.set re-validate names and over-reject
+        // the HTML parser folds '=' into the attribute name (unexpected-equals-sign-before-attribute-name)
+        var doc = JFiveParse.parse("<div =foo></div>");
+        var div = doc.getElementsByTagName("div").get(0);
+        var attr = div.getAttributeNode("=foo");
+        assertNotNull(attr);
+        div.removeAttribute("=foo");
+        assertNull(attr.getOwnerElement());
+        // re-attaching must not re-validate the name
+        assertDoesNotThrow(() -> div.setAttributeNode(attr));
+        assertEquals("", div.getAttribute("=foo"));
+    }
+
+    @Test
+    void checkSetAttributeNodeNS() {
+        // C-44: setAttributeNode / Attributes.set re-validate names and over-reject
+        var attributes = new Attributes();
+        var attr = new AttributeNode("a=b:c", "v", "urn:x");
+        assertDoesNotThrow(() -> attributes.put(attr));
+        assertNotNull(attributes.get("urn:x", "c"));
+    }
+
+    @Test
+    void checkSetAttributeControls() {
+        // C-44: setAttributeNode / Attributes.set re-validate names and over-reject
+        var div = new Element("div");
+        var other = new Element("div");
+        // an attribute already attached to another element is still rejected
+        var attr = new AttributeNode("class", "x");
+        div.setAttributeNode(attr);
+        assertThrows(IllegalStateException.class, () -> other.setAttributeNode(attr));
+        // normal attach works and returns the replaced attribute
+        var replacement = new AttributeNode("class", "y");
+        var old = div.setAttributeNode(replacement);
+        assertSame(attr, old);
+        assertNull(old.getOwnerElement());
+        assertEquals("y", div.getAttribute("class"));
+        // setAttribute on the update path validates unconditionally, even when the attribute exists
+        var doc = JFiveParse.parse("<div =foo></div>");
+        var div2 = doc.getElementsByTagName("div").get(0);
+        assertNotNull(div2.getAttributeNode("=foo"));
+        assertThrows(IllegalArgumentException.class, () -> div2.setAttribute("=foo", "x"));
+    }
+
+
+    @Test
+    void checkAttributeNodeValidationConstructor() {
+        // C-45 the public AttributeNode constructors do not validate at construction time
+        // createAttribute(localName) equivalent: invalid local names throw at creation
+        for (String name : new String[] { "a b", "", "a>b", "a/b", "a=b", "a\tb", "a\nb", "a\u0000b" }) {
+            assertThrows(IllegalArgumentException.class, () -> new AttributeNode(name, "v"), "name: '" + name + "'");
+        }
+    }
+
+    @Test
+    void checkAttributeNodeValidationConstructor2() {
+        // C-45
+        // createAttributeNS equivalent: validate and extract
+        assertThrows(IllegalArgumentException.class, () -> new AttributeNode("a b", "v", "urn:x"));
+        assertThrows(IllegalArgumentException.class, () -> new AttributeNode("a:b c", "v", "urn:x"));
+        assertThrows(IllegalArgumentException.class, () -> new AttributeNode("a:b=c", "v", "urn:x"));
+        // empty prefix / empty localName
+        assertThrows(IllegalArgumentException.class, () -> new AttributeNode(":x", "v", "urn:x"));
+        assertThrows(IllegalArgumentException.class, () -> new AttributeNode("a:", "v", "urn:x"));
+        assertThrows(IllegalArgumentException.class, () -> new AttributeNode("::", "v", "urn:x"));
+    }
+
+    @Test
+    void checkAttributeNodeValidationConstructor3() {
+        // C-45
+        // conversion: null -> "null"
+        var attr = new AttributeNode(null, "v");
+        assertEquals("null", attr.getName());
+        assertDoesNotThrow(() -> new AttributeNode(null, "v", "urn:ns"));
+        // '1a' is a valid attribute local name
+        assertDoesNotThrow(() -> new AttributeNode("1a", "v"));
+        // xml:lang with the XML namespace is valid
+        var xmlLang = new AttributeNode("xml:lang", "v", Node.NAMESPACE_XML);
+        assertEquals("xml", xmlLang.getPrefix());
+        assertEquals("lang", xmlLang.getLocalName());
+        // valid prefixed names keep working
+        var xlink = new AttributeNode("xlink:href", "v", Node.NAMESPACE_XLINK);
+        assertEquals("xlink", xlink.getPrefix());
+        assertEquals("href", xlink.getLocalName());
     }
 }

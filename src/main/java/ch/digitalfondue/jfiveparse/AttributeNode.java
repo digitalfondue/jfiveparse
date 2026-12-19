@@ -43,6 +43,9 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
 
     public AttributeNode(String name, String value) {
         this.name = Common.nullToString(name);
+        if (!Common.isValidAttributeLocalName(this.name)) {
+            throw new IllegalArgumentException("The attribute name '" + this.name + "' is not valid");
+        }
         this.value = Common.nullToString(value);
     }
 
@@ -76,20 +79,43 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
     }
 
     public AttributeNode(String qualifiedName, String value, String namespace) {
-        this(qualifiedName, value);
+        // https://dom.spec.whatwg.org/#validate-and-extract
+        qualifiedName = Common.nullToString(qualifiedName);
         namespace = normalizeNamespace(namespace);
-        misc().namespace = namespace;
-        misc().hasNamespace = true;
-        misc().namespaceAware  = true;
-        var separator = name.indexOf(':');
-        if (separator > 0) {
+        String prefix = null;
+        String localName = qualifiedName;
+        var separator = qualifiedName.indexOf(':');
+        if (separator >= 0) {
+            prefix = qualifiedName.substring(0, separator);
+            localName = qualifiedName.substring(separator + 1);
+            if (!Common.isValidNamespacePrefix(prefix)) {
+                throw new IllegalArgumentException(
+                        "The namespace prefix '" + prefix + "' of the qualified name '" + qualifiedName + "' is not valid");
+            }
+        }
+        if (!Common.isValidAttributeLocalName(localName)) {
+            throw new IllegalArgumentException(
+                    "The attribute local name '" + localName + "' of the qualified name '" + qualifiedName + "' is not valid");
+        }
+        if (prefix != null) {
             if (namespace == null) {
                 throw new IllegalArgumentException("A prefix is not allowed when the namespace is null: " + qualifiedName);
             }
-            misc().prefix = name.substring(0, separator);
-            misc().localName = name.substring(separator + 1);
+            if ("xml".equals(prefix) && !Node.NAMESPACE_XML.equals(namespace)) {
+                throw new IllegalArgumentException(
+                        "The 'xml' prefix is only allowed with the XML namespace: " + qualifiedName);
+            }
         }
-
+        this.name = qualifiedName;
+        this.value = Common.nullToString(value);
+        var e = misc();
+        e.namespace = namespace;
+        e.hasNamespace = true;
+        e.namespaceAware = true;
+        if (prefix != null) {
+            e.prefix = prefix;
+            e.localName = localName;
+        }
     }
 
     private Misc misc() {

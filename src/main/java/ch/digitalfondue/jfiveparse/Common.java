@@ -332,6 +332,21 @@ final class Common {
         return true;
     }
 
+    // dom.spec.whatwg.org/#valid-namespace-prefix: length >= 1 and no ASCII whitespace, NUL, '/' or '>'
+    // (note: '=' is allowed in a prefix, unlike in an attribute local name)
+    static boolean isValidNamespacePrefix(String prefix) {
+        if (prefix == null || prefix.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < prefix.length(); i++) {
+            char c = prefix.charAt(i);
+            if (isTabLfFfCrOrSpace(c) || c == Characters.NULL || c == Characters.SOLIDUS || c == Characters.GREATERTHAN_SIGN) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // ----------------
 
     static boolean isMathMLIntegrationPoint(Element e) {
