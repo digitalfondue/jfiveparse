@@ -2859,4 +2859,18 @@ class MiscBugsTest {
                 () -> JFiveParse.parseFragment(null, (java.io.Reader) null, Option.EMPTY_OPTIONS));
         assertEquals("element must not be null", e2.getMessage());
     }
+
+    @Test
+    void w3cDocNullCheck() {
+        // F-09
+        var matcher = W3CDom.W3CDomSelector.parseSelector("div");
+        var e = assertThrows(NullPointerException.class,
+                () -> W3CDom.getAllNodesMatching(null, matcher));
+        assertEquals("node must not be null", e.getMessage());
+
+        var doc2 = W3CDom.toW3CDocument(JFiveParse.parse("<div/>"));
+        var e2 = assertThrows(NullPointerException.class,
+                () -> W3CDom.getAllNodesMatching(doc2, null));
+        assertEquals("matcher must not be null", e2.getMessage());
+    }
 }

@@ -70,6 +70,10 @@ public final class W3CDom {
         return new W3CDomSelector(Objects.requireNonNull(nameSpaceAlias, "namespaceAlias must not be null"));
     }
 
+    /**
+     * Convert a jfiveparse {@link ch.digitalfondue.jfiveparse.Document} to a W3C {@link Document}.
+     * <p>Known limitation: attribute order is not preserved.</p>
+     */
     public static Document toW3CDocument(ch.digitalfondue.jfiveparse.Document document) {
         Objects.requireNonNull(document, "document must not be null");
         try {
@@ -426,6 +430,8 @@ public final class W3CDom {
     }
 
     public static Stream<org.w3c.dom.Node> getAllNodesMatching(org.w3c.dom.Node node, NodeMatcher<org.w3c.dom.Node> matcher, boolean onlyFirstMatch) {
+        Objects.requireNonNull(node, "node must not be null");
+        Objects.requireNonNull(matcher, "matcher must not be null");
         return getAllNodesMatchingWrapped(node, matcher, onlyFirstMatch, node);
     }
 
