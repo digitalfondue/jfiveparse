@@ -2958,4 +2958,244 @@ class MiscBugsTest {
             W3CDom.W3CDomSelector.parseSelector("circle")).count();
         assertEquals(2, count);
     }
+
+    @Test
+    void insertAdjacentOnRootElementExceptionMessage() {
+        // C-50:
+        var doc = JFiveParse.parse("<html><body></body></html>");
+        var html = doc.getDocumentElement();
+
+        var e1 = assertThrows(IllegalArgumentException.class,
+            () -> html.insertAdjacentHTML("beforebegin", "<!-- c -->"));
+        assertEquals("The element has no parent.", e1.getMessage());
+
+        var e2 = assertThrows(IllegalArgumentException.class,
+            () -> html.insertAdjacentHTML("afterend", "<!-- c -->"));
+        assertEquals("The element has no parent.", e2.getMessage());
+
+        var e3 = assertThrows(IllegalArgumentException.class,
+            () -> html.insertAdjacentElement("beforebegin", new Element("p")));
+        assertEquals("The element has no parent.", e3.getMessage());
+
+        var e4 = assertThrows(IllegalArgumentException.class,
+            () -> html.insertAdjacentText("afterend", "x"));
+        assertEquals("The element has no parent.", e4.getMessage());
+
+        // without any parent the insertAdjacent* methods still return silently (deliberate deviation)
+        var detached = new Element("div");
+        assertDoesNotThrow(() -> detached.insertAdjacentHTML("beforebegin", "<p>x</p>"));
+        assertDoesNotThrow(() -> detached.insertAdjacentHTML("afterend", "<p>x</p>"));
+        assertEquals(0, detached.getChildCount());
+    }
+
+    @Test
+    void insertAdjacentHTMLWithHtmlContext() {
+        // C-51: with the root <html> element as fragment context, the markup is parsed as if the
+        // context was a <body> element (Chrome behavior), so only the markup nodes are inserted
+        var doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("beforebegin", "<p>x</p>");
+        assertEquals("<html><head></head><p>x</p><body></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("beforebegin", "<!-- c -->");
+        assertEquals("<html><head></head><!-- c --><body></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("afterend", "<p>x</p>");
+        assertEquals("<html><head></head><body></body><p>x</p></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getHead().insertAdjacentHTML("beforebegin", "<p>x</p>");
+        assertEquals("<html><p>x</p><head></head><body></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getHead().insertAdjacentHTML("afterend", "<p>x</p>");
+        assertEquals("<html><head></head><p>x</p><body></body></html>", JFiveParse.serialize(doc));
+
+        // on the <html> element itself
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getDocumentElement().insertAdjacentHTML("beforeend", "<p>x</p>");
+        assertEquals("<html><head></head><body></body><p>x</p></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getDocumentElement().insertAdjacentHTML("afterbegin", "<p>x</p>");
+        assertEquals("<html><p>x</p><head></head><body></body></html>", JFiveParse.serialize(doc));
+
+        // parsing edge cases
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("beforebegin", "<frameset><span>");
+        assertEquals("<html><head></head><span></span><body></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("beforebegin", "<tr><td>x</td></tr>");
+        assertEquals("<html><head></head>x<body></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("beforebegin", "<body class=y><p>x</p>");
+        assertEquals("<html><head></head><p>x</p><body></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("beforebegin", "<title>t</title>");
+        assertEquals("<html><head></head><title>t</title><body></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("beforebegin", "hello");
+        assertEquals("<html><head></head>hello<body></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentHTML("afterend", "<p>a</p><p>b</p>");
+        assertEquals("<html><head></head><body></body><p>a</p><p>b</p></html>", JFiveParse.serialize(doc));
+
+        // a detached <html> element behaves the same
+        var detachedHtml = new Element("html", Node.NAMESPACE_HTML);
+        var detachedBody = new Element("body", Node.NAMESPACE_HTML);
+        detachedHtml.appendChild(detachedBody);
+        detachedBody.insertAdjacentHTML("beforebegin", "<p>x</p>");
+        assertEquals("<html><p>x</p><body></body></html>", detachedHtml.getOuterHTML());
+
+        // controls: innerHTML on <html> still manufactures head/body, non-html contexts and
+        // insertAdjacentElement (no fragment parsing) are unaffected
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getDocumentElement().setInnerHTML("<p>x</p>");
+        assertEquals("<html><head></head><body><p>x</p></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><body><div></div></body></html>");
+        doc.getBody().getFirstElementChild().insertAdjacentHTML("beforebegin", "<p>x</p>");
+        assertEquals("<html><head></head><body><p>x</p><div></div></body></html>", JFiveParse.serialize(doc));
+
+        doc = JFiveParse.parse("<html><head></head><body></body></html>");
+        doc.getBody().insertAdjacentElement("beforebegin", new Element("p"));
+        assertEquals("<html><head></head><p></p><body></body></html>", JFiveParse.serialize(doc));
+    }
+
+    @Test
+    void insertChildrenAndMoveSemantics() {
+        // C-53: insertChildren uses the exact index in the resulting child list, also when moving
+        // an existing child; appendChild/insertBefore/insertAdjacentElement keep their semantics
+        var parent = new Element("div");
+        var a = new Element("a");
+        var b = new Element("b");
+        var c = new Element("c");
+        var d = new Element("d");
+        parent.appendChild(a);
+        parent.appendChild(b);
+        parent.appendChild(c);
+        parent.appendChild(d);
+
+        parent.insertChildren(3, b); // forward move: b lands exactly at index 3
+        assertEquals("<div><a></a><c></c><d></d><b></b></div>", parent.getOuterHTML());
+
+        parent = new Element("div");
+        a = new Element("a");
+        b = new Element("b");
+        c = new Element("c");
+        d = new Element("d");
+        parent.appendChild(a);
+        parent.appendChild(b);
+        parent.appendChild(c);
+        parent.appendChild(d);
+
+        parent.insertChildren(1, d); // backward move
+        assertEquals("<div><a></a><d></d><b></b><c></c></div>", parent.getOuterHTML());
+
+        parent.insertChildren(0, d); // move to front
+        assertEquals("<div><d></d><a></a><b></b><c></c></div>", parent.getOuterHTML());
+
+        parent.insertChildren(2, new Element("x")); // new node lands exactly
+        assertEquals("<div><d></d><a></a><x></x><b></b><c></c></div>", parent.getOuterHTML());
+
+        // bounds: for a move the valid positions are 0..size-1, and a failed insert leaves the
+        // tree unchanged
+        var p2 = new Element("div");
+        var a2 = new Element("a");
+        var b2 = new Element("b");
+        p2.appendChild(a2);
+        p2.appendChild(b2);
+
+        assertThrows(IndexOutOfBoundsException.class, () -> p2.insertChildren(2, a2));
+        assertThrows(IndexOutOfBoundsException.class, () -> p2.insertChildren(-1, a2));
+        assertEquals("<div><a></a><b></b></div>", p2.getOuterHTML());
+        assertSame(p2, a2.getParentNode());
+
+        p2.insertChildren(2, new Element("x")); // a new node can still be appended at position == size
+        assertEquals("<div><a></a><b></b><x></x></div>", p2.getOuterHTML());
+
+        // the doctype position check (C-35) is preserved on moves
+        var doc = new Document();
+        doc.appendChild(new DocumentType("html", null, null));
+        doc.appendChild(new Element("html"));
+        var doctype = doc.getDoctype();
+
+        assertThrows(IllegalArgumentException.class, () -> doc.insertChildren(1, doctype));
+        assertEquals("<!DOCTYPE html><html></html>", JFiveParse.serialize(doc));
+        assertSame(doc, doctype.getParentNode());
+
+        doc.insertChildren(0, doctype); // moving the doctype before the root element is fine
+        assertEquals("<!DOCTYPE html><html></html>", JFiveParse.serialize(doc));
+
+        // appendChild / insertBefore keep their move semantics
+        parent = new Element("div");
+        a = new Element("a");
+        b = new Element("b");
+        c = new Element("c");
+        d = new Element("d");
+        parent.appendChild(a);
+        parent.appendChild(b);
+        parent.appendChild(c);
+        parent.appendChild(d);
+
+        parent.appendChild(a); // move to end
+        assertEquals("<div><b></b><c></c><d></d><a></a></div>", parent.getOuterHTML());
+
+        parent.insertBefore(b, d); // move b before d
+        assertEquals("<div><c></c><b></b><d></d><a></a></div>", parent.getOuterHTML());
+
+        parent.insertBefore(a, c); // move a before c
+        assertEquals("<div><a></a><c></c><b></b><d></d></div>", parent.getOuterHTML());
+
+        parent.insertBefore(d, d); // no-op
+        assertEquals("<div><a></a><c></c><b></b><d></d></div>", parent.getOuterHTML());
+
+        // insertAdjacentElement("afterend", node) with a node already child of the same parent
+        parent = new Element("div");
+        a = new Element("a");
+        b = new Element("b");
+        c = new Element("c");
+        parent.appendChild(a);
+        parent.appendChild(b);
+        parent.appendChild(c);
+
+        c.insertAdjacentElement("afterend", a);
+        assertEquals("<div><b></b><c></c><a></a></div>", parent.getOuterHTML());
+
+        c.insertAdjacentElement("afterend", b);
+        assertEquals("<div><c></c><b></b><a></a></div>", parent.getOuterHTML());
+
+        a.insertAdjacentElement("afterend", a); // no-op
+        assertEquals("<div><c></c><b></b><a></a></div>", parent.getOuterHTML());
+    }
+
+    @Test
+    void replaceChildReportsNotAChildFirst() {
+        // C-54
+        var doc = new Document();
+        doc.appendChild(new Element("html"));
+
+        var e = assertThrows(IllegalArgumentException.class,
+            () -> doc.replaceChild(new Element("div"), new Element("span")));
+        assertEquals("The node to be replaced is not a child of this node", e.getMessage());
+
+        // normal replace still works
+        var div = new Element("div");
+        var a = new Element("a");
+        var b = new Element("b");
+        div.appendChild(a);
+        div.appendChild(b);
+        div.replaceChild(new Element("x"), a);
+        assertEquals("<div><x></x><b></b></div>", div.getOuterHTML());
+
+        // replacing a node with itself is still a no-op
+        div.replaceChild(b, b);
+        assertEquals("<div><x></x><b></b></div>", div.getOuterHTML());
+    }
 }

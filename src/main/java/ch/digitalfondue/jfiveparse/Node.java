@@ -174,7 +174,20 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      *            the node to be inserted
      */
     public void insertChildren(int position, Node node) {
-        insertChildren(position, node, true);
+        Objects.requireNonNull(node);
+        checkConsistency(node, null);
+        List<Node> childs = getMutableChildNodes();
+        boolean moveWithinSameParent = node.parentNode == this && node.idx >= 0;
+        int maxPosition = moveWithinSameParent ? childs.size() - 1 : childs.size();
+        if (position < 0 || position > maxPosition) {
+            throw new IndexOutOfBoundsException("Index " + position + " is out of bound");
+        }
+        if (moveWithinSameParent && node.idx < position) {
+            // insertChildren(int, Node, boolean) decrements the position when an existing child is
+            // moved forward: compensate so the node lands exactly at the requested index
+            position++;
+        }
+        insertChildren(position, node, false);
     }
 
     void insertChildren(int position, Node node, boolean checkConsistency) {
@@ -236,7 +249,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             return;
         }
         if (referenceNode.parentNode == this) {
-            insertChildren(referenceNode.idx, toInsert);
+            insertChildren(referenceNode.idx, toInsert, true);
         }
     }
 
@@ -251,14 +264,14 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     public void replaceChild(Node node, Node oldChild) {
         Objects.requireNonNull(node);
         Objects.requireNonNull(oldChild);
+        if (oldChild.parentNode != this) {
+            throw new IllegalArgumentException("The node to be replaced is not a child of this node");
+        }
         checkConsistency(node, oldChild);
         if (node == oldChild) {
             return;
         }
         List<Node> childs = getMutableChildNodes();
-        if (oldChild.parentNode != this) {
-            throw new IllegalArgumentException("The node to be replaced is not a child of this node");
-        }
         int idx = oldChild.idx;
 
         Node previousParent = node.parentNode;
