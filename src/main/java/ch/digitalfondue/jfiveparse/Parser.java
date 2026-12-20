@@ -104,6 +104,7 @@ public class Parser {
      * @return
      */
     public List<Node> parseFragment(Element node, String input) {
+        Objects.requireNonNull(node, "element must not be null");
         return parseFragment(new ProcessedInputStream(new StringReader(Objects.requireNonNull(input, "input must not be null"))), node);
     }
 
@@ -115,6 +116,7 @@ public class Parser {
      * @return
      */
     public List<Node> parseFragment(Element node, Reader input) {
+        Objects.requireNonNull(node, "element must not be null");
         return parseFragment(new ProcessedInputStream(Objects.requireNonNull(input, "input must not be null")), node);
     }
 

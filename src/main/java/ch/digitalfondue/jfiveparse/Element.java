@@ -196,6 +196,7 @@ public final class Element extends Node implements SelectableElement<Node> {
     }
 
     public Element insertAdjacentElement(String position, Element element) {
+        Objects.requireNonNull(element, "element must not be null");
         return (Element) insertAdjacentNode(position, element);
     }
 

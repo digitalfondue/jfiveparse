@@ -428,6 +428,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     // As described in
     // http://www.drdobbs.com/database/a-generic-iterator-for-tree-traversal/184404325
     public void traverse(NodesVisitor visitor) {
+        Objects.requireNonNull(visitor, "visitor must not be null");
         traverse((BaseNodesVisitor<Node>) visitor);
     }
 

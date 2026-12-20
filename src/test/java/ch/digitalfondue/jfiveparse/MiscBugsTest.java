@@ -2811,4 +2811,52 @@ class MiscBugsTest {
         el2.insertAdjacentHTML("beforeend", null);
         assertEquals("null", el2.getInnerHTML());
     }
+
+    @Test
+    void domTokenListNullElementThrows() {
+        // C-56: fail fast with a deliberate message, not a raw JVM NPE later
+        var e = assertThrows(NullPointerException.class, () -> new DOMTokenList(null, "class"));
+        assertEquals("element must not be null", e.getMessage());
+    }
+
+    @Test
+    void traverseNullVisitorAlwaysThrows() {
+        // C-63: validation must not depend on tree shape
+        var empty = new Element("div");
+        var e1 = assertThrows(NullPointerException.class, () -> empty.traverse(null));
+        assertEquals("visitor must not be null", e1.getMessage());
+
+        var parent = new Element("div");
+        parent.appendChild(new Element("span"));
+        var e2 = assertThrows(NullPointerException.class, () -> parent.traverse(null));
+        assertEquals("visitor must not be null", e2.getMessage());
+    }
+
+    @Test
+    void insertAdjacentElementNullElementThrows() {
+        // C-66: upfront null check on the element argument, all four positions
+        var orphan = new Element("div");
+        var e1 = assertThrows(NullPointerException.class, () -> orphan.insertAdjacentElement("beforebegin", null));
+        assertEquals("element must not be null", e1.getMessage());
+        assertThrows(NullPointerException.class, () -> orphan.insertAdjacentElement("afterend", null));
+
+        var parent = new Element("div");
+        var child = new Element("p");
+        parent.appendChild(child);
+        assertThrows(NullPointerException.class, () -> child.insertAdjacentElement("beforeend", null));
+        assertThrows(NullPointerException.class, () -> child.insertAdjacentElement("afterbegin", null));
+    }
+
+    @Test
+    void parseFragmentBothNullReportsElement() {
+        // E-19: when both args are null, the error must name the element (first arg),
+        // not the input
+        var e = assertThrows(NullPointerException.class,
+                () -> JFiveParse.parseFragment(null, (String) null, Option.EMPTY_OPTIONS));
+        assertEquals("element must not be null", e.getMessage());
+
+        var e2 = assertThrows(NullPointerException.class,
+                () -> JFiveParse.parseFragment(null, (java.io.Reader) null, Option.EMPTY_OPTIONS));
+        assertEquals("element must not be null", e2.getMessage());
+    }
 }
