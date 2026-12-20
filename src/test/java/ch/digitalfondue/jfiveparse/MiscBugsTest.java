@@ -2916,4 +2916,46 @@ class MiscBugsTest {
         assertNotNull(xlinkAttr);
         assertEquals("#x", xlinkAttr.getNodeValue());
     }
+
+    @Test
+    void w3cSelectorElementNameMatchingOnHtmlSourcedTree() throws ParserConfigurationException, IOException, SAXException {
+        // F-10
+        var doc = JFiveParse.parse("<div xmlns:o=\"urn:a\"><o:bla>1</o:bla><bla>2</bla></div>");
+        var w3c = W3CDom.toW3CDocument(doc);
+
+        long nativeCount = doc.getAllNodesMatching(Selector.parseSelector("bla")).size();
+        long w3cCount = W3CDom.getAllNodesMatching(w3c,
+            W3CDom.W3CDomSelector.parseSelector("bla")).count();
+
+        assertEquals(nativeCount, w3cCount);
+        assertEquals(1, w3cCount);
+
+        doc = JFiveParse.parse(
+            "<div xmlns:o=\"http://www.w3.org/1999/xhtml\"><o:foo>1</o:foo><foo>2</foo></div>");
+        w3c = W3CDom.toW3CDocument(doc);
+
+        nativeCount = doc.getAllNodesMatching(
+            Selector.parseSelector("div > :first-of-type")).size();
+        w3cCount = W3CDom.getAllNodesMatching(w3c,
+            W3CDom.W3CDomSelector.parseSelector("div > :first-of-type")).count();
+
+        assertEquals(nativeCount, w3cCount);
+        assertEquals(2, w3cCount);
+
+        // B-15 regression check: on XML-sourced trees (namespace-aware parsing),
+        // localName matching must still work — selector "circle" matches <s:circle>.
+        var factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        var domDoc = factory.newDocumentBuilder().parse(new InputSource(new StringReader("""
+            <root xmlns:s="http://www.w3.org/2000/svg">
+              <s:circle id="c1"/>
+              <circle id="c2"/>
+            </root>
+            """)));
+
+        // XML-sourced: localName matching — "circle" matches both <s:circle> and <circle>
+        long count = W3CDom.getAllNodesMatching(domDoc,
+            W3CDom.W3CDomSelector.parseSelector("circle")).count();
+        assertEquals(2, count);
+    }
 }

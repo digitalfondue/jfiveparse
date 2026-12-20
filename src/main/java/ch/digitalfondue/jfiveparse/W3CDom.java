@@ -25,6 +25,9 @@ import java.util.stream.Stream;
 
 public final class W3CDom {
 
+
+    private static final String ORIGIN = W3CDom.class.getCanonicalName() + "-origin";
+
     private W3CDom() {
     }
 
@@ -121,6 +124,9 @@ public final class W3CDom {
                     W3CDNodeVisitor.appendNonElement(n, d, d);
                 }
             }
+            // mark the tree as from jfiveparse (html) so the selector matcher uses
+            // the qualified name (see SelectableNodeWrapper.getNodeName())
+            d.setUserData(ORIGIN, Boolean.TRUE, null);
             return d;
         } catch (ParserConfigurationException e) {
             throw new IllegalArgumentException(e);
@@ -281,6 +287,15 @@ public final class W3CDom {
 
         @Override
         public String getNodeName() {
+            // on HTML-sourced trees (created by toW3CDocument), elements with
+            // prefixed names (e.g. <o:bla>) are created via createElementNS which
+            // splits the prefix (localName="bla"). Use the qualified name for
+            // selector matching on HTML-sourced trees to match, keep localName
+            // matching for XML-sourced trees.
+            var doc = node instanceof org.w3c.dom.Document d ? d : node.getOwnerDocument();
+            if (doc != null && doc.getUserData(ORIGIN) != null) {
+                return node.getNodeName();
+            }
             var localName = node.getLocalName();
             return localName != null ? localName : node.getNodeName();
         }
