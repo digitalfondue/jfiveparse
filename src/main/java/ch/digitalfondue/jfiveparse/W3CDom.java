@@ -164,18 +164,10 @@ public final class W3CDom {
         }
     }
 
-    private static String extractXmlnsPrefix(String xmlns) {
-        int idx = xmlns.indexOf(':');
-        return idx == -1 ? "" : xmlns.substring(idx + 1);
-    }
-
-    private static String extractXmlnsPrefixFromAttrOrElem(String elemOrAttr) {
-        int idx = elemOrAttr.indexOf(':');
-        return idx == -1 ? "" : elemOrAttr.substring(0, idx);
-    }
-
     private static String resolveElementNamespace(Element element, Map<String, String> xmlnsDeclarations) {
-        String prefix = extractXmlnsPrefixFromAttrOrElem(element.nodeName);
+        String nodeName = element.nodeName;
+        int idx = nodeName.indexOf(':');
+        String prefix = idx == -1 ? "" : nodeName.substring(0, idx);
         String ns = element.namespaceURI;
         if (!prefix.isEmpty()) {
             String declaredNs = xmlnsDeclarations.get(prefix);
@@ -192,7 +184,8 @@ public final class W3CDom {
             for (AttributeNode attr : element.getAttributes()) {
                 String name = attr.getName();
                 if ("xmlns".equals(name) || name.startsWith("xmlns:")) {
-                    result.put(extractXmlnsPrefix(name), attr.getValue());
+                    int idx = name.indexOf(':');
+                    result.put(idx == -1 ? "" : name.substring(idx + 1), attr.getValue());
                 }
             }
         }
@@ -210,7 +203,7 @@ public final class W3CDom {
             this.document = document;
             this.currentNode = document.getDocumentElement();
             this.xmlNamespaces.push(new HashMap<>());
-            extractAttributes(documentElement);
+            xmlNamespaces.peek().putAll(extractXmlnsDeclarations(documentElement));
             copyAttributes(documentElement, document.getDocumentElement());
         }
 
@@ -247,17 +240,6 @@ public final class W3CDom {
                     return document.createElement(element.nodeName);
                 }
                 throw e;
-            }
-        }
-
-        void extractAttributes(Element elem) {
-            if (elem.hasAttributes()) {
-                for (AttributeNode attr : elem.getAttributes()) {
-                    String name = attr.getName();
-                    if ("xmlns".equals(name) || name.startsWith("xmlns:")) {
-                        xmlNamespaces.peek().put(extractXmlnsPrefix(name), attr.getValue());
-                    }
-                }
             }
         }
 
@@ -298,7 +280,7 @@ public final class W3CDom {
         }
 
         org.w3c.dom.Element toElement(Element elem) {
-            extractAttributes(elem);
+            xmlNamespaces.peek().putAll(extractXmlnsDeclarations(elem));
             org.w3c.dom.Element e = buildNamespacedElement(elem);
             copyAttributes(elem, e);
             return e;
