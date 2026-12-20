@@ -607,7 +607,7 @@ class TreeConstructor {
     }
 
     Element insertElementToken(String name, int nameId, String namespace, int nameSpaceID, Attributes attrs) {
-        Element element = buildElement(name, nameId, name, namespace, nameSpaceID, attrs);
+        Element element = buildElement(name, nameId, originalTagName, namespace, nameSpaceID, attrs);
         return insertHtmlElementToken(element);
     }
 

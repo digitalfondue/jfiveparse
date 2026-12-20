@@ -3198,4 +3198,27 @@ class MiscBugsTest {
         div.replaceChild(b, b);
         assertEquals("<div><x></x><b></b></div>", div.getOuterHTML());
     }
+
+    @Test
+    void printOriginalTagCaseE20() {
+        // E-20
+        var d = JFiveParse.parse("<SVG><CIRCLE></CIRCLE></SVG>");
+        var html = JFiveParse.serialize(d, Set.of(Option.PRINT_ORIGINAL_TAG_CASE));
+        assertTrue(html.contains("<SVG>"));
+        assertTrue(html.contains("<CIRCLE>"));
+
+        var d2 = JFiveParse.parse("<MATH><MI>x</MI></MATH>");
+        var html2 = JFiveParse.serialize(d2, Set.of(Option.PRINT_ORIGINAL_TAG_CASE));
+        assertTrue(html2.contains("<MATH>"));
+        assertTrue(html2.contains("<MI>"));
+
+        var d3 = JFiveParse.parse("<DIV><SPAN></SPAN></DIV>");
+        var html3 = JFiveParse.serialize(d3, Set.of(Option.PRINT_ORIGINAL_TAG_CASE));
+        assertTrue(html3.contains("<DIV>"));
+        assertTrue(html3.contains("<SPAN>"));
+
+        var d4 = JFiveParse.parse("<svg><foreignobject></foreignobject></svg>");
+        var html4 = JFiveParse.serialize(d4, Set.of(Option.PRINT_ORIGINAL_TAG_CASE));
+        assertTrue(html4.contains("<foreignobject>"));
+    }
 }
