@@ -205,7 +205,7 @@ public final class Element extends Node implements SelectableElement<Node> {
 
     public void insertAdjacentHTML(String position, String html) {
         Objects.requireNonNull(position, "position must not be null");
-        Objects.requireNonNull(html, "html must not be null");
+        html = Common.nullToString(html);
         position = Common.convertToAsciiLowerCase(position);
     	Parser parser = new Parser();
     	Node parentNode = getParentNode();

@@ -1098,8 +1098,6 @@ class MiscBugsTest {
         Assertions.assertEquals("selector must not be null", err.getMessage());
         err = Assertions.assertThrows(NullPointerException.class, () -> new Element("div").setInnerHTML(null));
         Assertions.assertEquals("html must not be null", err.getMessage());
-        err = Assertions.assertThrows(NullPointerException.class, () -> new Element("div").insertAdjacentHTML("beforeend", null));
-        Assertions.assertEquals("html must not be null", err.getMessage());
         err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parse((String) null));
         Assertions.assertEquals("input must not be null", err.getMessage());
         err = Assertions.assertThrows(NullPointerException.class, () -> JFiveParse.parse((Reader) null));
@@ -2800,5 +2798,17 @@ class MiscBugsTest {
         assertSame(dt, doc.getChildNodes().get(0));
         assertSame(doc, dt.getParentNode());
         assertNotNull(doc.getDoctype());
+    }
+
+    @Test
+    void insertAdjacentHTMLNullInsertsLiteralNull() {
+        // C-64: null -> "null"
+        var el = new Element("div");
+        el.insertAdjacentHTML("afterbegin", null);
+        assertEquals("null", el.getInnerHTML());
+
+        var el2 = new Element("div");
+        el2.insertAdjacentHTML("beforeend", null);
+        assertEquals("null", el2.getInnerHTML());
     }
 }
