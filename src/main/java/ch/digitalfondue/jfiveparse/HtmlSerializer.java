@@ -254,13 +254,8 @@ public class HtmlSerializer implements NodesVisitor {
     }
 
     static Set<Option> checkScriptingFlag(Node node, Set<Option> options) {
-        var scriptingFlag =  true;
-        for (Node n = node; n != null; n = n.getParentNode()) {
-            if (n instanceof Document d) {
-                scriptingFlag = d.scriptingFlag;
-                break;
-            }
-        }
+        var doc = node instanceof Document d ? d : node.getOwnerDocument();
+        var scriptingFlag = doc != null ? doc.scriptingFlag : true;
 
         if (!scriptingFlag && !options.contains(Option.SCRIPTING_DISABLED)) {
             var res = options.isEmpty() ? EnumSet.noneOf(Option.class) : EnumSet.copyOf(options);
