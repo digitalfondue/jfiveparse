@@ -114,7 +114,9 @@ class W3CDomTest {
         Node oBla = p.getNextSibling();
         assertEquals("o:bla", oBla.getNodeName());
         assertEquals("urn:schemas-microsoft-com:office:office", oBla.getNamespaceURI());
-        assertEquals("urn:schemas-microsoft-com:office:office", oBla.getAttributes().getNamedItem("o:foo").getNamespaceURI());
+        // F-11: the HTML parser does not resolve attribute namespaces from xmlns declarations,
+        // so o:foo keeps a null namespace (Chrome parity).
+        assertNull(oBla.getAttributes().getNamedItem("o:foo").getNamespaceURI());
         assertNull(oBla.getAttributes().getNamedItem("f").getNamespaceURI());
 
         assertEquals("svg", oBla.getChildNodes().item(1).getNodeName());

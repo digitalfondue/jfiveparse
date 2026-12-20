@@ -15,7 +15,6 @@
  */
 package ch.digitalfondue.jfiveparse;
 
-import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentType;
 
@@ -179,10 +178,6 @@ public final class W3CDom {
             return idx == -1 ? "" : xmlns.substring(idx + 1);
         }
 
-        private static boolean knownPrefix(String prefix) {
-            return "xlink".equals(prefix) || "xml".equals(prefix) || "xmlns".equals(prefix);
-        }
-
         private static String extractXmlnsPrefixFromAttrOrElem(String elemOrAttr) {
             int idx = elemOrAttr.indexOf(':');
             return idx == -1 ? "" : elemOrAttr.substring(0, idx);
@@ -222,12 +217,7 @@ public final class W3CDom {
                             e.setAttribute(attrName, attrValue);
                         }
                     } else {
-                        String prefix = extractXmlnsPrefixFromAttrOrElem(attrName);
-                        String attrNs = attrNamespace;
-                        if (attrNs == null || !knownPrefix(prefix)) {
-                            attrNs = prefix.isEmpty() ? attrNs : xmlNamespaces.peek().getOrDefault(prefix, attrNs);
-                        }
-                        if (attrNs == null) {
+                        if (attrNamespace == null) {
                             if (attrName.indexOf(':') == -1) {
                                 e.setAttributeNS(null, attrName, attrValue);
                             } else {
@@ -239,10 +229,10 @@ public final class W3CDom {
                         } else {
                             int separator = attrName.indexOf(':');
                             String localName = separator == -1 ? attrName : attrName.substring(separator + 1);
-                            if (e.hasAttributeNS(attrNs, localName)) {
+                            if (e.hasAttributeNS(attrNamespace, localName)) {
                                 e.setAttribute(attrName, attrValue); // fallback: without ns
                             } else {
-                                e.setAttributeNS(attrNs, attrName, attrValue);
+                                e.setAttributeNS(attrNamespace, attrName, attrValue);
                             }
                         }
                     }

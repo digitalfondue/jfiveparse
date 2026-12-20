@@ -1978,10 +1978,9 @@ class MiscBugsTest {
 
     @Test
     void w3cDomConversionSameNamespaceMultipleName() {
-        // F-05
-        // main problem: we declare for the same xmlns 3 attr with the same name
-        // in html they exists all 3, in the current version when converting, as they are the same name in the same ns we
-        // only get back 1. -> better option is to have the first with the ns, the 2 others without
+        // F-05, updated for F-11: the HTML parser does not resolve attribute namespaces
+        // from xmlns declarations, so a:foo, b:foo and c:foo all keep a null namespace
+        // and coexist as plain attributes on the W3C tree (Chrome parity).
         var doc = JFiveParse.parse(
                 "<html xmlns:a='urn:x' xmlns:b='urn:x' xmlns:c='urn:x'><body><div a:foo=1 b:foo=2 c:foo=3>t</div></body></html>");
         var div = doc.getElementsByTagName("div").get(0);
@@ -1991,7 +1990,8 @@ class MiscBugsTest {
         var attributes = converted.getElementsByTagName("div").item(0).getAttributes();
         assertEquals(3, attributes.getLength());
         assertEquals("1", attributes.getNamedItem("a:foo").getNodeValue());
-        assertEquals("foo", attributes.getNamedItem("a:foo").getLocalName());
+        assertNull(attributes.getNamedItem("a:foo").getLocalName());
+        assertNull(attributes.getNamedItem("a:foo").getNamespaceURI());
         assertEquals("2", attributes.getNamedItem("b:foo").getNodeValue());
         assertNull(attributes.getNamedItem("b:foo").getLocalName());
         assertEquals("3", attributes.getNamedItem("c:foo").getNodeValue());
@@ -2872,5 +2872,48 @@ class MiscBugsTest {
         var e2 = assertThrows(NullPointerException.class,
                 () -> W3CDom.getAllNodesMatching(doc2, null));
         assertEquals("matcher must not be null", e2.getMessage());
+    }
+
+    @Test
+    void w3cDomAttributeNamespaceNotResolvedFromXmlns() {
+        // F-11: W3CDNodeVisitor.copyAttributes must not resolve attribute namespaces
+        // from xmlns declarations — neither the native jfiveparse tree nor Chrome's
+        // HTML parser does this.
+        var doc = JFiveParse.parse("<div xmlns:o=\"urn:a\"><p o:foo=\"bar\"/></div>");
+        var w3c = W3CDom.toW3CDocument(doc);
+
+        // the attribute keeps a null namespace on the W3C tree (Chrome parity)
+        var p = w3c.getElementsByTagName("p").item(0);
+        var attr = p.getAttributes().getNamedItem("o:foo");
+        assertNotNull(attr);
+        assertNull(attr.getNamespaceURI());
+
+        // [o:foo] matches the same on both paths
+        long nativeCount = doc.getAllNodesMatching(Selector.parseSelector("[o:foo]")).size();
+        long w3cCount = W3CDom.getAllNodesMatching(w3c,
+                W3CDom.W3CDomSelector.parseSelector("[o:foo]")).count();
+        assertEquals(nativeCount, w3cCount);
+
+        // [*|foo] matches the same on both paths
+        nativeCount = doc.getAllNodesMatching(Selector.parseSelector("[*|foo]")).size();
+        w3cCount = W3CDom.getAllNodesMatching(w3c,
+                W3CDom.W3CDomSelector.parseSelector("[*|foo]")).count();
+        assertEquals(nativeCount, w3cCount);
+
+        // [o|foo] with alias o->urn:a: native matches nothing (attr has no namespace)
+        nativeCount = doc.getAllNodesMatching(Selector.parseSelector("[o|foo]", Map.of("o", "urn:a"))).size();
+        w3cCount = W3CDom.getAllNodesMatching(w3c,
+                W3CDom.W3CDomSelector.parseSelector("[o|foo]", Map.of("o", "urn:a"))).count();
+        assertEquals(nativeCount, w3cCount, "[o|foo] with alias should match consistently");
+        assertEquals(0, nativeCount);
+
+        // SVG foreign content: xlink:href gets a genuine namespace from the parser,
+        // which must be preserved on the W3C tree.
+        var svgDoc = JFiveParse.parse("<svg><use xlink:href=\"#x\"/></svg>");
+        var svgW3c = W3CDom.toW3CDocument(svgDoc);
+        var use = svgW3c.getElementsByTagName("use").item(0);
+        var xlinkAttr = use.getAttributes().getNamedItemNS(Node.NAMESPACE_XLINK, "href");
+        assertNotNull(xlinkAttr);
+        assertEquals("#x", xlinkAttr.getNodeValue());
     }
 }
