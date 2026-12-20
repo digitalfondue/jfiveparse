@@ -161,11 +161,6 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             checkConsistency(node, null);
         }
         List<Node> childs = getMutableChildNodes();
-        if (node.parentNode == this) {
-            removeChild(childs, node.idx);
-            node.parentNode = null;
-            node.idx = -1;
-        }
         insertChildren(childs.size(), node, checkConsistency);
     }
 

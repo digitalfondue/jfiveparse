@@ -2783,4 +2783,22 @@ class MiscBugsTest {
         var serialized = JFiveParse.serialize(doc.getBody() );
         assertEquals("<body><input type=\"hİdden\" id=\"i\"><table id=\"t\"><tbody><tr><td>x</td></tr></tbody></table></body>", serialized);
     }
+
+    @Test
+    void appendChildDoctypeMoveRejectedLeavesTreeUnchanged() {
+        // A-16
+        var doc = new Document();
+        var dt = new DocumentType("html", "", "");
+        doc.appendChild(dt);
+        doc.appendChild(new Element("html"));
+        assertEquals(2, doc.getChildCount());
+
+        assertThrows(IllegalArgumentException.class, () -> doc.appendChild(dt));
+
+        // tree must be unchanged: doctype still first and attached
+        assertEquals(2, doc.getChildCount());
+        assertSame(dt, doc.getChildNodes().get(0));
+        assertSame(doc, dt.getParentNode());
+        assertNotNull(doc.getDoctype());
+    }
 }
