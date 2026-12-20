@@ -70,7 +70,8 @@ public final class W3CDom {
         return new W3CDomSelector(Objects.requireNonNull(nameSpaceAlias, "namespaceAlias must not be null"));
     }
 
-    public static Document toW3CDocument(ch.digitalfondue.jfiveparse.Document doc) {
+    public static Document toW3CDocument(ch.digitalfondue.jfiveparse.Document document) {
+        Objects.requireNonNull(document, "document must not be null");
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
@@ -84,10 +85,10 @@ public final class W3CDom {
             //
             var domImpl = factory.newDocumentBuilder().getDOMImplementation();
             DocumentType docType = null;
-            if (doc.getDoctype() != null) {
-                docType = domImpl.createDocumentType(doc.getDoctype().getName(), doc.getDoctype().getPublicId(), doc.getDoctype().getSystemId());
+            if (document.getDoctype() != null) {
+                docType = domImpl.createDocumentType(document.getDoctype().getName(), document.getDoctype().getPublicId(), document.getDoctype().getSystemId());
             }
-            Element docElement = doc.getDocumentElement();
+            Element docElement = document.getDocumentElement();
             Document d = domImpl.createDocument(
                     docElement != null ? docElement.namespaceURI : null,
                     docElement != null ? docElement.nodeName : "html",
@@ -106,7 +107,7 @@ public final class W3CDom {
                 d.removeChild(w3cDocType);
             }
 
-            for (var n : doc.getRawChildNodes()) {
+            for (var n : document.getRawChildNodes()) {
                 if (n == docElement) {
                     d.appendChild(w3cDocElement);
                 } else if (n instanceof ch.digitalfondue.jfiveparse.DocumentType) {

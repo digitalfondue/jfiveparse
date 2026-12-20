@@ -150,6 +150,7 @@ public final class Document extends Node {
 	@Override
 	public Node cloneNode(boolean deep) {
         Document cloned = new Document();
+        cloned.scriptingFlag = scriptingFlag;
         if (!deep) {
             return cloned;
         }

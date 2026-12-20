@@ -2756,4 +2756,23 @@ class MiscBugsTest {
         // new AttributeNode(null, "v") -> "null"
         assertEquals("null", new AttributeNode(null, "v").getName());
     }
+
+
+    @Test
+    void toW3CDocumentNullException() {
+        // C-49
+        var e = assertThrows(NullPointerException.class, () -> W3CDom.toW3CDocument(null));
+        assertEquals("document must not be null", e.getMessage());
+    }
+
+    @Test
+    void cloneScriptingFlag() {
+        // C-52
+        var doc = new Parser(Set.of(Option.SCRIPTING_DISABLED))
+                .parse("<html><body><noscript>&amp;</noscript></body></html>");
+        var clone = (Document) doc.cloneNode(true);
+
+        Assertions.assertEquals("<noscript>&amp;</noscript>", JFiveParse.serialize(doc.getBody().getFirstElementChild()));
+        Assertions.assertEquals("<noscript>&amp;</noscript>", JFiveParse.serialize(clone.getBody().getFirstElementChild()));
+    }
 }
