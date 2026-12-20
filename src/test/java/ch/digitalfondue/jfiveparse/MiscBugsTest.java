@@ -2775,4 +2775,12 @@ class MiscBugsTest {
         Assertions.assertEquals("<noscript>&amp;</noscript>", JFiveParse.serialize(doc.getBody().getFirstElementChild()));
         Assertions.assertEquals("<noscript>&amp;</noscript>", JFiveParse.serialize(clone.getBody().getFirstElementChild()));
     }
+
+    @Test
+    void inputTypeHiddenUnicodeFoldInTable() {
+        // E-25 -> we were using unicode sensitive check, obviously wrong...
+        var doc = JFiveParse.parse("<table id=\"t\"><input type=\"hİdden\" id=\"i\"><tr><td>x</td></tr></table>");
+        var serialized = JFiveParse.serialize(doc.getBody() );
+        assertEquals("<body><input type=\"hİdden\" id=\"i\"><table id=\"t\"><tbody><tr><td>x</td></tr></tbody></table></body>", serialized);
+    }
 }

@@ -46,6 +46,25 @@ final class Common {
         }
     }
 
+    static boolean asciiEqualsIgnoreCase(String a, String b) {
+        if (a == b) {
+            return true;
+        }
+        if (a == null || b == null) {
+            return false;
+        }
+        int len = a.length();
+        if (len != b.length()) {
+            return false;
+        }
+        for (int i = 0; i < len; i++) {
+            if (toLowerCase(a.charAt(i)) != toLowerCase(b.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // convert only if necessary
     static String convertToAsciiLowerCase(String s) {
         int len = s.length();

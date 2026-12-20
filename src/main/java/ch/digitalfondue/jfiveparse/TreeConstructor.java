@@ -1804,7 +1804,7 @@ class TreeConstructor {
             inHead(tokenType, tagName, tagNameID, treeConstructor);
         } else if (Common.isStartTagNamed(tokenType, Common.ELEMENT_INPUT_ID, tagNameID)) {
             boolean hasTypeKey = treeConstructor.hasAttribute("type");
-            if (!hasTypeKey || (!"hidden".equalsIgnoreCase(treeConstructor.attrs.get("type").getValue()))) {
+            if (!hasTypeKey || (!Common.asciiEqualsIgnoreCase("hidden", treeConstructor.attrs.get("type").getValue()))) {
                 treeConstructor.emitParseError();
                 treeConstructor.enableFosterParenting();
                 inBody(tokenType, tagName, tagNameID, treeConstructor);
@@ -2589,7 +2589,7 @@ class TreeConstructor {
         treeConstructor.popCurrentNode();
         treeConstructor.ackSelfClosingTagIfSet();
         boolean hasTypeAttr = element.hasAttributes() && element.getAttributes().containsKey("type");
-        if (!hasTypeAttr || (!"hidden".equalsIgnoreCase(element.getAttributes().get("type").getValue()))) {
+        if (!hasTypeAttr || (!Common.asciiEqualsIgnoreCase("hidden", element.getAttributes().get("type").getValue()))) {
             treeConstructor.framesetOkToFalse();
         }
     }
