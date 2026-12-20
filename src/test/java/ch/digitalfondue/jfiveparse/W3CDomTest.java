@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -138,5 +139,50 @@ class W3CDomTest {
         assertEquals(org.w3c.dom.Node.COMMENT_NODE, children.item(3).getNodeType());
         assertEquals("after", children.item(3).getNodeValue());
 
+    }
+
+    // F-13: toW3CDocument must not throw NAMESPACE_ERR on parser-producible prefixed
+    // element names -> fallback to createElement
+    @Test
+    void f13PrefixedElements() {
+        // parser-producible prefixed elements convert without exception
+        assertDoesNotThrow(() -> W3CDom.toW3CDocument(JFiveParse.parse("<xml:foo>bar</xml:foo>")));
+        assertDoesNotThrow(() -> W3CDom.toW3CDocument(JFiveParse.parse("<xmlns:foo>bar</xmlns:foo>")));
+        assertDoesNotThrow(() -> W3CDom.toW3CDocument(JFiveParse.parse("<svg><xml:foo>x</xml:foo></svg>")));
+
+        // qualified name is preserved
+        var w3c = W3CDom.toW3CDocument(JFiveParse.parse("<xml:foo>bar</xml:foo>"));
+        var xmlFoo = w3c.getElementsByTagName("xml:foo").item(0);
+        assertEquals("xml:foo", xmlFoo.getNodeName());
+        assertEquals("bar", xmlFoo.getTextContent());
+
+        // nested prefixed element keeps its qualified name
+        var w3cNested = W3CDom.toW3CDocument(JFiveParse.parse("<svg><xml:foo>x</xml:foo></svg>"));
+        var svg = w3cNested.getElementsByTagName("svg").item(0);
+        var xmlFooNested = svg.getFirstChild();
+        assertEquals("xml:foo", xmlFooNested.getNodeName());
+        assertEquals("x", xmlFooNested.getTextContent());
+
+        // a programmatic root with a prefix + null namespace resolves its namespace
+        // from a self-declared xmlns:prefix attribute instead of throwing
+        var d = new ch.digitalfondue.jfiveparse.Document();
+        var root = new ch.digitalfondue.jfiveparse.Element("o:bla", null);
+        root.setAttribute("xmlns:o", "urn:x");
+        d.appendChild(root);
+        var w3cRoot = assertDoesNotThrow(() -> W3CDom.toW3CDocument(d));
+        assertEquals("o:bla", w3cRoot.getDocumentElement().getNodeName());
+        assertEquals("urn:x", w3cRoot.getDocumentElement().getNamespaceURI());
+
+        // F-13/C-57: the root's namespace resolution is consistent with children:
+        // the same prefix maps to the same namespace on the root as on its children
+        var d2 = new ch.digitalfondue.jfiveparse.Document();
+        var root2 = new ch.digitalfondue.jfiveparse.Element("o:root", ch.digitalfondue.jfiveparse.Node.NAMESPACE_HTML);
+        root2.setAttribute("xmlns:o", "urn:x");
+        root2.appendChild(new ch.digitalfondue.jfiveparse.Element("o:child", ch.digitalfondue.jfiveparse.Node.NAMESPACE_HTML));
+        d2.appendChild(root2);
+
+        var w3c2 = W3CDom.toW3CDocument(d2);
+        assertEquals("urn:x", w3c2.getDocumentElement().getNamespaceURI());
+        assertEquals("urn:x", w3c2.getDocumentElement().getFirstChild().getNamespaceURI());
     }
 }

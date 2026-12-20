@@ -15,6 +15,7 @@
  */
 package ch.digitalfondue.jfiveparse;
 
+import org.w3c.dom.DOMException;
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentType;
 
@@ -95,10 +96,7 @@ public final class W3CDom {
                 docType = domImpl.createDocumentType(document.getDoctype().getName(), document.getDoctype().getPublicId(), document.getDoctype().getSystemId());
             }
             Element docElement = document.getDocumentElement();
-            Document d = domImpl.createDocument(
-                    docElement != null ? docElement.namespaceURI : null,
-                    docElement != null ? docElement.nodeName : "html",
-                    docType);
+            Document d = createDocument(domImpl, docElement, docType);
 
             // populate the root element + remove it from the document
             // so we can iterate on _all_ the document child nodes
@@ -133,12 +131,72 @@ public final class W3CDom {
         }
     }
 
+    /**
+     * Create the W3C Document with its root element. The root's namespace is resolved
+     * from its own xmlns:prefix declarations.
+     * If the qualified name cannot be bound to the resolved namespace
+     * fall back to a namespace-less root that preserves the qualified name
+     */
+    private static Document createDocument(org.w3c.dom.DOMImplementation domImpl, Element docElement, DocumentType docType) {
+        if (docElement == null) {
+            // placeholder root, removed later so the document child nodes can be
+            // iterated in order
+            return domImpl.createDocument(null, "html", docType);
+        }
+        String rootNs = resolveElementNamespace(docElement, extractXmlnsDeclarations(docElement));
+        try {
+            return domImpl.createDocument(rootNs, docElement.nodeName, docType);
+        } catch (DOMException e) {
+            if (e.code == DOMException.NAMESPACE_ERR) {
+                Document d = domImpl.createDocument(null, null, docType);
+                d.appendChild(d.createElement(docElement.nodeName));
+                return d;
+            }
+            throw e;
+        }
+    }
+
 
     private static void setFeature(DocumentBuilderFactory dbFactory, String feature, boolean value) {
         try {
             dbFactory.setFeature(feature, value);
         } catch (ParserConfigurationException e) {
         }
+    }
+
+    private static String extractXmlnsPrefix(String xmlns) {
+        int idx = xmlns.indexOf(':');
+        return idx == -1 ? "" : xmlns.substring(idx + 1);
+    }
+
+    private static String extractXmlnsPrefixFromAttrOrElem(String elemOrAttr) {
+        int idx = elemOrAttr.indexOf(':');
+        return idx == -1 ? "" : elemOrAttr.substring(0, idx);
+    }
+
+    private static String resolveElementNamespace(Element element, Map<String, String> xmlnsDeclarations) {
+        String prefix = extractXmlnsPrefixFromAttrOrElem(element.nodeName);
+        String ns = element.namespaceURI;
+        if (!prefix.isEmpty()) {
+            String declaredNs = xmlnsDeclarations.get(prefix);
+            if (Common.notEmpty(declaredNs)) {
+                ns = declaredNs;
+            }
+        }
+        return ns;
+    }
+
+    private static Map<String, String> extractXmlnsDeclarations(Element element) {
+        Map<String, String> result = new HashMap<>();
+        if (element.hasAttributes()) {
+            for (AttributeNode attr : element.getAttributes()) {
+                String name = attr.getName();
+                if ("xmlns".equals(name) || name.startsWith("xmlns:")) {
+                    result.put(extractXmlnsPrefix(name), attr.getValue());
+                }
+            }
+        }
+        return result;
     }
 
     static final class W3CDNodeVisitor implements NodesVisitor {
@@ -179,24 +237,17 @@ public final class W3CDom {
         }
 
 
-        private static String extractXmlnsPrefix(String xmlns) {
-            int idx = xmlns.indexOf(':');
-            return idx == -1 ? "" : xmlns.substring(idx + 1);
-        }
-
-        private static String extractXmlnsPrefixFromAttrOrElem(String elemOrAttr) {
-            int idx = elemOrAttr.indexOf(':');
-            return idx == -1 ? "" : elemOrAttr.substring(0, idx);
-        }
-
         org.w3c.dom.Element buildNamespacedElement(Element element) {
-            String elemPrefix = extractXmlnsPrefixFromAttrOrElem(element.nodeName);
-            String ns = element.namespaceURI;
-            String declaredNs = elemPrefix.isEmpty() ? null : xmlNamespaces.peek().get(elemPrefix);
-            if (Common.notEmpty(declaredNs)) {
-                ns = declaredNs;
+            String ns = resolveElementNamespace(element, xmlNamespaces.peek());
+            try {
+                return document.createElementNS(ns, element.nodeName);
+            } catch (DOMException e) {
+                if (e.code == DOMException.NAMESPACE_ERR) {
+                    // fallback
+                    return document.createElement(element.nodeName);
+                }
+                throw e;
             }
-            return document.createElementNS(ns, element.nodeName);
         }
 
         void extractAttributes(Element elem) {
