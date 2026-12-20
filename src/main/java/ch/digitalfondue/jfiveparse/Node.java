@@ -127,17 +127,17 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      * Remove all child nodes from this node.
      */
     public void empty() {
-        List<Node> childs = getMutableChildNodes();
-        if (childs == EMPTY_LIST) {
+        List<Node> children = getMutableChildNodes();
+        if (children == EMPTY_LIST) {
             return;
         }
 
-        for (Node n : childs) {
+        for (Node n : children) {
             n.parentNode = null;
             n.idx = -1;
         }
 
-        childs.clear();
+        children.clear();
     }
 
     /**
@@ -160,8 +160,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         if (checkConsistency) {
             checkConsistency(node, null);
         }
-        List<Node> childs = getMutableChildNodes();
-        insertChildren(childs.size(), node, checkConsistency);
+        List<Node> children = getMutableChildNodes();
+        insertChildren(children.size(), node, checkConsistency);
     }
 
     /**
@@ -176,9 +176,9 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     public void insertChildren(int position, Node node) {
         Objects.requireNonNull(node);
         checkConsistency(node, null);
-        List<Node> childs = getMutableChildNodes();
+        List<Node> children = getMutableChildNodes();
         boolean moveWithinSameParent = node.parentNode == this && node.idx >= 0;
-        int maxPosition = moveWithinSameParent ? childs.size() - 1 : childs.size();
+        int maxPosition = moveWithinSameParent ? children.size() - 1 : children.size();
         if (position < 0 || position > maxPosition) {
             throw new IndexOutOfBoundsException("Index " + position + " is out of bound");
         }
@@ -195,19 +195,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         if (checkConsistency) {
             checkConsistency(node, null);
         }
-        List<Node> childs = getMutableChildNodes();
-        if (position < 0 || position > childs.size()) {
-            throw new IndexOutOfBoundsException("Index " + position + " is out of bound");
-        }
-
-        // check doctype position in a document
-        if (this instanceof Document && node instanceof DocumentType) {
-            for (int i = 0; i < position; i++) {
-                if (childs.get(i) instanceof Element) {
-                    throw new IllegalArgumentException("A doctype cannot be inserted after the document element");
-                }
-            }
-        }
+        List<Node> children = getChildren(position, node);
 
         Node previousParent = node.parentNode;
 
@@ -215,10 +203,10 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         if (previousParent == this) {
             int currentIndex = node.idx;
             if (currentIndex >= 0) {
-                removeChild(childs, currentIndex);
+                removeChild(children, currentIndex);
                 if (currentIndex < position) {
                     // adjust position
-                    // example childs [a 0, b 1, c 2, d 3]
+                    // example children [a 0, b 1, c 2, d 3]
                     // b: currentIndex 1, position 3
                     // after removing, we got [a, c, d]
                     // the position cannot be 4, but it should 3
@@ -230,7 +218,24 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         }
 
         node.parentNode = this;
-        insertChild(childs, position, node);
+        insertChild(children, position, node);
+    }
+
+    private List<Node> getChildren(int position, Node node) {
+        List<Node> children = getMutableChildNodes();
+        if (position < 0 || position > children.size()) {
+            throw new IndexOutOfBoundsException("Index " + position + " is out of bound");
+        }
+
+        // check doctype position in a document
+        if (this instanceof Document && node instanceof DocumentType) {
+            for (int i = 0; i < position; i++) {
+                if (children.get(i) instanceof Element) {
+                    throw new IllegalArgumentException("A doctype cannot be inserted after the document element");
+                }
+            }
+        }
+        return children;
     }
 
     /**
@@ -271,7 +276,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         if (node == oldChild) {
             return;
         }
-        List<Node> childs = getMutableChildNodes();
+        List<Node> children = getMutableChildNodes();
         int idx = oldChild.idx;
 
         Node previousParent = node.parentNode;
@@ -281,7 +286,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
             if (currentIndex >= 0) {
                 // we need to adjust the idx,
                 // as we remove it and will shift all
-                removeChild(childs, currentIndex);
+                removeChild(children, currentIndex);
                 if (currentIndex < idx) {
                     idx--;
                 }
@@ -291,7 +296,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         }
         node.parentNode = this;
         node.idx = idx;
-        childs.set(idx, node);
+        children.set(idx, node);
         oldChild.parentNode = null;
         oldChild.idx = -1;
     }
@@ -304,11 +309,11 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      */
     public void removeChild(Node node) {
         Objects.requireNonNull(node);
-        List<Node> childs = getMutableChildNodes();
-        if (childs == EMPTY_LIST ||  node.parentNode != this) {
+        List<Node> children = getMutableChildNodes();
+        if (children == EMPTY_LIST ||  node.parentNode != this) {
             throw new IllegalArgumentException("The node to be removed is not a child of this node");
         }
-        removeChild(childs, node.idx);
+        removeChild(children, node.idx);
         node.parentNode = null;
         node.idx = -1;
     }
@@ -325,8 +330,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      * Get the first child, if present or else null.
      */
     public Node getFirstChild() {
-        List<Node> childs = getRawChildNodes();
-        return childs.isEmpty() ? null : childs.get(0);
+        List<Node> children = getRawChildNodes();
+        return children.isEmpty() ? null : children.get(0);
     }
 
     /**
@@ -334,8 +339,8 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      */
     @Override
     public Node getLastChild() {
-        List<Node> childs = getRawChildNodes();
-        return childs.isEmpty() ? null : childs.get(childs.size() - 1);
+        List<Node> children = getRawChildNodes();
+        return children.isEmpty() ? null : children.get(children.size() - 1);
     }
 
     /**
@@ -358,9 +363,9 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
      */
     @Override
     public Element getLastElementChild() {
-        List<Node> childs = getRawChildNodes();
-        for (int i = childs.size() - 1; i >= 0; i--) {
-            Node n = childs.get(i);
+        List<Node> children = getRawChildNodes();
+        for (int i = children.size() - 1; i >= 0; i--) {
+            Node n = children.get(i);
             if (n instanceof Element e) {
                 return e;
             }
@@ -434,7 +439,7 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     }
 
     /**
-     * Traverse the childs of this node in <a href=
+     * Traverse the children of this node in <a href=
      * "https://html.spec.whatwg.org/multipage/infrastructure.html#tree-order"
      * >"tree order"</a>.
      */
@@ -623,13 +628,13 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 
 
     private void normalize(ArrayDeque<Node> pending) {
-		List<Node> childs = new ArrayList<>(getRawChildNodes());
+		List<Node> children = new ArrayList<>(getRawChildNodes());
 
 		// iterator helpers
 		Text text = null;
 		StringBuilder concatenatedText = null;
         // TODO: check if we can simplify
-		for (Node n : childs) {
+		for (Node n : children) {
 			// start accumulating texts node
 			if (text == null && n instanceof Text textNode) {
 				text = textNode;
@@ -774,18 +779,27 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
     }
 
 
-    static void insertChild(List<Node> childs, int pos, Node node) {
-        childs.add(pos, node);
+    static void insertChild(List<Node> children, int pos, Node node) {
+        children.add(pos, node);
         node.idx = pos;
-        for (int i = pos + 1; i < childs.size(); i++) {
-            childs.get(i).idx = i;
+        for (int i = pos + 1; i < children.size(); i++) {
+            children.get(i).idx = i;
         }
     }
 
-    static void removeChild(List<Node> childs, int pos) {
-        childs.remove(pos);
-        for (int i = pos; i < childs.size(); i++) {
-            childs.get(i).idx = i;
+    static void removeChild(List<Node> children, int pos) {
+        children.remove(pos);
+        for (int i = pos; i < children.size(); i++) {
+            children.get(i).idx = i;
         }
+    }
+
+    public Document getOwnerDocument() {
+        for (Node n = getParentNode(); n != null; n = n.getParentNode()) {
+            if (n instanceof Document d) {
+                return d;
+            }
+        }
+        return null;
     }
 }

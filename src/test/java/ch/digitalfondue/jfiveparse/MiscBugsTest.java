@@ -3221,4 +3221,46 @@ class MiscBugsTest {
         var html4 = JFiveParse.serialize(d4, Set.of(Option.PRINT_ORIGINAL_TAG_CASE));
         assertTrue(html4.contains("<foreignobject>"));
     }
+
+    @Test
+    void addInnerHTMLScriptingFlag() {
+        // C-67: setInnerHTML/insertAdjacentHTML must parse the fragment with the
+        // owning document's scripting flag
+        var doc = JFiveParse.parse("<body><div id=t></div></body>", Set.of(Option.SCRIPTING_DISABLED));
+        Element div = doc.getElementById("t");
+
+        // scripting disabled: <noscript> content is parsed as markup
+        div.setInnerHTML("<noscript><b>x</b></noscript>");
+        Element noscript = (Element) div.getFirstChild();
+        assertEquals("noscript", noscript.getNodeName());
+        assertTrue(noscript.getFirstChild() instanceof Element);
+        assertEquals("b", noscript.getFirstChild().getNodeName());
+
+        // entity is decoded when scripting is disabled
+        div.setInnerHTML("<noscript>a&lt;b</noscript>");
+        Element noscript2 = (Element) div.getFirstChild();
+        assertTrue(noscript2.getFirstChild() instanceof Text);
+        assertEquals("a<b", ((Text) noscript2.getFirstChild()).getData());
+
+        // insertAdjacentHTML inherits the flag too
+        div.setInnerHTML("");
+        div.insertAdjacentHTML("beforeend", "<noscript><b>x</b></noscript>");
+        Element noscript3 = (Element) div.getFirstChild();
+        assertTrue(noscript3.getFirstChild() instanceof Element);
+        assertEquals("b", noscript3.getFirstChild().getNodeName());
+
+        // scripting enabled (default): <noscript> content stays raw text
+        var docEnabled = JFiveParse.parse("<body><div id=t></div></body>");
+        Element divEnabled = docEnabled.getElementById("t");
+        divEnabled.setInnerHTML("<noscript><b>x</b></noscript>");
+        Element noscriptEnabled = (Element) divEnabled.getFirstChild();
+        assertTrue(noscriptEnabled.getFirstChild() instanceof Text);
+        assertEquals("<b>x</b>", ((Text) noscriptEnabled.getFirstChild()).getData());
+
+        // detached element: keeps the default (scripting enabled)
+        var detached = new Element("div");
+        detached.setInnerHTML("<noscript><b>x</b></noscript>");
+        Element noscriptDetached = (Element) detached.getFirstChild();
+        assertTrue(noscriptDetached.getFirstChild() instanceof Text);
+    }
 }

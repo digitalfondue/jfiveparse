@@ -211,12 +211,18 @@ public final class Element extends Node implements SelectableElement<Node> {
         return context;
     }
 
+    private Parser buildParser() {
+        // take into account the scriptingFlag
+        var doc = getOwnerDocument();
+        return doc != null && !doc.scriptingFlag ? new Parser(Set.of(Option.SCRIPTING_DISABLED)) : new Parser();
+    }
+
     public void insertAdjacentHTML(String position, String html) {
         Objects.requireNonNull(position, "position must not be null");
         html = Common.nullToString(html);
         position = Common.convertToAsciiLowerCase(position);
-    	Parser parser = new Parser();
-    	Node parentNode = getParentNode();
+        Parser parser = buildParser();
+        Node parentNode = getParentNode();
 
         switch (position) {
             case "beforebegin":
@@ -255,7 +261,7 @@ public final class Element extends Node implements SelectableElement<Node> {
     }
 
     public void setInnerHTML(String html) {
-        setInnerHtml(new Parser().parseFragment(this, Objects.requireNonNull(html, "html must not be null")));
+        setInnerHtml(buildParser().parseFragment(this, Objects.requireNonNull(html, "html must not be null")));
     }
 
     @Override
