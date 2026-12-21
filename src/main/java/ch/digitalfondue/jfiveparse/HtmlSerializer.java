@@ -191,14 +191,13 @@ public class HtmlSerializer implements NodesVisitor {
                 boolean hasPublicId = Common.notEmpty(publicId);
                 boolean hasSystemId = Common.notEmpty(systemId);
                 if (hasPublicId) {
-                    char quote = publicId.indexOf('"') >= 0 ? '\'' : '"';
-                    appendable.append(" PUBLIC ").append(quote).append(publicId).append(quote);
+                    // https://html.spec.whatwg.org/#serialising-html-fragments: always use " (U+0022)
+                    appendable.append(" PUBLIC \"").append(publicId).append('"');
                 } else if (hasSystemId) {
                     appendable.append(" SYSTEM");
                 }
                 if (hasSystemId) {
-                    char quote = systemId.indexOf('"') >= 0 ? '\'' : '"';
-                    appendable.append(" ").append(quote).append(systemId).append(quote);
+                    appendable.append(" \"").append(systemId).append('"');
                 }
                 appendable.append('>');
             }

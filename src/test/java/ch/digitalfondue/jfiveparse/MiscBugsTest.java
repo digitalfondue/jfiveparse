@@ -2233,16 +2233,20 @@ class MiscBugsTest {
 
     @Test
     void serializationDocType() {
-        // D-06
-        // we should handle ' and " correctly
+        // D-06, C-48
+        // as specified, always use " -> this will not round trip
         var doc = JFiveParse.parse("<!DOCTYPE plop SYSTEM 'coin\"'>");
         assertEquals("coin\"", doc.getDoctype().getSystemId());
         var serialized = JFiveParse.serialize(doc);
-        Assertions.assertEquals("<!DOCTYPE plop SYSTEM 'coin\"'><html><head></head><body></body></html>", serialized);
-        assertEquals("coin\"", JFiveParse.parse(serialized).getDoctype().getSystemId());
+        Assertions.assertEquals("<!DOCTYPE plop SYSTEM \"coin\"\"><html><head></head><body></body></html>", serialized);
+        assertEquals("coin", JFiveParse.parse(serialized).getDoctype().getSystemId());
         doc = new Document();
         doc.appendChild(new DocumentType("html", "a\"b", null));
-        assertEquals("a\"b", JFiveParse.parse(JFiveParse.serialize(doc)).getDoctype().getPublicId());
+        assertEquals("<!DOCTYPE html PUBLIC \"a\"b\">", JFiveParse.serialize(doc));
+        // values without " round-trip fine
+        doc = new Document();
+        doc.appendChild(new DocumentType("html", "a'b", null));
+        assertEquals("a'b", JFiveParse.parse(JFiveParse.serialize(doc)).getDoctype().getPublicId());
     }
 
 
