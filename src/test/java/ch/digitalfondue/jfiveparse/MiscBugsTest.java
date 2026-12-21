@@ -3571,4 +3571,13 @@ class MiscBugsTest {
         parent.appendChild(plain);
         assertEquals(List.of(plain), parent.getElementsByTagNameNS("http://x", "bar"));
     }
+
+    @Test
+    void disableInTableTextFosterParentingStillReconstructsFormattingElements() {
+        // E-23
+        var opt = Set.of(Option.DISABLE_IN_TABLE_TEXT_FOSTER_PARENTING);
+        var doc = JFiveParse.parse("<body><b><i>x</b><table>y<tr><td>z</td></tr></table></body>", opt);
+        var html = JFiveParse.serialize(doc.getBody());
+        assertEquals("<body><b><i>x</i></b><table><i>y</i><tbody><tr><td>z</td></tr></tbody></table></body>", html);
+    }
 }

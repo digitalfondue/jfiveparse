@@ -55,7 +55,7 @@ class TreeConstructor {
 
     final boolean disableIgnoreTokenInBodyStartTag;
     final boolean interpretSelfClosingAnythingElse;
-    final boolean disableInTableTextForsterParenting;
+    final boolean disableInTableTextFosterParenting;
 
     // ----
     private int tokenType;
@@ -117,10 +117,10 @@ class TreeConstructor {
         this.tokenizer = tokenizer;
     }
 
-    TreeConstructor(boolean disableIgnoreTokenInBodyStartTag, boolean interpretSelfClosingAnythingElse, boolean disableInTableTextForsterParenting) {
+    TreeConstructor(boolean disableIgnoreTokenInBodyStartTag, boolean interpretSelfClosingAnythingElse, boolean disableInTableTextFosterParenting) {
         this.disableIgnoreTokenInBodyStartTag = disableIgnoreTokenInBodyStartTag;
         this.interpretSelfClosingAnythingElse = interpretSelfClosingAnythingElse;
-        this.disableInTableTextForsterParenting = disableInTableTextForsterParenting;
+        this.disableInTableTextFosterParenting = disableInTableTextFosterParenting;
     }
 
     void setTagName(ResizableCharBuilder name) {
@@ -1942,21 +1942,22 @@ class TreeConstructor {
             treeConstructor.appendToPendingTableCharactersToken(chr);
         } else {
             ResizableCharBuilder chars = treeConstructor.getPendingTableCharactersToken();
-            if (!isAllSpaceCharacters(chars) && !treeConstructor.disableInTableTextForsterParenting) {
-                // TODO CHECK
-
+            if (!isAllSpaceCharacters(chars)) {
                 treeConstructor.emitParseError();
-                // Enable foster parenting, process the token using the rules
+                // Enable foster parenting (only if not disabled), process the token using the rules
                 // for the "in body" insertion mode, and then disable foster
-                // parenting.
+                // parenting
 
                 // save tokenType and chr value
 
                 final int currentTokenType = treeConstructor.tokenType;
                 final int currentChar = treeConstructor.chr;
+                final boolean fosterParenting = !treeConstructor.disableInTableTextFosterParenting;
 
                 //
-                treeConstructor.enableFosterParenting();
+                if (fosterParenting) {
+                    treeConstructor.enableFosterParenting();
+                }
                 //
                 treeConstructor.tokenType = TT_CHARACTER;
                 int pos = chars.pos();
@@ -1966,7 +1967,9 @@ class TreeConstructor {
                 }
 
                 //
-                treeConstructor.disableFosterParenting();
+                if (fosterParenting) {
+                    treeConstructor.disableFosterParenting();
+                }
 
                 // restore
                 treeConstructor.tokenType = currentTokenType;
