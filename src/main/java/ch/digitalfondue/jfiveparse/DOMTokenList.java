@@ -22,8 +22,9 @@ public final class DOMTokenList implements Iterable<String> {
     private final String attrName;
     private final Element element;
 
-    public DOMTokenList(Element element, String attrName) {
-        this.element = Objects.requireNonNull(element, "element must not be null");
+
+    DOMTokenList(Element element, String attrName) {
+        this.element = element;
         this.attrName = attrName;
     }
 
