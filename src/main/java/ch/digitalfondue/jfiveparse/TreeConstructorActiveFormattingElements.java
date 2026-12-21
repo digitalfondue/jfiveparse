@@ -24,10 +24,8 @@ final class TreeConstructorActiveFormattingElements {
     private final TreeConstructor treeConstructor;
     Element bookmark;
 
-
-
-    private static final Element BOOKMARK = new Element(" /BOOKMARK/ ");
-    private static final Element MARKER_ELEMENT = new Element(" /MARKER/ ");
+    private static final Element BOOKMARK = new Element(" /BOOKMARK/ ", 0, " /BOOKMARK/ ", Node.NAMESPACE_HTML, Node.NAMESPACE_HTML_ID, null);
+    private static final Element MARKER_ELEMENT = new Element(" /BOOKMARK/ ", 0, " /MARKER/ ", Node.NAMESPACE_HTML, Node.NAMESPACE_HTML_ID, null);
 
     //
     TreeConstructorActiveFormattingElements(TreeConstructor treeConstructor) {

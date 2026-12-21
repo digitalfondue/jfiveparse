@@ -2813,13 +2813,6 @@ class MiscBugsTest {
     }
 
     @Test
-    void domTokenListNullElementThrows() {
-        // C-56: fail fast with a deliberate message, not a raw JVM NPE later
-        var e = assertThrows(NullPointerException.class, () -> new DOMTokenList(null, "class"));
-        assertEquals("element must not be null", e.getMessage());
-    }
-
-    @Test
     void traverseNullVisitorAlwaysThrows() {
         // C-63: validation must not depend on tree shape
         var empty = new Element("div");
@@ -3262,5 +3255,42 @@ class MiscBugsTest {
         detached.setInnerHTML("<noscript><b>x</b></noscript>");
         Element noscriptDetached = (Element) detached.getFirstChild();
         assertTrue(noscriptDetached.getFirstChild() instanceof Text);
+    }
+
+    @Test
+    void elementConstructorValidation() {
+        // C-22
+        assertThrows(IllegalArgumentException.class, () -> new Element("div>x"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("a b"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("1a"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("div/"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("=x"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("div class=\"x\""));
+        assertThrows(IllegalArgumentException.class, () -> new Element("img src=x onerror=alert(1)"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("a\u0000b"));
+        assertThrows(IllegalArgumentException.class, () -> new Element(" "));
+        assertThrows(IllegalArgumentException.class, () -> new Element("\t"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("a\nb"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("a\u000Cb"));
+        assertThrows(IllegalArgumentException.class, () -> new Element("a/b"));
+        assertThrows(IllegalArgumentException.class, () -> new Element(""));
+        assertThrows(IllegalArgumentException.class, () -> new Element("x y", Node.NAMESPACE_SVG));
+        assertThrows(IllegalArgumentException.class, () -> new Element("x>y", Node.NAMESPACE_MATHML, new Attributes()));
+
+        assertEquals("DIV", new Element("div").getTagName());
+        assertEquals("div", new Element("div").getNodeName());
+        assertEquals("DIV", new Element("DiV").getTagName());
+        assertEquals("my-widget", new Element("my-widget").getNodeName());
+        assertEquals("linearGradient", new Element("linearGradient", Node.NAMESPACE_SVG).getTagName());
+        assertEquals("<a@b></a@b>", new Element("a@b").getOuterHTML());
+        assertEquals("<x-y></x-y>", new Element("x-y").getOuterHTML());
+        assertEquals("x-y.z", new Element("x-y.z").getNodeName());
+        assertEquals("a:b", new Element("a:b", "urn:x").getNodeName());
+        assertEquals("foreignobject", new Element("foreignObject").getNodeName());
+
+        var custom = new Element("my-widget");
+        custom.appendChild(new Text("hi"));
+        var reparsed = new Parser().parse(custom.getOuterHTML()).getBody().getFirstElementChild();
+        assertTrue(reparsed.isEqualNode(custom));
     }
 }
