@@ -18,7 +18,7 @@ package ch.digitalfondue.jfiveparse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;
-import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -258,7 +258,7 @@ public class HtmlSerializer implements NodesVisitor {
         var scriptingFlag = doc == null || doc.scriptingFlag;
 
         if (!scriptingFlag && !options.contains(Option.SCRIPTING_DISABLED)) {
-            var res = options.isEmpty() ? EnumSet.noneOf(Option.class) : EnumSet.copyOf(options);
+            var res = new HashSet<>(options);
             res.add(Option.SCRIPTING_DISABLED);
             return res;
         }
