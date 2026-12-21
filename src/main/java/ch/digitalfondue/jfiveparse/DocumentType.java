@@ -28,6 +28,9 @@ public final class DocumentType extends Node {
 
     public DocumentType(String name, String publicId, String systemId) {
         this.name = name == null ? "" : name;
+        if (!Common.isValidDoctypeName(this.name)) {
+            throw new IllegalArgumentException("Doctype name ('" + this.name + "') is not valid");
+        }
         this.publicId = publicId == null ? "" : publicId;
         this.systemId = systemId == null ? "" : systemId;
     }

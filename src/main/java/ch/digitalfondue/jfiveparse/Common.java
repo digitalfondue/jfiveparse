@@ -325,7 +325,7 @@ final class Common {
         return n == null ? "null" : n;
     }
 
-    // xml name validation regex... used by processing instruction target and attribute name
+    // xml name validation regex... used by processing instruction target
     private static final String NAME_START_CHAR = ":A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D"
             + "\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF"
             + "\\uFDF0-\\uFFFD\\x{10000}-\\x{EFFFF}";
@@ -337,33 +337,34 @@ final class Common {
         return name != null && XML_NAME.test(name);
     }
 
-    static boolean isValidAttributeLocalName(String name) {
-        if (name == null || name.isEmpty()) {
-            return false;
-        }
+
+    private static boolean containsOnlyValidNameChars(String name, boolean rejectSolidus, boolean rejectEquals) {
         for (int i = 0; i < name.length(); i++) {
             char c = name.charAt(i);
-            if (isTabLfFfCrOrSpace(c) || c == Characters.NULL || c == Characters.SOLIDUS || c == Characters.EQUALS_SIGN
-                    || c == Characters.GREATERTHAN_SIGN) {
+            if (isTabLfFfCrOrSpace(c) || c == Characters.NULL || c == Characters.GREATERTHAN_SIGN
+                    || (rejectSolidus && c == Characters.SOLIDUS)
+                    || (rejectEquals && c == Characters.EQUALS_SIGN)) {
                 return false;
             }
         }
         return true;
     }
 
-    // dom.spec.whatwg.org/#valid-namespace-prefix: length >= 1 and no ASCII whitespace, NUL, '/' or '>'
-    // (note: '=' is allowed in a prefix, unlike in an attribute local name)
+    static boolean isValidAttributeLocalName(String name) {
+        return notEmpty(name) && containsOnlyValidNameChars(name, true, true);
+    }
+
     static boolean isValidNamespacePrefix(String prefix) {
-        if (prefix == null || prefix.isEmpty()) {
-            return false;
-        }
-        for (int i = 0; i < prefix.length(); i++) {
-            char c = prefix.charAt(i);
-            if (isTabLfFfCrOrSpace(c) || c == Characters.NULL || c == Characters.SOLIDUS || c == Characters.GREATERTHAN_SIGN) {
-                return false;
-            }
-        }
-        return true;
+        return notEmpty(prefix) && containsOnlyValidNameChars(prefix, true, false);
+    }
+
+    static boolean isValidTagName(String name) {
+        return notEmpty(name) && isUpperOrLowerCaseASCIILetter(name.charAt(0))
+                && containsOnlyValidNameChars(name, true, false);
+    }
+
+    static boolean isValidDoctypeName(String name) {
+        return name != null && containsOnlyValidNameChars(name, false, false);
     }
 
     // ----------------

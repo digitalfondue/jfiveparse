@@ -3290,7 +3290,43 @@ class MiscBugsTest {
 
         var custom = new Element("my-widget");
         custom.appendChild(new Text("hi"));
-        var reparsed = new Parser().parse(custom.getOuterHTML()).getBody().getFirstElementChild();
+        var reparsed = JFiveParse.parse(custom.getOuterHTML()).getBody().getFirstElementChild();
         assertTrue(reparsed.isEqualNode(custom));
+    }
+
+    @Test
+    void documentTypeConstructorValidation() {
+        // C-23
+        assertThrows(IllegalArgumentException.class, () -> new DocumentType("a>b", null, null));
+        assertThrows(IllegalArgumentException.class, () -> new DocumentType("a b", null, null));
+        assertThrows(IllegalArgumentException.class, () -> new DocumentType("a\tb", null, "t"));
+        assertThrows(IllegalArgumentException.class, () -> new DocumentType("a\nb", null, null));
+        assertThrows(IllegalArgumentException.class, () -> new DocumentType("a\u000Cb", null, null));
+        assertThrows(IllegalArgumentException.class, () -> new DocumentType("a\rb", null, null));
+        assertThrows(IllegalArgumentException.class, () -> new DocumentType("a\u0000b", null, null));
+
+        assertEquals("", new DocumentType(null, null, null).getName());
+        assertEquals("", new DocumentType("", null, null).getName());
+        assertEquals("html", new DocumentType("html", null, null).getName());
+        assertEquals("a/b", new DocumentType("a/b", null, null).getName());
+        assertEquals("a=b", new DocumentType("a=b", null, null).getName());
+
+
+        var parsed = JFiveParse.parse(
+                "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01//EN\" \"http://www.w3.org/TR/html4/strict.dtd\">"
+                        + "<html><head></head><body>x</body></html>");
+        assertEquals("html", parsed.getDoctype().getName());
+        assertEquals("html", ((DocumentType) parsed.getDoctype().cloneNode(true)).getName());
+        assertEquals("", JFiveParse.parse("<!doctype><html></html>").getDoctype().getName());
+
+        var doc = JFiveParse.parse("<html><head></head><body>x</body></html>");
+        doc.setDoctype(new DocumentType("html", null, null));
+        var serialized = JFiveParse.serialize(doc);
+        assertEquals("<!DOCTYPE html><html><head></head><body>x</body></html>", serialized);
+        assertEquals("html", JFiveParse.parse(serialized).getDoctype().getName());
+
+        var doc2 = JFiveParse.parse("<html><head></head><body>x</body></html>");
+        doc2.setDoctype(new DocumentType("a/b=c", null, null));
+        assertEquals("a/b=c", JFiveParse.parse(JFiveParse.serialize(doc2)).getDoctype().getName());
     }
 }

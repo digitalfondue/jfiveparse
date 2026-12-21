@@ -60,7 +60,7 @@ public final class Element extends Node implements SelectableElement<Node> {
      */
     public Element(String name, String nameSpace, Attributes attributes) {
         name = Common.nullToString(name);
-        if (!isValidTagName(name)) {
+        if (!Common.isValidTagName(name)) {
             throw new IllegalArgumentException("Tag name ('" + name + "') is not valid");
         }
         nameSpace = Common.notEmpty(nameSpace) ? nameSpace : null;
@@ -75,22 +75,6 @@ public final class Element extends Node implements SelectableElement<Node> {
             attributes.html = Node.NAMESPACE_HTML_ID == namespaceID;
             attributes.setOwnerElement(this);
         }
-    }
-
-    private static boolean isValidTagName(String name) {
-        if (Common.isEmpty(name)) {
-            return false;
-        }
-        if (!Common.isUpperOrLowerCaseASCIILetter(name.charAt(0))) {
-            return false;
-        }
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (Common.isTabLfFfCrOrSpace(c) || c == Characters.NULL || c == Characters.SOLIDUS || c == Characters.GREATERTHAN_SIGN) {
-                return false;
-            }
-        }
-        return true;
     }
 
     Element(String name,
