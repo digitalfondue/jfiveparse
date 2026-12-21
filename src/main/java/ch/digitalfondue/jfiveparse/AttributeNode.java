@@ -94,21 +94,18 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
             prefix = qualifiedName.substring(0, separator);
             localName = qualifiedName.substring(separator + 1);
             if (!Common.isValidNamespacePrefix(prefix)) {
-                throw new IllegalArgumentException(
-                        "The namespace prefix '" + prefix + "' of the qualified name '" + qualifiedName + "' is not valid");
+                throw new IllegalArgumentException("The namespace prefix '" + prefix + "' of the qualified name '" + qualifiedName + "' is not valid");
             }
         }
         if (!Common.isValidAttributeLocalName(localName)) {
-            throw new IllegalArgumentException(
-                    "The attribute local name '" + localName + "' of the qualified name '" + qualifiedName + "' is not valid");
+            throw new IllegalArgumentException("The attribute local name '" + localName + "' of the qualified name '" + qualifiedName + "' is not valid");
         }
         if (prefix != null) {
             if (namespace == null) {
                 throw new IllegalArgumentException("A prefix is not allowed when the namespace is null: " + qualifiedName);
             }
             if ("xml".equals(prefix) && !Node.NAMESPACE_XML.equals(namespace)) {
-                throw new IllegalArgumentException(
-                        "The 'xml' prefix is only allowed with the XML namespace: " + qualifiedName);
+                throw new IllegalArgumentException("The 'xml' prefix is only allowed with the XML namespace: " + qualifiedName);
             }
         }
         this.name = qualifiedName;

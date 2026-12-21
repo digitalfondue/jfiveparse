@@ -3358,4 +3358,62 @@ class MiscBugsTest {
         assertEquals("<div xmlns:foo=\"http://example.com\"></div>",
                 JFiveParse.serialize(div2, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTES_CASE)));
     }
+
+    @Test
+    void setAttributeNSQualifiedNameValidation() {
+        // C-31
+        // https://dom.spec.whatwg.org/#validate-and-extract
+        var div = new Element("div");
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS(null, ":x", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS(Node.NAMESPACE_XLINK, ":x", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS(Node.NAMESPACE_XLINK, "a:", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS(Node.NAMESPACE_XLINK, "", "v"));
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS(null, "a:b", "v"));
+
+        assertFalse(div.hasAttributes());
+        assertEquals("<div></div>", div.getOuterHTML());
+
+        // multiple colons are accepted: only the first ':' separates the prefix from the local name
+        var ok = new Element("div");
+        ok.setAttributeNS(Node.NAMESPACE_XLINK, "xlink:href", "urn:1");
+        ok.setAttributeNS("urn:x", "a:b:c", "v1");
+        ok.setAttributeNS("urn:x", "a::b", "v2");
+        ok.setAttributeNS("urn:x", "plain", "v3");
+        ok.setAttribute("p:q:r", "v4");
+        ok.setAttributeNS("urn:x", "a:b:", "v5");
+
+        var multiColon = ok.getAttributeNodeNS("urn:x", "b:c");
+        assertNotNull(multiColon);
+        assertEquals("a", multiColon.getPrefix());
+        assertEquals("b:c", multiColon.getLocalName());
+        assertEquals("a:b:c", multiColon.getName());
+
+        var doubleColon = ok.getAttributeNodeNS("urn:x", ":b");
+        assertNotNull(doubleColon);
+        assertEquals("a", doubleColon.getPrefix());
+        assertEquals(":b", doubleColon.getLocalName());
+        assertEquals("a::b", doubleColon.getName());
+
+        var trailingColon = ok.getAttributeNodeNS("urn:x", "b:");
+        assertNotNull(trailingColon);
+        assertEquals("a", trailingColon.getPrefix());
+        assertEquals("b:", trailingColon.getLocalName());
+        assertEquals("a:b:", trailingColon.getName());
+
+        assertEquals("<div xlink:href=\"urn:1\" a:b:c=\"v1\" a::b=\"v2\" plain=\"v3\" p:q:r=\"v4\" a:b:=\"v5\"></div>", ok.getOuterHTML());
+
+
+        var reparsed = JFiveParse.parse(ok.getOuterHTML()).getElementsByTagName("div").get(0);
+        assertEquals("v1", reparsed.getAttribute("a:b:c"));
+        assertEquals("v2", reparsed.getAttribute("a::b"));
+        assertEquals("v4", reparsed.getAttribute("p:q:r"));
+        assertEquals("v5", reparsed.getAttribute("a:b:"));
+
+        // the HTML serializer normalizes the known namespaces to their conventional prefix:
+        // an attribute in the XLink namespace is always serialized as "xlink:" + local name,
+        // whatever prefix was used in the qualified name (same as browsers)
+        var xlink = new Element("div");
+        xlink.setAttributeNS(Node.NAMESPACE_XLINK, "a:b:c", "v");
+        assertEquals("<div xlink:b:c=\"v\"></div>", xlink.getOuterHTML());
+    }
 }
