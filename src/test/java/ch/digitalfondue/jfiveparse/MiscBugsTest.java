@@ -3329,4 +3329,33 @@ class MiscBugsTest {
         doc2.setDoctype(new DocumentType("a/b=c", null, null));
         assertEquals("a/b=c", JFiveParse.parse(JFiveParse.serialize(doc2)).getDoctype().getName());
     }
+
+    @Test
+    void printOriginalAttributesCaseKeepsCanonicalNamespacePrefixes() {
+        // E-16: PRINT_ORIGINAL_ATTRIBUTES_CASE must not drop the canonical namespace prefixes
+        //       issue valid only for programmatically generated elements
+        var svg = new Element("svg", Node.NAMESPACE_SVG);
+        svg.setAttributeNS(Node.NAMESPACE_XLINK, "href", "#a");
+
+        assertEquals("<svg xlink:href=\"#a\"></svg>", JFiveParse.serialize(svg));
+        assertEquals("<svg xlink:href=\"#a\"></svg>",
+                JFiveParse.serialize(svg, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTES_CASE)));
+
+        var reparsed = JFiveParse.parse(
+                JFiveParse.serialize(svg, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTES_CASE)));
+        var reparsedSvg = reparsed.getElementsByTagName("svg").get(0);
+        assertEquals("#a", reparsedSvg.getAttributeNS(Node.NAMESPACE_XLINK, "href"));
+
+        // xml: prefix
+        var div = new Element("div", Node.NAMESPACE_HTML);
+        div.setAttributeNS(Node.NAMESPACE_XML, "lang", "en");
+        assertEquals("<div xml:lang=\"en\"></div>",
+                JFiveParse.serialize(div, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTES_CASE)));
+
+        // xmlns: prefix
+        var div2 = new Element("div", Node.NAMESPACE_HTML);
+        div2.setAttributeNS(Node.NAMESPACE_XMLNS, "xmlns:foo", "http://example.com");
+        assertEquals("<div xmlns:foo=\"http://example.com\"></div>",
+                JFiveParse.serialize(div2, Set.of(Option.PRINT_ORIGINAL_ATTRIBUTES_CASE)));
+    }
 }

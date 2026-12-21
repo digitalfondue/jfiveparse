@@ -181,11 +181,10 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
         return name;
     }
 
+
+    // return null if no original name has been preserved
     String getOriginalName() {
-        if (misc != null && misc.originalName != null) {
-            return misc.originalName;
-        }
-        return name;
+        return misc != null ? misc.originalName : null;
     }
 
     int getAttributeQuoteType() {

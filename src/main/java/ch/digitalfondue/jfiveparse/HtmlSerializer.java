@@ -53,7 +53,10 @@ public class HtmlSerializer implements NodesVisitor {
     }
 
     private void serializeAttributeName(Appendable appendable, AttributeNode attribute) throws IOException {
-        String name = printOriginalAttributeCase ? attribute.getOriginalName() : serializeAttributeName(attribute);
+        String name = printOriginalAttributeCase ? attribute.getOriginalName() : null;
+        if (name == null) {
+            name = serializeAttributeName(attribute);
+        }
         appendable.append(name);
     }
 
