@@ -47,8 +47,7 @@ public final class ProcessingInstruction extends Node {
     }
 
     public void setData(String data) {
-        // no validation on set
-        this.data = data == null ? "" : data;
+        this.data = checkData(data == null ? "" : data);
     }
 
     @Override
@@ -63,10 +62,7 @@ public final class ProcessingInstruction extends Node {
 
     @Override
     public Node cloneNode(boolean deep) {
-        // no validation on clone
-        var pi = new ProcessingInstruction(target, "");
-        pi.setData(data);
-        return pi;
+        return new ProcessingInstruction(target, data);
     }
 
     @Override

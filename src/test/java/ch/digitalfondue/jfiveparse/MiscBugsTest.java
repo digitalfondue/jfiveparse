@@ -2390,16 +2390,19 @@ class MiscBugsTest {
         assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("", "x"));
         assertThrows(IllegalArgumentException.class, () -> new ProcessingInstruction("1a", "x"));
 
-        // C-37
-        // setting data does not trigger validation
+        // C-37/C-39
+        // setting data triggers the same validation as the constructor
         var pi = new ProcessingInstruction("a", "x");
-        assertDoesNotThrow(() -> pi.setData("y?>z"));
-        assertEquals("y?>z", pi.getData());
+        assertThrows(IllegalArgumentException.class, () -> pi.setData("y?>z"));
+        assertThrows(IllegalArgumentException.class, () -> pi.setData("data?>"));
+        assertDoesNotThrow(() -> pi.setData("y>z"));
+        assertEquals("y>z", pi.getData());
 
+        // clone preserves the data
         var pi2 = new ProcessingInstruction("a", "x");
-        pi2.setData("y?>z");
+        pi2.setData("some data");
         var clone = (ProcessingInstruction) pi2.cloneNode(false);
-        assertEquals("y?>z", clone.getData());
+        assertEquals("some data", clone.getData());
 
         // C-36 accept unicode
         var validTargets = new String[]{":a", "a:b", "a.b", "a\u00b7b", "\u00e9", "\u00c0", "\u4e2d", "_a", "a-b", "a_b",
@@ -3415,5 +3418,29 @@ class MiscBugsTest {
         var xlink = new Element("div");
         xlink.setAttributeNS(Node.NAMESPACE_XLINK, "a:b:c", "v");
         assertEquals("<div xlink:b:c=\"v\"></div>", xlink.getOuterHTML());
+    }
+
+    @Test
+    void processingInstructionSetDataValidatesCloseTag() {
+        // C-39
+        // setData must reject "?>" like the constructor does: otherwise the serializer
+        // would write it verbatim and the output would re-parse as extra sibling nodes.
+        var pi = new ProcessingInstruction("target", "initial");
+        assertThrows(IllegalArgumentException.class, () -> pi.setData("data?>injected"));
+        assertThrows(IllegalArgumentException.class, () -> pi.setData("?>"));
+        assertThrows(IllegalArgumentException.class, () -> pi.setData("a?>b?>c"));
+        assertThrows(IllegalArgumentException.class, () -> pi.setTextContent("data?>injected"));
+
+        // the data is unchanged after a rejected set
+        assertEquals("initial", pi.getData());
+
+        // data without "?>" is accepted and serializes
+        pi.setData("some data");
+        assertEquals("<?target some data?>", JFiveParse.serialize(pi));
+
+        // cloneNode preserves the data
+        var clone = (ProcessingInstruction) pi.cloneNode(false);
+        assertEquals("some data", clone.getData());
+        assertEquals(JFiveParse.serialize(pi), JFiveParse.serialize(clone));
     }
 }
