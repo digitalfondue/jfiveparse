@@ -188,7 +188,11 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
         return misc == null ? Tokenizer.ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE : misc.attributeQuoteType;
     }
 
+    // called only when adjusting, we preserve the original name by saving it in the misc object
     void setNameAndLocalName(String name) {
+        if (misc == null || misc.originalName == null) {
+            misc().originalName = this.name;
+        }
         this.name = name;
         if (misc != null) {
             misc.localName = null;

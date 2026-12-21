@@ -2680,7 +2680,7 @@ class MiscBugsTest {
     @Test
     void setAttributeNodeDontLowerCase() {
         // C-46
-        // Chrome: <div viewBox="0 0 1 1"></div> — setAttributeNode has no lowercasing step
+        // setAttributeNode has no lowercasing step
         var doc = JFiveParse.parse("<svg viewBox=\"0 0 1 1\" preserveAspectRatio=\"x\"></svg>");
         var svg = doc.getElementsByTagName("svg").get(0);
         var viewBox = svg.getAttributeNode("viewBox");
@@ -2873,8 +2873,7 @@ class MiscBugsTest {
     @Test
     void w3cDomAttributeNamespaceNotResolvedFromXmlns() {
         // F-11: W3CDNodeVisitor.copyAttributes must not resolve attribute namespaces
-        // from xmlns declarations — neither the native jfiveparse tree nor Chrome's
-        // HTML parser does this.
+        // from xmlns declarations
         var doc = JFiveParse.parse("<div xmlns:o=\"urn:a\"><p o:foo=\"bar\"/></div>");
         var w3c = W3CDom.toW3CDocument(doc);
 
@@ -2939,7 +2938,7 @@ class MiscBugsTest {
         assertEquals(2, w3cCount);
 
         // B-15 regression check: on XML-sourced trees (namespace-aware parsing),
-        // localName matching must still work — selector "circle" matches <s:circle>.
+        // localName matching must still work selector "circle" matches <s:circle>.
         var factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         var domDoc = factory.newDocumentBuilder().parse(new InputSource(new StringReader("""
@@ -2949,7 +2948,7 @@ class MiscBugsTest {
             </root>
             """)));
 
-        // XML-sourced: localName matching — "circle" matches both <s:circle> and <circle>
+        // XML-sourced: localName matching "circle" matches both <s:circle> and <circle>
         long count = W3CDom.getAllNodesMatching(domDoc,
             W3CDom.W3CDomSelector.parseSelector("circle")).count();
         assertEquals(2, count);
@@ -3513,5 +3512,41 @@ class MiscBugsTest {
         rect2.setAttribute("id", "myid2");
         svg.appendChild(rect2);
         assertNotNull(doc.getElementById("myid2"));
+    }
+
+
+    @Test
+    void printOriginalAttributesCasePreservedForLowercaseForeignAttrs() {
+        // E-22
+        var opts = Set.of(Option.PRINT_ORIGINAL_ATTRIBUTES_CASE);
+
+        // lowercase SVG attributes: original case must be preserved
+        var d1 = JFiveParse.parse("<svg viewbox='1' preserveaspectratio='x'></svg>", opts);
+        var h1 = JFiveParse.serialize(d1, opts);
+        assertTrue(h1.contains("viewbox="));
+        assertTrue(h1.contains("preserveaspectratio="));
+
+        // uppercase SVG attribute: original case must be preserved (was already working)
+        var d2 = JFiveParse.parse("<svg VIEWBOX='1'></svg>", opts);
+        var h2 = JFiveParse.serialize(d2, opts);
+        assertTrue(h2.contains("VIEWBOX="));
+
+        // lowercase MathML attribute
+        var d3 = JFiveParse.parse("<math definitionurl='x'></math>", opts);
+        var h3 = JFiveParse.serialize(d3, opts);
+        assertTrue(h3.contains("definitionurl="));
+
+        // default serialization must still use the corrected names
+        var d4 = JFiveParse.parse("<svg viewbox='1'></svg>");
+        assertTrue(JFiveParse.serialize(d4).contains("viewBox="));
+
+        // mixed case input that already matches the corrected name
+        var d5 = JFiveParse.parse("<svg viewBox='1'></svg>", opts);
+        assertTrue(JFiveParse.serialize(d5, opts).contains("viewBox="));
+
+        // regular HTML attributes are never adjusted and must be unaffected
+        var d6 = JFiveParse.parse("<div id='a' class='b'></div>", opts);
+        var h6 = JFiveParse.serialize(d6, opts);
+        assertTrue(h6.contains("id=") && h6.contains("class="));
     }
 }
