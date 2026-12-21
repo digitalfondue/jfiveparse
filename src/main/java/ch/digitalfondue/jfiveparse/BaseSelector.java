@@ -448,7 +448,12 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         }
         for (var child : node.getChildNodes()) {
             var wrappedChild = wrapper.apply(child);
-            if (isElement(wrappedChild) || (wrappedChild.getNodeType() == Node.TEXT_NODE && Common.notEmpty(wrappedChild.getTextContent()))) {
+            var type = wrappedChild.getNodeType();
+            // CDATA = type 4
+            // entity references = type 5
+            if (isElement(wrappedChild)
+                || ((type == Node.TEXT_NODE || type == 4 || type == 5)
+                    && Common.notEmpty(wrappedChild.getTextContent()))) {
                 return false;
             }
         }

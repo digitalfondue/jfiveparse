@@ -384,7 +384,7 @@ class MiscBugsTest {
         assertEquals(List.of(a, b), doc.getAllNodesMatching(m1));
         assertEquals(List.of(a), doc.getAllNodesMatching(m2));
         assertEquals(List.of(b), doc.getAllNodesMatching(m3));
-        
+
         var w3doc = W3CDom.toW3CDocument(doc);
         var w3a = w3doc.getElementById("a");
         var w3b = w3doc.getElementById("b");
@@ -2953,6 +2953,26 @@ class MiscBugsTest {
         long count = W3CDom.getAllNodesMatching(domDoc,
             W3CDom.W3CDomSelector.parseSelector("circle")).count();
         assertEquals(2, count);
+    }
+
+    @Test
+    void emptySelectorWithCdataOnW3CTree() throws ParserConfigurationException, IOException, SAXException {
+        // B-48: ":empty" must not match elements containing non empty CDATA sections/ entity references
+        // zero lenght CDATA is empty.
+        var factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        var xmlDoc = factory.newDocumentBuilder().parse(new InputSource(new StringReader(
+            "<root><a><![CDATA[text]]></a><b/><c><![CDATA[]]></c></root>")));
+
+        var result = W3CDom.getAllNodesMatching(xmlDoc,
+            W3CDom.W3CDomSelector.parseSelector(":empty"))
+            .map(n -> n.getNodeName())
+            .toList();
+
+        // <a> has non-empty CDATA -> NOT empty
+        // <b> has no children -> empty
+        // <c> has empty CDATA -> empty
+        assertEquals(List.of("b", "c"), result);
     }
 
     @Test
