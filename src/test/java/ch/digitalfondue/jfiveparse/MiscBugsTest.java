@@ -3549,4 +3549,22 @@ class MiscBugsTest {
         var h6 = JFiveParse.serialize(d6, opts);
         assertTrue(h6.contains("id=") && h6.contains("class="));
     }
+
+    @Test
+    void getElementsByTagNameNSMatchesLocalNameNotQualifiedName() {
+        // C-58: getElementsByTagNameNS must match on the local name, not the qualified name.
+        // issue appear only for programmatically created prefixed elements
+        var parent = new Element("div");
+        var child = new Element("a:foo", "http://x");
+        parent.appendChild(child);
+
+        assertEquals(List.of(child), parent.getElementsByTagNameNS("http://x", "foo"));
+        assertEquals(List.of(), parent.getElementsByTagNameNS("http://x", "a:foo"));
+        assertEquals(List.of(), parent.getElementsByTagNameNS("http://y", "foo"));
+        assertEquals(List.of(child), parent.getElementsByTagNameNS("*", "foo"));
+        assertEquals(List.of(child), parent.getElementsByTagNameNS("http://x", "*"));
+        var plain = new Element("bar", "http://x");
+        parent.appendChild(plain);
+        assertEquals(List.of(plain), parent.getElementsByTagNameNS("http://x", "bar"));
+    }
 }

@@ -561,10 +561,17 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         boolean allName = "*".equals(name);
         boolean allNS = "*".equals(normalizedNamespace);
         return getAllNodesMatchingAsStream(new NodeMatcher<>((n, base) -> n instanceof Element e
-                        && (allName || Objects.equals(name, e.nodeName))
+                        && (allName || Objects.equals(name, localNameOf(e)))
                         && (allNS || Objects.equals(normalizedNamespace, e.namespaceURI))), false, this)
                 .map(Element.class::cast)
                 .toList();
+    }
+
+    // see C-58 test
+    private static String localNameOf(Element e) {
+        String nodeName = e.nodeName;
+        int idx = nodeName.indexOf(':');
+        return idx >= 0 ? nodeName.substring(idx + 1) : nodeName;
     }
 
     /**
