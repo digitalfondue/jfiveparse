@@ -3443,4 +3443,55 @@ class MiscBugsTest {
         assertEquals("some data", clone.getData());
         assertEquals(JFiveParse.serialize(pi), JFiveParse.serialize(clone));
     }
+
+    @Test
+    void classAndIdLookupsMustNotMatchCaseOnForeignElements() {
+        // B-42
+        var svgRectId = new Element("rect", Node.NAMESPACE_SVG);
+        svgRectId.setAttribute("ID", "myid");
+        assertFalse(svgRectId.matches("#myid"));
+        // controls: attribute selectors keep their case-insensitive name matching on foreign elements
+        assertTrue(svgRectId.matches("[id]"));
+        assertTrue(svgRectId.matches("[ID]"));
+
+        var mi = new Element("mi", Node.NAMESPACE_MATHML);
+        mi.setAttribute("CLASS", "c");
+        assertFalse(mi.matches(".c"));
+        assertTrue(mi.matches("[class]"));
+        assertTrue(mi.matches("[class~=c]"));
+
+        var svgRectClass = new Element("rect", Node.NAMESPACE_SVG);
+        svgRectClass.setAttribute("CLASS", "c");
+        assertFalse(svgRectClass.matches(".c"));
+
+        // controls: lowercase attribute names still match, HTML elements are unaffected
+        var svgRectLowerCase = new Element("rect", Node.NAMESPACE_SVG);
+        svgRectLowerCase.setAttribute("class", "c");
+        assertTrue(svgRectLowerCase.matches(".c"));
+        var div = new Element("div");
+        div.setAttributeNS(null, "ID", "myid");
+        assertFalse(div.matches("#myid"));
+
+        // selector builder
+        assertFalse(Selector.select().id("myid").toMatcher().matcher.test(svgRectId, svgRectId));
+        assertFalse(Selector.select().hasClass("c").toMatcher().matcher.test(mi, mi));
+        assertTrue(Selector.select().attr("class").toMatcher().matcher.test(mi, mi));
+
+        // getElementById and the W3CDom path
+        var doc = JFiveParse.parse("<svg><rect id=\"r1\"></rect></svg>");
+        var svg = (Element) doc.getElementById("r1").getParentNode();
+        var rect = new Element("rect", Node.NAMESPACE_SVG);
+        rect.setAttribute("ID", "myid");
+        svg.appendChild(rect);
+        assertNull(doc.getElementById("myid"));
+
+        var w3c = W3CDom.toW3CDocument(doc);
+        assertEquals(0, W3CDom.getAllNodesMatching(w3c, W3CDom.W3CDomSelector.parseSelector("#myid")).count());
+        assertEquals(2, W3CDom.getAllNodesMatching(w3c, W3CDom.W3CDomSelector.parseSelector("[id]")).count());
+
+        var rect2 = new Element("rect", Node.NAMESPACE_SVG);
+        rect2.setAttribute("id", "myid2");
+        svg.appendChild(rect2);
+        assertNotNull(doc.getElementById("myid2"));
+    }
 }

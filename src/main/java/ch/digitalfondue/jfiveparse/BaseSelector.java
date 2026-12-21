@@ -56,7 +56,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R hasClass(String value) {
-        return attrMatch("class", value, null, false, CSS.ATTR_ACTION_ELEMENT);
+        return attrMatch("class", value, null, false, CSS.ATTR_ACTION_ELEMENT, false);
     }
 
     public R hasClass(String value, String... others) {
@@ -70,7 +70,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R id(String value) {
-        return attrMatch("id", value, null, false, CSS.ATTR_ACTION_EQUALS);
+        return attrMatch("id", value, null, false, CSS.ATTR_ACTION_EQUALS, false);
     }
 
     public R attr(String name) {
@@ -82,6 +82,11 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     private R attrMatch(String name, String value, String namespace, boolean ignoreCase, int action) {
+        return attrMatch(name, value, namespace, ignoreCase, action, true);
+    }
+
+    private R attrMatch(String name, String value, String namespace, boolean ignoreCase, int action,
+            boolean allowForeignNameCaseFallback) {
         var valueToMatch = asciiLowerCase(value, ignoreCase);
         var lowerCasedName = Common.convertToAsciiLowerCase(name);
         var resolvedNamespace = namespace == null ? null : nameSpaceAlias.getOrDefault(namespace, namespace);
@@ -94,7 +99,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
             var localName = isHtml ? lowerCasedName : name;
             if ("*".equals(resolvedNamespace)) {
                 for (var attr : elem.getAttributes()) {
-                    if (Objects.equals(localName, attr.getLocalName()) || (!isHtml && Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName())))) {
+                    if (Objects.equals(localName, attr.getLocalName()) || (allowForeignNameCaseFallback && !isHtml && Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName())))) {
                         String attrValue = attr.getValue();
                         if (attrValue != null && attrValueMatch(action, attrValue, valueToMatch, ignoreCase)) {
                             return true;
@@ -104,7 +109,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 return false;
             }
             var attrValue = elem.getAttributeNS(resolvedNamespace, localName);
-            if (attrValue == null && !isHtml) {
+            if (attrValue == null && !isHtml && allowForeignNameCaseFallback) {
                 for (var attr : elem.getAttributes()) {
                     if (!Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName()))) {
                         continue;
@@ -263,7 +268,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 if (part.type == CSS.ATTR_ACTION_EXISTS) {
                     res.attr(part.name, part.namespace);
                 } else if (part.type >= CSS.ATTR_ACTION_EQUALS && part.type <= CSS.ATTR_ACTION_ELEMENT) {
-                    res.attrMatch(part.name, part.value, part.namespace, part.ignoreCase == CSS.IGNORE_CASE_TRUE, part.type);
+                    // IGNORE_CASE_QUIRKS marks the special attribute selectors emitted for .class / #id:
+                    res.attrMatch(part.name, part.value, part.namespace, part.ignoreCase == CSS.IGNORE_CASE_TRUE, part.type,
+                            part.ignoreCase != CSS.IGNORE_CASE_QUIRKS);
                 } else {
                     throw new ParserException("AttributeSelector is not supported");
                 }
