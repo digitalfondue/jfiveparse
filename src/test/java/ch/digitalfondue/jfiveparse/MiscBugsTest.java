@@ -2271,7 +2271,6 @@ class MiscBugsTest {
     }
 
     @Test
-    @Disabled
     void checkForgivingSelector() {
         // B-36
         var doc = JFiveParse.parse("<body><div><p>1</p><p id='x'>2</p></div></body>");

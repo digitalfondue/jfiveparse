@@ -180,7 +180,15 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                         || "only-of-type".equals(name) || "root".equals(name)) {
                     continue;
                 }
-                if (("is".equals(name) || "where".equals(name) || "not".equals(name)) && part.subselectors != null) {
+                if (("is".equals(name) || "where".equals(name)) && part.subselectors != null) {
+                    for (int j = part.subselectors.size() - 1; j >= 0; j--) {
+                        try {
+                            validateSeq(part.subselectors.get(j));
+                        } catch (ParserException e) {
+                            part.subselectors.remove(j);
+                        }
+                    }
+                } else if ("not".equals(name) && part.subselectors != null) {
                     validateList(part.subselectors);
                 } else if ("has".equals(name) && part.subselectors != null) {
                     for (int j = 0; j < part.subselectors.size(); j++) {

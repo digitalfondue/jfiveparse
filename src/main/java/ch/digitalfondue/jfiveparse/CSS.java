@@ -338,10 +338,81 @@ final class CSS {
         subselects.add(tokens);
     }
 
-    private void parse(List<List<CssSelector>> subselects, int depth) {
+    private static void checkDepth(int depth) {
         if (depth > 256) {
             throw invalid(new StringBuilder("Selector is nested too deeply, max 256, current ").append(depth).toString());
         }
+    }
+
+    private static void parseForgiving(String content, List<List<CssSelector>> out, int depth) {
+        int n = content.length();
+        int start = 0;
+        int parens = 0;
+        int brackets = 0;
+        char quote = 0;
+        for (int i = 0; i <= n; i++) {
+            boolean atEnd = i == n;
+            char c = atEnd ? ',' : content.charAt(i);
+            if (!atEnd) {
+                if (c == '\\') {
+                    i++;
+                    continue;
+                }
+                if (quote != 0) {
+                    if (c == quote) {
+                        quote = 0;
+                    }
+                    continue;
+                }
+                if (c == '/' && i + 1 < n && content.charAt(i + 1) == '*') {
+                    int end = content.indexOf("*/", i + 2);
+                    if (end < 0) {
+                        break;
+                    }
+                    i = end + 1;
+                    continue;
+                }
+                if (isQuote(c)) {
+                    quote = c;
+                    continue;
+                }
+                if (c == '(') {
+                    parens++;
+                    continue;
+                }
+                if (c == ')' && parens > 0) {
+                    parens--;
+                    continue;
+                }
+                if (c == '[') {
+                    brackets++;
+                    continue;
+                }
+                if (c == ']' && brackets > 0) {
+                    brackets--;
+                    continue;
+                }
+            }
+            if (c == ',' && parens == 0 && brackets == 0) {
+                try {
+                    CSS p = new CSS(content.substring(start, i));
+                    List<List<CssSelector>> item = new ArrayList<>();
+                    p.parse(item, depth);
+                    if (p.pos == p.len && !item.isEmpty() && !isCombinator(item.get(0).get(0))) {
+                        out.addAll(item);
+                    }
+                } catch (ParserException e) {
+                    if (e.getMessage() != null && e.getMessage().startsWith("Selector is nested")) {
+                        throw e;
+                    }
+                }
+                start = i + 1;
+            }
+        }
+    }
+
+    private void parse(List<List<CssSelector>> subselects, int depth) {
+        checkDepth(depth);
         stripWs(0);
         if (pos == len) {
             return;
@@ -522,16 +593,21 @@ final class CSS {
         if (matchChar(pos, '(')) {
             if ("has".equals(name) || "not".equals(name) || "matches".equals(name)
                     || "is".equals(name) || "where".equals(name) || "host".equals(name) || "host-context".equals(name)) {
-                if (pos + 1 < len && isQuote(selector.charAt(pos + 1))) {
-                    throw invalid("Pseudo-selector cannot be quoted");
-                }
                 subselectors = new ArrayList<>();
-                pos++;
-                parse(subselectors, depth + 1);
-                if (!matchChar(pos, ')')) {
-                    throw invalid("Missing closing parenthesis");
+                if ("is".equals(name) || "where".equals(name)) {
+                    checkDepth(depth + 1);
+                    parseForgiving(readParenValue(), subselectors, depth + 1);
+                } else {
+                    if (pos + 1 < len && isQuote(selector.charAt(pos + 1))) {
+                        throw invalid("Pseudo-selector cannot be quoted");
+                    }
+                    pos++;
+                    parse(subselectors, depth + 1);
+                    if (!matchChar(pos, ')')) {
+                        throw invalid("Missing closing parenthesis");
+                    }
+                    pos++;
                 }
-                pos++;
             } else {
                 String raw = readParenValue();
                 int start = 0;
