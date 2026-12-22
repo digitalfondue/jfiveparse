@@ -18,8 +18,6 @@ package ch.digitalfondue.jfiveparse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntPredicate;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 // based on https://github.com/fb55/css-what/blob/master/src/parse.ts
 // and https://github.com/fb55/nth-check
@@ -38,36 +36,26 @@ import java.util.regex.Pattern;
 // EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 final class CSS {
 
-    private static final Pattern RE_NAME = Pattern.compile("^[^#.\\\\\\s=]?(?:\\\\(?:[\\da-fA-F]{1,6}\\s?|.)|[\\w\\u0080-\\uFFFF\\x{10000}-\\x{10FFFF}-])+");
-    private static final Pattern RE_ESCAPE = Pattern.compile("\\\\([\\da-f]{1,6}\\s?|(\\s)|.)", Pattern.CASE_INSENSITIVE);
-
-
-    // expose it on the JFiveParse class (?)
-    static List<List<CssSelector>> parseSelector(String selector) {
-        try {
-            List<List<CssSelector>> subselects = new ArrayList<>();
-            int endIndex = new ParseSelector(subselects, selector, 0, 0, false).parse();
-            if (subselects.isEmpty()) {
-                throw new ParserException("Empty selector: " + selector);
-            }
-            if (endIndex < selector.length()) {
-                throw new ParserException("Unmatched selector: " + selector.substring(endIndex));
-            }
-            for (var sub : subselects) {
-                if (!sub.isEmpty() && isCombinator(sub.get(0))) {
-                    throw new ParserException(selector + " is not a valid selector");
-                }
-            }
-            return subselects;
-        } catch (IndexOutOfBoundsException e) {
-            throw new ParserException("Parse selector for selector " + selector, e);
-        }
-    }
-
     static final int IGNORE_CASE_UNKNOWN = -1;
     static final int IGNORE_CASE_TRUE = 0;
     static final int IGNORE_CASE_FALSE = 1;
     static final int IGNORE_CASE_QUIRKS = 2;
+
+    static final int CT_CHILD = 0;
+    static final int CT_SIBLING = 1; // subsequent-sibling combinator: "~"
+    static final int CT_ADJACENT = 2; // next-sibling combinator: "+"
+    static final int CT_DESCENDANT = 3;
+    static final int CT_PARENT = 4;
+    static final int CT_COLUMN_COMBINATOR = 5;
+
+    static final int ATTR_ACTION_EQUALS = 0;
+    static final int ATTR_ACTION_EXISTS = 1;
+    static final int ATTR_ACTION_START = 2;
+    static final int ATTR_ACTION_END = 3;
+    static final int ATTR_ACTION_ANY = 4;
+    static final int ATTR_ACTION_NOT = 5;
+    static final int ATTR_ACTION_HYPHEN = 6;
+    static final int ATTR_ACTION_ELEMENT = 7;
 
     static final class CssSelector {
         static final int COMBINATOR = 0;
@@ -130,588 +118,508 @@ final class CSS {
     }
 
     static boolean isDescendant(CssSelector selector) {
-        return isCombinator(selector) && selector.type == CT_DESCENDANT;
+        return selector != null && selector.selectorType == CssSelector.COMBINATOR && selector.type == CT_DESCENDANT;
     }
 
-    static final int CT_CHILD = 0;
-    static final int CT_SIBLING = 1; // subsequent-sibling combinator: "~"
-    static final int CT_ADJACENT = 2; // next-sibling combinator: "+"
-    static final int CT_DESCENDANT = 3;
-    static final int CT_PARENT = 4;
-    static final int CT_COLUMN_COMBINATOR = 5;
-
-    //
-    static final int ATTR_ACTION_EQUALS = 0;
-    static final int ATTR_ACTION_EXISTS = 1;
-    static final int ATTR_ACTION_START = 2;
-    static final int ATTR_ACTION_END = 3;
-    static final int ATTR_ACTION_ANY = 4;
-    static final int ATTR_ACTION_NOT = 5;
-    static final int ATTR_ACTION_HYPHEN = 6;
-    static final int ATTR_ACTION_ELEMENT = 7;;
-
-    private static String unescapeCSS(String cssString) {
-        try {
-            return RE_ESCAPE.matcher(cssString).replaceAll((r) -> {
-                String escaped = r.group(1);
-                boolean isHexNumber = true;
-                int codePoint = 0;
-                try {
-                    codePoint = Integer.parseInt(r.group(1).trim(), 16);
-                } catch (NumberFormatException nfe) {
-                    isHexNumber = false;
-                }
-                boolean isWhiteSpace = r.group(2) != null;
-                if (!isHexNumber || isWhiteSpace) {
-                    return Matcher.quoteReplacement(escaped);
-                }
-                // https://www.w3.org/TR/css-syntax-3/#consume-escaped-code-point
-                // 0 || surrogate || over max code point -> use  replacement
-                if (codePoint == 0 || (codePoint >= 0xd8_00 && codePoint <= 0xdf_ff) || codePoint > 0x10_ff_ff) {
-                    return "\ufffd";
-                }
-                return Matcher.quoteReplacement(new String(Character.toChars(codePoint)));
-            });
-        } catch (IllegalArgumentException e) {
-            throw new ParserException("Error while unescaping a CSS string " + cssString);
+    static List<List<CssSelector>> parseSelector(String selector) {
+        List<List<CssSelector>> subselects = new ArrayList<>();
+        CSS parser = new CSS(selector);
+        parser.parse(subselects, 0);
+        if (subselects.isEmpty()) {
+            throw invalid("Empty selector");
         }
+        if (parser.pos < parser.len) {
+            throw invalid("Unmatched selector");
+        }
+        return subselects;
     }
 
-    private static int getActionTypes(char c) {
-        return switch (c) {
-            case '~' /*Tilde*/ -> ATTR_ACTION_ELEMENT;
-            case '^' /*Circumflex*/ -> ATTR_ACTION_START;
-            case '$' /*Dollar*/ -> ATTR_ACTION_END;
-            case '*' /*Asterisk*/ -> ATTR_ACTION_ANY;
-            case '!' /*ExclamationMark*/ -> ATTR_ACTION_NOT;
-            case '|' /* Pipe */ -> ATTR_ACTION_HYPHEN;
-            default -> -1;
-        };
+    private final String selector;
+    private final int len;
+    private int pos;
+
+    private CSS(String selector) {
+        this.selector = selector;
+        this.len = selector.length();
+    }
+
+    private static ParserException invalid(String msg) {
+        return new ParserException(msg);
     }
 
     private static boolean isQuote(char c) {
         return c == '\'' || c == '"';
     }
 
-
-    private static boolean isPseudosToPseudoElements(String name) {
-        return switch (name) {
-            case "before", "after", "first-line", "first-letter" -> true;
-            default -> false;
-        };
+    private static boolean isRegexSpace(char c) {
+        return Common.isTabLfFfCrOrSpace(c) || c == '\u000B';
     }
 
-    private static boolean isUnpackPseudos(String name) {
-        return switch (name) {
-            case "has", "not", "matches", "is", "where", "host", "host-context" -> true;
-            default -> false;
-        };
+    private static boolean isLineTerminator(char c) {
+        return c == '\n' || c == '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029';
     }
 
-
-
-    private static final class ParseSelector {
-
-        private final List<List<CssSelector>> subselects;
-        private final String selector;
-        private final int selectorLength;
-        private final int depth;
-        private final boolean forgiving;
-        private List<CssSelector> tokens = new ArrayList<>();
-        private int selectorIndex;
-
-        ParseSelector(List<List<CssSelector>> subselects, String selector, int selectorIndex, int depth, boolean forgiving) {
-            if (depth > 256) {
-                throw new ParserException("Selector is nested too deeply, max 256, current " + depth);
-            }
-            this.subselects = subselects;
-            this.selector = selector;
-            this.selectorLength = selector.length();
-            this.selectorIndex = selectorIndex;
-            this.depth = depth;
-            this.forgiving = forgiving;
+    private static int scanHexEnd(String s, int start, int end) {
+        int max = Math.min(start + 6, end);
+        int p = start;
+        while (p < max && Common.isASCIIHexDigit(s.charAt(p))) {
+            p++;
         }
-
-        CssSelector lastToken() {
-            return tokens.isEmpty() ? null : tokens.get(tokens.size() - 1);
-        }
-
-
-        String getName(int offset) {
-            Matcher matcher = RE_NAME.matcher(selector.substring(selectorIndex + offset));
-            if (!matcher.find()) {
-                throw new ParserException("Expected name, found " + selector.substring(selectorIndex));
-            }
-            String name = matcher.group();
-            selectorIndex += offset + name.length();
-            return unescapeCSS(name);
-        }
-
-        void stripWhitespace(int offset) {
-            selectorIndex += offset;
-
-            while (selectorIndex < selectorLength && Common.isTabLfFfCrOrSpace(charAt(selectorIndex))) {
-                selectorIndex++;
-            }
-        }
-
-        String readValueWithParenthesis() {
-            selectorIndex += 1;
-            int start = selectorIndex;
-            boolean isInSingleQuote = false;
-            boolean isInDoubleQuote = false;
-            for (int counter = 1; selectorIndex < selectorLength; selectorIndex++) {
-                char c = charAt(selectorIndex);
-                if (c == '\\') {
-                    selectorIndex++;
-                    continue;
-                }
-                if (c == '\'' && !isInDoubleQuote) {
-                    isInSingleQuote = !isInSingleQuote;
-                    continue;
-                }
-                if (c == '"' && !isInSingleQuote) {
-                    isInDoubleQuote = !isInDoubleQuote;
-                    continue;
-                }
-                if (isInSingleQuote || isInDoubleQuote) {
-                    continue;
-                }
-                if (c == '(') {
-                    counter++;
-                } else if (c == ')') {
-                    counter--;
-                    if (counter == 0) {
-                        return selector.substring(start, selectorIndex++);
-                    }
-                }
-            }
-            throw new ParserException("Parenthesis not matched");
-        }
-
-        void ensureNotCombinator() {
-            if (isCombinator(lastToken())) {
-                throw new ParserException("Did not expect successive combinators.");
-            }
-        }
-
-        void addTraversal(int type) {
-            if (isDescendant(lastToken())) {
-                tokens.set(tokens.size() - 1, combinator(type));
-                return;
-            }
-
-            ensureNotCombinator();
-
-            tokens.add(combinator(type));
-        }
-
-        void addSpecialAttribute(String name, int action) {
-            tokens.add(attribute(
-                    name,
-                    action,
-                    getName(1),
-                    IGNORE_CASE_QUIRKS,
-                    null)
-            );
-        }
-
-        void finalizeSubselector() {
-            if (isDescendant(lastToken())) {
-                tokens.remove(tokens.size()-1);
-            }
-
-            if (isCombinator(lastToken())) {
-                throw new ParserException(selector + " is not a valid selector");
-            }
-
-            if (tokens.isEmpty()) {
-                throw new ParserException("Empty sub-selector");
-            }
-
-            subselects.add(tokens);
-        }
-
-        int parse() {
-            stripWhitespace(0);
-
-            if (selectorLength == selectorIndex) {
-                return selectorIndex;
-            }
-
-            loop:
-            while (selectorIndex < selectorLength) {
-                var firstChar = charAt(selectorIndex);
-                switch (firstChar) {
-                    // whitespace
-                    case 9: // tab
-                    case 10: // newline
-                    case 12: // formfeed
-                    case 13: // carriage return
-                    case 32: // space
-                    {
-                        if (tokens.isEmpty() || !isDescendant(lastToken())) {
-                            ensureNotCombinator();
-                            tokens.add(combinator(CT_DESCENDANT));
-                        }
-                        stripWhitespace(1);
-                        break;
-                    }
-                    // Traversals
-                    case '>': // GreaterThan
-                    {
-                        addTraversal(CT_CHILD);
-                        stripWhitespace(1);
-                        break;
-                    }
-                    case '<': // LessThan
-                    {
-                        addTraversal(CT_PARENT);
-                        stripWhitespace(1);
-                        break;
-                    }
-                    case '~': //Tilde
-                    {
-                        addTraversal(CT_SIBLING);
-                        stripWhitespace(1);
-                        break;
-                    }
-                    case '+': //Plus
-                    {
-                        addTraversal(CT_ADJACENT);
-                        stripWhitespace(1);
-                        break;
-                    }
-                    // Special attribute selectors: .class, #id
-                    case '.': //Period
-                    {
-                        addSpecialAttribute("class", ATTR_ACTION_ELEMENT);
-                        break;
-                    }
-                    case '#': //Hash
-                    {
-                        addSpecialAttribute("id", ATTR_ACTION_EQUALS);
-                        break;
-                    }
-                    case '[': // LeftSquareBracket
-                    {
-                        stripWhitespace(1);
-                        String name;
-                        String namespace = null;
-
-                        if (charAtIsEqual(selectorIndex, '|')) { // Pipe
-                            // Equivalent to no namespace
-                            name = getName(1);
-                        } else if (selector.startsWith("*|", selectorIndex)) {
-                            namespace = "*";
-                            name = getName(2);
-                        } else {
-                            name = getName(0);
-
-                            if (charAtIsEqual(selectorIndex, '|') /* Pipe */ && !charAtIsEqual(selectorIndex + 1, '=') /* Equal */) {
-                                namespace = name;
-                                name = getName(1);
-                            }
-                        }
-
-                        // Support unescaped colons in attribute names (e.g., xml:lang)
-                        while (selector.charAt(selectorIndex) == ':') {
-                            name = name + ":" + getName(1);
-                        }
-
-                        stripWhitespace(0);
-                        // Determine comparison operation
-                        int action = ATTR_ACTION_EXISTS;
-                        int possibleAction = getActionTypes(charAt(selectorIndex));
-                        if (possibleAction != -1) {
-                            action = possibleAction;
-                            if (!charAtIsEqual(selectorIndex + 1, '=')) {
-                                throw new ParserException("Expected '='");
-                            }
-
-                            stripWhitespace(2);
-                        } else if (charAtIsEqual(selectorIndex, '=')) {
-                            action = ATTR_ACTION_EQUALS;
-                            stripWhitespace(1);
-                        }
-
-                        if (action != ATTR_ACTION_EXISTS && charAtIsEqual(selectorIndex, ']')) {
-                            throw new ParserException(selector + " is not a valid selector");
-                        }
-
-                        String value = "";
-                        int ignoreCase = IGNORE_CASE_UNKNOWN;
-
-                        if (action != ATTR_ACTION_EXISTS) {
-                            if (isQuote(charAt(selectorIndex))) {
-                                char quote = charAt(selectorIndex);
-                                selectorIndex += 1;
-                                int sectionStart = selectorIndex;
-                                while (selectorIndex < selectorLength && charAt(selectorIndex) != quote) {
-                                    selectorIndex +=
-                                            // Skip next character if it is escaped
-                                            charAt(selectorIndex) == '\\' ? 2 : 1;
-                                }
-                                if (charAt(selectorIndex) != quote) {
-                                    throw new ParserException("Attribute value didn't end");
-                                }
-                                value = unescapeCSS(selector.substring(sectionStart, selectorIndex));
-                                selectorIndex += 1;
-                            } else {
-                                int valueStart = selectorIndex;
-                                while (selectorIndex < selectorLength && !Common.isTabLfFfCrOrSpace(charAt(selectorIndex)) && charAt(selectorIndex) != ']') {
-                                    selectorIndex +=
-                                            // Skip next character if it is escaped
-                                            charAt(selectorIndex) == '\\' ? 2 : 1;
-                                }
-
-                                value = unescapeCSS(selector.substring(valueStart, selectorIndex));
-                            }
-
-                            stripWhitespace(0);
-                            switch (charAt(selectorIndex) | 0x20) {
-                                // If the forceIgnore flag is set (either 'i' or 's'), use that value
-                                case 'i': {
-                                    ignoreCase = IGNORE_CASE_TRUE;
-                                    stripWhitespace(1);
-                                    break;
-                                }
-                                case 's': {
-                                    ignoreCase = IGNORE_CASE_FALSE;
-                                    stripWhitespace(1);
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (!charAtIsEqual(selectorIndex, ']')) {
-                            throw new ParserException("Attribute selector didn't terminate");
-                        }
-
-                        selectorIndex += 1;
-                        tokens.add(attribute(name, action, value, ignoreCase, namespace));
-                        break;
-                    }
-                    case ':': {
-                        if (charAtIsEqual(selectorIndex + 1, ':')) {
-                            String name = Common.convertToAsciiLowerCase(getName(2));
-                            String data = charAtIsEqual(selectorIndex, '(') ? unescapeCSS(readValueWithParenthesis()) : null;
-                            tokens.add(pseudoElement(name, data));
-                            break;
-                        }
-
-                        String name = Common.convertToAsciiLowerCase(getName(1));
-                        if (isPseudosToPseudoElements(name)) {
-                            tokens.add(pseudoElement(name, null));
-                            break;
-                        }
-
-                        String data = null;
-                        List<List<CssSelector>> subselectors = null;
-                        if (charAtIsEqual(selectorIndex, '(')) {
-                            if (isUnpackPseudos(name)) {
-                                if (canCharAt(selectorIndex + 1) && isQuote(charAt(selectorIndex + 1))) {
-                                    throw new ParserException("Pseudo-selector " + name + " cannot be quoted");
-                                }
-
-                                subselectors = new ArrayList<>();
-                                boolean forgiving = "is".equals(name) || "where".equals(name);
-                                selectorIndex = new ParseSelector(subselectors, selector, selectorIndex + 1, depth + 1, forgiving).parse();
-                                if (!charAtIsEqual(selectorIndex, ')')) {
-                                    throw new ParserException("Missing closing parenthesis in :" + name + " (" + selector + ")");
-                                }
-                                selectorIndex += 1;
-                            } else {
-                                String value = readValueWithParenthesis();
-                                if (("contains".equals(name) || "icontains".equals(name)) && value.length() >= 2) {
-                                    char quot = value.charAt(0);
-                                    if (quot == value.charAt(value.length() - 1) && isQuote(quot)) {
-                                        value = value.substring(1, value.length() - 1);
-                                    }
-                                }
-                                data = unescapeCSS(value);
-                            }
-                        }
-                        tokens.add(pseudo(name, data, subselectors));
-                        break;
-                    }
-                    case ',': {
-                        finalizeSubselector();
-                        tokens = new ArrayList<>();
-                        stripWhitespace(1);
-                        break;
-                    }
-                    default: {
-                        if (selector.startsWith("/*", selectorIndex)) {
-                            int endIndex = selector.indexOf("*/", selectorIndex + 2);
-                            selectorIndex = endIndex < 0 ? selectorLength : endIndex + 2;
-                            // Remove whitespace (also after a combinator)
-                            if (tokens.isEmpty() || isCombinator(lastToken())) {
-                                stripWhitespace(0);
-                            }
-
-                            break;
-                        }
-                        String namespace = null;
-                        String name;
-                        boolean universal = false;
-                        if (firstChar == '*') {
-                            selectorIndex += 1;
-                            universal = true;
-                            name = "*";
-                        } else if (firstChar == '|') {
-                            name = "";
-                            if (charAtIsEqual(selectorIndex + 1, '|')) {
-                                addTraversal(CT_COLUMN_COMBINATOR);
-                                stripWhitespace(2);
-                                break;
-                            }
-                        } else if (RE_NAME.matcher(selector.substring(selectorIndex)).find()) {
-                            name = getName(0);
-                        } else {
-                            break loop;
-                        }
-                        if (charAtIsEqual(selectorIndex, '|') && !charAtIsEqual(selectorIndex + 1, '|')) {
-                            namespace = name;
-                            if (charAt(selectorIndex + 1) == '*') {
-                                name = "*";
-                                universal = true;
-                                selectorIndex += 2;
-                            } else {
-                                name = getName(1);
-                                universal = false;
-                            }
-                        }
-                        // type or universal selector can only come first
-                        var ltoken = lastToken();
-                        if (ltoken != null && !isCombinator(ltoken)) {
-                            throw new ParserException(selector + " is not a valid selector");
-                        }
-                        tokens.add(universal ? universal(namespace) : tag(name, namespace));
-                    }
-                }
-            }
-
-            finalizeSubselector();
-            return selectorIndex;
-        }
-
-
-        private boolean charAtIsEqual(int i, char toCompare) {
-            return i < selectorLength && selector.charAt(i) == toCompare;
-        }
-
-        private char charAt(int idx) {
-            if (idx < selectorLength) {
-                return selector.charAt(idx);
-            }
-            throw new ParserException(selector + " is not a valid selector");
-        }
-
-        private boolean canCharAt(int i) {
-            return i < selectorLength;
-        }
+        return p;
     }
 
-    //
+    private static String unescapeCSS(String s, int start, int end) {
+        int idx = s.indexOf('\\', start);
+        if (idx < 0 || idx >= end) {
+            return s.substring(start, end);
+        }
+        StringBuilder sb = new StringBuilder(end - start);
+        int last = start;
+        while (idx >= 0 && idx < end) {
+            sb.append(s, last, idx);
+            int next = idx + 1;
+            if (next >= end) {
+                sb.append('\\');
+                last = end;
+                break;
+            }
+            char c = s.charAt(next);
+            if (Common.isASCIIHexDigit(c)) {
+                int p = scanHexEnd(s, next, end);
+                int cp = Integer.parseInt(s, next, p, 16);
+                if (p < end && isRegexSpace(s.charAt(p))) {
+                    p++;
+                }
+                if (cp == 0 || (cp >= 0xd800 && cp <= 0xdfff) || cp > 0x10ffff) {
+                    sb.append('\ufffd');
+                } else {
+                    sb.appendCodePoint(cp);
+                }
+                last = p;
+            } else if (isRegexSpace(c) || !isLineTerminator(c)) {
+                sb.append(c);
+                last = next + 1;
+            } else {
+                sb.append('\\');
+                last = next;
+            }
+            idx = s.indexOf('\\', last);
+        }
+        sb.append(s, last, end);
+        return sb.toString();
+    }
+
+    private static int skipWs(String s, int i, int len) {
+        while (i < len && Common.isTabLfFfCrOrSpace(s.charAt(i))) {
+            i++;
+        }
+        return i;
+    }
+
+    private void stripWs(int offset) {
+        pos = skipWs(selector, pos + offset, len);
+    }
+
+    private char charAt(int idx) {
+        if (idx < len) {
+            return selector.charAt(idx);
+        }
+        throw invalid("Invalid selector");
+    }
+
+    private boolean matchChar(int idx, char c) {
+        return idx < len && selector.charAt(idx) == c;
+    }
+
+    private int scanNameTail(int p) {
+        while (p < len) {
+            char c = selector.charAt(p);
+            if (c == '\\') {
+                int next = p + 1;
+                if (next >= len) {
+                    break;
+                }
+                char esc = selector.charAt(next);
+                if (Common.isASCIIHexDigit(esc)) {
+                    p = scanHexEnd(selector, next, len);
+                    if (p < len && isRegexSpace(selector.charAt(p))) {
+                        p++;
+                    }
+                } else if (!isLineTerminator(esc)) {
+                    p += 2;
+                } else {
+                    break;
+                }
+            } else if (Common.isAlphaNumericASCII(c) || c == '_' || c == '-' || c >= 0x80) {
+                p++;
+            } else {
+                break;
+            }
+        }
+        return p;
+    }
+
+    private int scanNameEnd(int start) {
+        if (start >= len) {
+            return -1;
+        }
+        int end = scanNameTail(start);
+        if (end > start) {
+            return end;
+        }
+        char c = selector.charAt(start);
+        if (c != '#' && c != '.' && c != '\\' && c != '=' && !isRegexSpace(c)) {
+            end = scanNameTail(start + 1);
+            if (end > start + 1) {
+                return end;
+            }
+        }
+        return -1;
+    }
+
+    private String getName(int offset) {
+        int start = pos + offset;
+        int end = scanNameEnd(start);
+        if (end < 0) {
+            throw invalid("Expected name");
+        }
+        pos = end;
+        return unescapeCSS(selector, start, end);
+    }
+
+    private String readParenValue() {
+        int start = ++pos;
+        char quote = 0;
+        for (int depth = 1; pos < len; pos++) {
+            char c = selector.charAt(pos);
+            if (c == '\\') {
+                pos++;
+            } else if (quote != 0) {
+                if (c == quote) {
+                    quote = 0;
+                }
+            } else if (isQuote(c)) {
+                quote = c;
+            } else if (c == '(') {
+                depth++;
+            } else if (c == ')' && --depth == 0) {
+                return selector.substring(start, pos++);
+            }
+        }
+        throw invalid("Parenthesis not matched");
+    }
+
+    private static CssSelector last(List<CssSelector> tokens) {
+        return tokens.isEmpty() ? null : tokens.get(tokens.size() - 1);
+    }
+
+    private static void addTraversal(List<CssSelector> tokens, int type) {
+        if (isDescendant(last(tokens))) {
+            tokens.set(tokens.size() - 1, combinator(type));
+            return;
+        }
+        if (isCombinator(last(tokens))) {
+            throw invalid("Did not expect successive combinators");
+        }
+        tokens.add(combinator(type));
+    }
+
+    private void finalizeSubselector(List<List<CssSelector>> subselects, List<CssSelector> tokens, int depth) {
+        if (isDescendant(last(tokens))) {
+            tokens.remove(tokens.size() - 1);
+        }
+        if (tokens.isEmpty()) {
+            throw invalid("Empty sub-selector");
+        }
+        if (isCombinator(last(tokens)) || (depth == 0 && isCombinator(tokens.get(0)))) {
+            throw invalid("Invalid selector");
+        }
+        subselects.add(tokens);
+    }
+
+    private void parse(List<List<CssSelector>> subselects, int depth) {
+        if (depth > 256) {
+            throw invalid(new StringBuilder("Selector is nested too deeply, max 256, current ").append(depth).toString());
+        }
+        stripWs(0);
+        if (pos == len) {
+            return;
+        }
+
+        List<CssSelector> tokens = new ArrayList<>();
+        while (pos < len) {
+            char c = selector.charAt(pos);
+            if (Common.isTabLfFfCrOrSpace(c)) {
+                if (tokens.isEmpty() || !isDescendant(last(tokens))) {
+                    if (isCombinator(last(tokens))) {
+                        throw invalid("Did not expect successive combinators");
+                    }
+                    tokens.add(combinator(CT_DESCENDANT));
+                }
+                stripWs(1);
+                continue;
+            }
+            int ct = ">~+<".indexOf(c);
+            if (ct >= 0) {
+                addTraversal(tokens, ct == 3 ? CT_PARENT : ct);
+                stripWs(1);
+                continue;
+            }
+            if (c == '.') {
+                tokens.add(attribute("class", ATTR_ACTION_ELEMENT, getName(1), IGNORE_CASE_QUIRKS, null));
+            } else if (c == '#') {
+                tokens.add(attribute("id", ATTR_ACTION_EQUALS, getName(1), IGNORE_CASE_QUIRKS, null));
+            } else if (c == '[') {
+                tokens.add(parseAttribute());
+            } else if (c == ':') {
+                tokens.add(parsePseudo(depth));
+            } else if (c == ',') {
+                finalizeSubselector(subselects, tokens, depth);
+                tokens = new ArrayList<>();
+                stripWs(1);
+            } else if (c == '/' && matchChar(pos + 1, '*')) {
+                int end = selector.indexOf("*/", pos + 2);
+                pos = end < 0 ? len : end + 2;
+                if (tokens.isEmpty() || isCombinator(last(tokens))) {
+                    stripWs(0);
+                }
+            } else {
+                String namespace = null;
+                String name;
+                boolean universal = false;
+                if (c == '*') {
+                    pos++;
+                    universal = true;
+                    name = "*";
+                } else if (c == '|') {
+                    if (matchChar(pos + 1, '|')) {
+                        addTraversal(tokens, CT_COLUMN_COMBINATOR);
+                        stripWs(2);
+                        continue;
+                    }
+                    name = "";
+                } else {
+                    int nameEnd = scanNameEnd(pos);
+                    if (nameEnd < 0) {
+                        break;
+                    }
+                    name = unescapeCSS(selector, pos, nameEnd);
+                    pos = nameEnd;
+                }
+                if (matchChar(pos, '|') && !matchChar(pos + 1, '|')) {
+                    namespace = name;
+                    if (charAt(pos + 1) == '*') {
+                        universal = true;
+                        pos += 2;
+                    } else {
+                        name = getName(1);
+                        universal = false;
+                    }
+                }
+                CssSelector prev = last(tokens);
+                if (prev != null && !isCombinator(prev)) {
+                    throw invalid("Invalid selector");
+                }
+                tokens.add(universal ? universal(namespace) : tag(name, namespace));
+            }
+        }
+        finalizeSubselector(subselects, tokens, depth);
+    }
+
+    private CssSelector parseAttribute() {
+        stripWs(1);
+        String name;
+        String namespace = null;
+        if (matchChar(pos, '|')) {
+            name = getName(1);
+        } else if (matchChar(pos, '*') && matchChar(pos + 1, '|')) {
+            namespace = "*";
+            name = getName(2);
+        } else {
+            name = getName(0);
+            if (matchChar(pos, '|') && !matchChar(pos + 1, '=')) {
+                namespace = name;
+                name = getName(1);
+            }
+        }
+        while (matchChar(pos, ':')) {
+            name = new StringBuilder(name).append(':').append(getName(1)).toString();
+        }
+        stripWs(0);
+
+        int action = ATTR_ACTION_EXISTS;
+        char c = charAt(pos);
+        int idx = "^$*!|~".indexOf(c);
+        if (idx >= 0) {
+            action = idx + 2;
+            if (!matchChar(pos + 1, '=')) {
+                throw invalid("Expected '='");
+            }
+            stripWs(2);
+        } else if (c == '=') {
+            action = ATTR_ACTION_EQUALS;
+            stripWs(1);
+        }
+
+        if (action != ATTR_ACTION_EXISTS && matchChar(pos, ']')) {
+            throw invalid("Invalid selector");
+        }
+
+        String value = "";
+        int ignoreCase = IGNORE_CASE_UNKNOWN;
+        if (action != ATTR_ACTION_EXISTS) {
+            char first = charAt(pos);
+            if (isQuote(first)) {
+                int start = ++pos;
+                while (pos < len && selector.charAt(pos) != first) {
+                    pos += selector.charAt(pos) == '\\' ? 2 : 1;
+                }
+                if (charAt(pos) != first) {
+                    throw invalid("Attribute value didn't end");
+                }
+                value = unescapeCSS(selector, start, pos++);
+            } else {
+                int start = pos;
+                while (pos < len && !Common.isTabLfFfCrOrSpace(selector.charAt(pos)) && selector.charAt(pos) != ']') {
+                    pos += selector.charAt(pos) == '\\' ? 2 : 1;
+                }
+                value = unescapeCSS(selector, start, pos);
+            }
+            stripWs(0);
+            int flag = charAt(pos) | 0x20;
+            if (flag == 'i') {
+                ignoreCase = IGNORE_CASE_TRUE;
+                stripWs(1);
+            } else if (flag == 's') {
+                ignoreCase = IGNORE_CASE_FALSE;
+                stripWs(1);
+            }
+        }
+        if (!matchChar(pos, ']')) {
+            throw invalid("Attribute selector didn't terminate");
+        }
+        pos++;
+        return attribute(name, action, value, ignoreCase, namespace);
+    }
+
+    private CssSelector parsePseudo(int depth) {
+        if (matchChar(pos + 1, ':')) {
+            String name = Common.convertToAsciiLowerCase(getName(2));
+            String data = null;
+            if (matchChar(pos, '(')) {
+                String raw = readParenValue();
+                data = unescapeCSS(raw, 0, raw.length());
+            }
+            return pseudoElement(name, data);
+        }
+        String name = Common.convertToAsciiLowerCase(getName(1));
+        if ("before".equals(name) || "after".equals(name) || "first-line".equals(name) || "first-letter".equals(name)) {
+            return pseudoElement(name, null);
+        }
+        String data = null;
+        List<List<CssSelector>> subselectors = null;
+        if (matchChar(pos, '(')) {
+            if ("has".equals(name) || "not".equals(name) || "matches".equals(name)
+                    || "is".equals(name) || "where".equals(name) || "host".equals(name) || "host-context".equals(name)) {
+                if (pos + 1 < len && isQuote(selector.charAt(pos + 1))) {
+                    throw invalid("Pseudo-selector cannot be quoted");
+                }
+                subselectors = new ArrayList<>();
+                pos++;
+                parse(subselectors, depth + 1);
+                if (!matchChar(pos, ')')) {
+                    throw invalid("Missing closing parenthesis");
+                }
+                pos++;
+            } else {
+                String raw = readParenValue();
+                int start = 0;
+                int end = raw.length();
+                if (("contains".equals(name) || "icontains".equals(name)) && end >= 2) {
+                    char q = raw.charAt(0);
+                    if (q == raw.charAt(end - 1) && isQuote(q)) {
+                        start = 1;
+                        end--;
+                    }
+                }
+                data = unescapeCSS(raw, start, end);
+            }
+        }
+        return pseudo(name, data, subselectors);
+    }
+
+    private static int scanDigitsEnd(String s, int i, int len) {
+        while (i < len && Common.isASCIIDigit(s.charAt(i))) {
+            i++;
+        }
+        return i;
+    }
+
+    private static int parseClampedInt(String s, int start, int end) {
+        long v = 0;
+        for (int i = start; i < end; i++) {
+            v = Math.min(v * 10 + (s.charAt(i) - '0'), Integer.MAX_VALUE);
+        }
+        return (int) v;
+    }
 
     // Parses an an+b expression (or "even"/"odd") and returns { a, b } for the rule.
     static int[] parseNthAB(String expression) {
         String expr = Common.convertToAsciiLowerCase(expression.trim());
         if ("even".equals(expr)) {
-            return new int[] {2, 0};
+            return new int[]{2, 0};
         }
         if ("odd".equals(expr)) {
-            return new int[] {2, 1};
+            return new int[]{2, 1};
         }
-
-        int expressionLength = expr.length();
+        int len = expr.length();
+        if (len == 0) {
+            throw invalid("Invalid nth rule");
+        }
         int idx = 0;
-
-        if (expressionLength == 0) {
-            throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
-        }
-
         int sign = 1;
-        char c = expr.charAt(idx);
-        if (c == '-') {
-            sign = -1;
-            idx++;
-        } else if (c == '+') {
+        char c = expr.charAt(0);
+        if (c == '-' || c == '+') {
+            sign = c == '-' ? -1 : 1;
             idx++;
         }
-
-        int number = -1; // -1: no number
-        int start = idx;
-        long value = 0; // <- read as long, then clamp to int to avoid overflow
-        while (idx < expressionLength && (c = expr.charAt(idx)) >= '0' && c <= '9') {
-            value = Math.min(value * 10 + (c - '0'), Integer.MAX_VALUE);
-            idx++;
-        }
-        if (idx != start) {
-            number = (int) value;
-        }
+        int end = scanDigitsEnd(expr, idx, len);
+        int number = end == idx ? -1 : parseClampedInt(expr, idx, end);
+        idx = end;
 
         int a = 0;
-        if (idx < expressionLength && expr.charAt(idx) == 'n') {
-            idx++;
+        if (idx < len && expr.charAt(idx) == 'n') {
             a = sign * (number != -1 ? number : 1);
-            while (idx < expressionLength && Common.isTabLfFfCrOrSpace(expr.charAt(idx))) {
-                idx++;
-            }
-            if (idx < expressionLength) {
-                number = -1;
+            idx = skipWs(expr, idx + 1, len);
+            if (idx < len) {
                 c = expr.charAt(idx);
-                if (c == '-') {
-                    sign = -1;
-                    idx++;
-                } else if (c == '+') {
-                    sign = 1;
-                    idx++;
-                } else {
-                    throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
+                if (c != '-' && c != '+') {
+                    throw invalid("Invalid nth rule");
                 }
-                while (idx < expressionLength && Common.isTabLfFfCrOrSpace(expr.charAt(idx))) {
-                    idx++;
-                }
-                start = idx;
-                value = 0;
-                while (idx < expressionLength && (c = expr.charAt(idx)) >= '0' && c <= '9') {
-                    value = Math.min(value * 10 + (c - '0'), Integer.MAX_VALUE);
-                    idx++;
-                }
-                if (idx != start) {
-                    number = (int) value;
-                }
+                sign = c == '-' ? -1 : 1;
+                idx = skipWs(expr, idx + 1, len);
+                end = scanDigitsEnd(expr, idx, len);
+                number = end == idx ? -1 : parseClampedInt(expr, idx, end);
+                idx = end;
                 if (number == -1) {
-                    throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
+                    throw invalid("Invalid nth rule");
                 }
             } else {
                 sign = 0;
                 number = 0;
             }
         }
-
-        if (number == -1 || idx < expressionLength) {
-            throw new ParserException("n-th rule couldn't be parsed (" + expression + ")");
+        if (number == -1 || idx < len) {
+            throw invalid("Invalid nth rule");
         }
-        int b = sign * number;
-
-        return new int[] {a, b};
+        return new int[]{a, sign * number};
     }
 
     static IntPredicate parseNth(String expression) {
         int[] ab = parseNthAB(expression);
-        int a = ab[0];
-        int b = ab[1];
-        if (b < 0 && a <= 0) return (i) -> false;
-        if (a == -1) return (i) -> i <= b;
-        if (a == 0) return (i) -> i == b;
-        if (a == 1) return (i) -> i >= b;
-        int absA = Math.abs(a);
+        int a = ab[0], b = ab[1];
+        int absA = a == 0 ? 1 : Math.abs(a);
         int bMod = Math.floorMod(b, absA);
-        return a > 1
-                ? (i) -> i >= b && i % absA == bMod
-                : (i) -> i <= b && i % absA == bMod;
+        return i -> i > 0 && (a == 0 ? i == b : (a > 0 ? i >= b : i <= b) && i % absA == bMod);
     }
 }
