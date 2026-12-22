@@ -19,12 +19,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.*;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.IntPredicate;
 
 abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
 
-
-    private List<BiPredicate<SelectableNode<T>, SelectableNode<T>>> matchers = new ArrayList<>();
+    private final List<CSS.CssSelector> matchers = new ArrayList<>();
     private final Function<T, SelectableNode<T>> wrapper;
     private final Function<SelectableNode<T>, T> unwrapper;
     protected final Map<String, String> nameSpaceAlias;
@@ -40,23 +41,15 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R element(String name, String namespace) {
-        return element(name, namespace, "*".equals(name));
+        return add("*".equals(name) ? CSS.universal(namespace) : CSS.tag(name, namespace));
     }
 
-    private R element(String name, String namespace, boolean anyName) {
-        String namespaceToMatch = Common.isEmpty(namespace)
-                ? null
-                : nameSpaceAlias.getOrDefault(namespace, namespace);
-        boolean anyNamespace = "*".equals(namespaceToMatch);
-        var toLowerCasedName = Common.convertToAsciiLowerCase(name);
-        matchers.add((node, base) -> node instanceof SelectableElement<?> ce &&
-                (anyName || toLowerCasedName.equals(Common.convertToAsciiLowerCase(ce.getNodeName())))
-                && (anyNamespace || Objects.equals(namespaceToMatch, ce.getNamespaceURI())));
-        return inst();
+    public R universal() {
+        return element("*");
     }
 
     public R hasClass(String value) {
-        return attrMatch("class", value, null, false, CSS.ATTR_ACTION_ELEMENT, false);
+        return addAttr("class", CSS.ATTR_ACTION_ELEMENT, value, CSS.IGNORE_CASE_QUIRKS);
     }
 
     public R hasClass(String value, String... others) {
@@ -70,126 +63,72 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R id(String value) {
-        return attrMatch("id", value, null, false, CSS.ATTR_ACTION_EQUALS, false);
+        return addAttr("id", CSS.ATTR_ACTION_EQUALS, value, CSS.IGNORE_CASE_QUIRKS);
     }
 
     public R attr(String name) {
-        return attr(name, null);
-    }
-
-    private R attr(String name, String namespace) {
-        return attrMatch(name, null, namespace, false, CSS.ATTR_ACTION_EXISTS);
-    }
-
-    private R attrMatch(String name, String value, String namespace, boolean ignoreCase, int action) {
-        return attrMatch(name, value, namespace, ignoreCase, action, true);
-    }
-
-    private R attrMatch(String name, String value, String namespace, boolean ignoreCase, int action,
-            boolean allowForeignNameCaseFallback) {
-        var valueToMatch = asciiLowerCase(value, ignoreCase);
-        var lowerCasedName = Common.convertToAsciiLowerCase(name);
-        var resolvedNamespace = namespace == null ? null : nameSpaceAlias.getOrDefault(namespace, namespace);
-        matchers.add((node, base) -> {
-            if (!(node instanceof SelectableElement<?> elem)) {
-                return false;
-            }
-            // TODO: check if we can simplify the logic...
-            var isHtml = Node.NAMESPACE_HTML.equals(elem.getNamespaceURI());
-            var localName = isHtml ? lowerCasedName : name;
-            if ("*".equals(resolvedNamespace)) {
-                for (var attr : elem.getAttributes()) {
-                    if (Objects.equals(localName, attr.getLocalName()) || (allowForeignNameCaseFallback && !isHtml && Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName())))) {
-                        String attrValue = attr.getValue();
-                        if (attrValue != null && attrValueMatch(action, attrValue, valueToMatch, ignoreCase)) {
-                            return true;
-                        }
-                    }
-                }
-                return false;
-            }
-            var attrValue = elem.getAttributeNS(resolvedNamespace, localName);
-            if (attrValue == null && !isHtml && allowForeignNameCaseFallback) {
-                for (var attr : elem.getAttributes()) {
-                    if (!Objects.equals(lowerCasedName, Common.convertToAsciiLowerCase(attr.getLocalName()))) {
-                        continue;
-                    }
-                    attrValue = elem.getAttributeNS(resolvedNamespace, attr.getLocalName());
-                    if (attrValue != null) {
-                        break;
-                    }
-                }
-            }
-            return attrValue != null && attrValueMatch(action, attrValue, valueToMatch, ignoreCase);
-        });
-        return inst();
+        return addAttr(name, CSS.ATTR_ACTION_EXISTS, null, CSS.IGNORE_CASE_UNKNOWN);
     }
 
     public R attrValEq(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_EQUALS);
+        return addAttr(name, CSS.ATTR_ACTION_EQUALS, value, CSS.IGNORE_CASE_UNKNOWN);
     }
 
     public R attrValInList(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_ELEMENT);
+        return addAttr(name, CSS.ATTR_ACTION_ELEMENT, value, CSS.IGNORE_CASE_UNKNOWN);
     }
 
     public R attrValStartWith(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_START);
+        return addAttr(name, CSS.ATTR_ACTION_START, value, CSS.IGNORE_CASE_UNKNOWN);
     }
 
     public R attrValEndWith(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_END);
+        return addAttr(name, CSS.ATTR_ACTION_END, value, CSS.IGNORE_CASE_UNKNOWN);
     }
 
     public R attrValContains(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_ANY);
+        return addAttr(name, CSS.ATTR_ACTION_ANY, value, CSS.IGNORE_CASE_UNKNOWN);
     }
 
     public R withDescendant() {
-        var ancestorMatcher = collectMatchers();
-        matchers.add((node, base) -> {
-            while (node.getParentNode() != null) {
-                node = wrapper.apply(node.getParentNode());
-                if (isElement(node) && ancestorMatcher.test(node, base)) {
-                    return true;
-                }
-            }
-            return false;
-        });
-        return inst();
+        return add(CSS.combinator(CSS.CT_DESCENDANT));
     }
 
     public R withChild() {
-        var rules = collectMatchers();
-        matchers.add((node, base) ->
-                node.getParentNode() != null
-                        && isElement(wrapper.apply(node.getParentNode()))
-                        && rules.test(wrapper.apply(node.getParentNode()), base));
-        return inst();
+        return add(CSS.combinator(CSS.CT_CHILD));
     }
 
     public R nextSibling() {
-        var rules = collectMatchers();
-        matchers.add((node, base) -> {
-            var previousElementSibling = wrapper.apply(node.getPreviousElementSibling());
-            return previousElementSibling != null && rules.test(previousElementSibling, base);
-        });
+        return add(CSS.combinator(CSS.CT_ADJACENT));
+    }
+
+    public R subsequentSibling() {
+        return add(CSS.combinator(CSS.CT_SIBLING));
+    }
+
+    public R isFirstChild() {
+        return add(CSS.internal("first-child"));
+    }
+
+    public R isFirstElementChild() {
+        return add(CSS.internal("first-element-child"));
+    }
+
+    public R isLastElementChild() {
+        return add(CSS.internal("last-element-child"));
+    }
+
+    public R isLastChild() {
+        return add(CSS.internal("last-child"));
+    }
+
+    private R add(CSS.CssSelector s) {
+        matchers.add(s);
         return inst();
     }
 
-    private BiPredicate<SelectableNode<T>, SelectableNode<T>> collectMatchers() {
-        var matcherToHandle = matchers;
-        matchers = new ArrayList<>();
-        return andMatchers(matcherToHandle);
-    }
-
-    BiPredicate<SelectableNode<T>, SelectableNode<T>> parseSelectorInstance(String selector) {
-        var res = CSS.parseSelector(selector).stream().map(l -> toBaseNodeMatcher(l, this::newInst)).toList();
-        return andMatchers(List.of(BaseSelector::isElement, res.size() == 1 ? res.get(0) : orMatchers(res)));
-    }
-
-    private BiPredicate<SelectableNode<T>, SelectableNode<T>> internalToMatcher() {
-        return matchers.size() == 1 ? matchers.get(0) : andMatchers(new ArrayList<>(matchers));
+    private R addAttr(String name, int action, String value, int ignoreCase) {
+        return add(CSS.attribute(name, action, value, ignoreCase, null));
     }
 
     /**
@@ -201,314 +140,331 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         if (matchers.isEmpty()) {
             throw new IllegalStateException("Can't build a matcher with no conditions");
         }
-        return new NodeMatcher<>(internalToMatcher());
+        var seq = new ArrayList<>(matchers);
+        return new NodeMatcher<>((node, base) -> evalSeq(seq, seq.size() - 1, node, base, false));
     }
 
     abstract R inst();
 
     abstract R newInst();
 
-    public R universal() {
-        return element("*");
+    BiPredicate<SelectableNode<T>, SelectableNode<T>> parseSelectorInstance(String selector) {
+        var parsed = CSS.parseSelector(selector);
+        validateList(parsed);
+        return (node, base) -> isElement(node) && evalOr(parsed, node, base, true);
     }
 
-    public R isFirstChild() {
-        matchers.add(this::isFirstChild);
-        return inst();
+    private static void validateList(List<List<CSS.CssSelector>> list) {
+        for (var seq : list) {
+            validateSeq(seq);
+        }
     }
 
-    public R isFirstElementChild() {
-        matchers.add(this::isFirstElementChild);
-        return inst();
-    }
-
-    public R isLastElementChild() {
-        matchers.add(this::isLastElementChild);
-        return inst();
-    }
-
-    public R isLastChild() {
-        matchers.add(this::isLastChild);
-        return inst();
-    }
-
-    public R subsequentSibling() {
-        var rules = collectMatchers();
-        matchers.add((node, base) -> {
-            var previousElementSibling = wrapper.apply(node.getPreviousElementSibling());
-            while(previousElementSibling != null) {
-                if (rules.test(previousElementSibling, base)) {
-                    return true;
+    private static void validateSeq(List<CSS.CssSelector> seq) {
+        for (var part : seq) {
+            int st = part.selectorType;
+            if (st == CSS.CssSelector.COMBINATOR) {
+                if (part.type < CSS.CT_CHILD || part.type > CSS.CT_DESCENDANT) {
+                    throw new ParserException("Combinator not supported");
                 }
-                previousElementSibling = wrapper.apply(previousElementSibling.getPreviousElementSibling());
-            }
-            return false;
-        });
-        return inst();
-    }
-
-    BiPredicate<SelectableNode<T>, SelectableNode<T>> toBaseNodeMatcher(List<CSS.CssSelector> selector, Supplier<BaseSelector<T, R>> stateSupplier) {
-        var res = stateSupplier.get();
-        for (var part : selector) {
-            if (part.selectorType == CSS.CssSelector.COMBINATOR) {
-                switch (part.type) {
-                    case CSS.CT_CHILD -> res.withChild();
-                    case CSS.CT_SIBLING -> res.subsequentSibling();
-                    case CSS.CT_ADJACENT -> res.nextSibling();
-                    case CSS.CT_DESCENDANT -> res.withDescendant();
-                    default -> throw new ParserException("Combinator " + part.selectorType + " is not supported");
+            } else if (st == CSS.CssSelector.ATTRIBUTE) {
+                if (part.type < CSS.ATTR_ACTION_EQUALS || part.type > CSS.ATTR_ACTION_ELEMENT) {
+                    throw new ParserException("AttributeSelector not supported");
                 }
-            } else if (part.selectorType == CSS.CssSelector.TAG) {
-                if (part.namespace == null || "*".equals(part.namespace)) {
-                    res.element(part.name, "*", false);
-                } else {
-                    res.element(part.name, part.namespace, false);
-                }
-            } else if (part.selectorType == CSS.CssSelector.ATTRIBUTE) {
-                if (part.type == CSS.ATTR_ACTION_EXISTS) {
-                    res.attr(part.name, part.namespace);
-                } else if (part.type >= CSS.ATTR_ACTION_EQUALS && part.type <= CSS.ATTR_ACTION_ELEMENT) {
-                    // IGNORE_CASE_QUIRKS marks the special attribute selectors emitted for .class / #id:
-                    res.attrMatch(part.name, part.value, part.namespace, part.ignoreCase == CSS.IGNORE_CASE_TRUE, part.type,
-                            part.ignoreCase != CSS.IGNORE_CASE_QUIRKS);
-                } else {
-                    throw new ParserException("AttributeSelector is not supported");
-                }
-            } else if (part.selectorType == CSS.CssSelector.INTERNAL && "base".equals(part.name)) {
-                res.matchers.add((node, base) -> base.isSameNode(unwrapper.apply(node)));
-            } else if (part.selectorType == CSS.CssSelector.PSEUDO) {
+            } else if (st == CSS.CssSelector.PSEUDO) {
                 String name = part.name;
-                boolean caseSensitive;
-                if (((caseSensitive = "contains".equals(name)) || "icontains".equals(name)) && part.value != null) {
-                    var valueToMatch = caseSensitive ? part.value : Common.convertToAsciiLowerCase(part.value);
-                    res.matchers.add((node, base) -> {
-                        if (!(node instanceof SelectableElement<?> e)) {
-                            return false;
-                        }
-                        var textContent = e.getTextContent();
-                        return textContent != null && (caseSensitive ? textContent : Common.convertToAsciiLowerCase(textContent)).contains(valueToMatch);
-                    });
-                } else if ("first-child".equals(name)) {
-                    res.matchers.add(this::isFirstElementChild);
-                } else if ("last-child".equals(name)) {
-                    res.matchers.add(this::isLastElementChild);
-                } else if ("empty".equals(name)) {
-                    res.matchers.add(this::isEmpty);
-                } else if ("only-child".equals(name)) {
-                    res.matchers.add(andMatchers(List.of(this::isFirstElementChild, this::isLastElementChild)));
-                } else if ("first-of-type".equals(name)) {
-                    res.matchers.add(res.ofTypeMatcher(false));
-                } else if ("last-of-type".equals(name)) {
-                    res.matchers.add(res.ofTypeMatcher(true));
-                } else if ("only-of-type".equals(name)) {
-                    res.matchers.add(andMatchers(List.of(res.ofTypeMatcher(false), res.ofTypeMatcher(true))));
-                } else if ("root".equals(name)) {
-                    res.matchers.add(this::isRoot);
-                } else if (("is".equals(name) || "where".equals(name) || "not".equals(name)) && part.subselectors != null) {
-                    var isMatchers = orMatchers(part.subselectors.stream().map((l) -> toBaseNodeMatcher(l, stateSupplier)).toList());
-                    var baseRule = res.collectMatchers();
-                    var mustMatch = !"not".equals(name);
-                    res.matchers.add((node, base) ->
-                            isElement(node) && baseRule.test(node, base) && isMatchers.test(node, base) == mustMatch
-                    );
+                if ((("contains".equals(name) || "icontains".equals(name)) && part.value != null)
+                        || "first-child".equals(name) || "last-child".equals(name)
+                        || "empty".equals(name) || "only-child".equals(name)
+                        || "first-of-type".equals(name) || "last-of-type".equals(name)
+                        || "only-of-type".equals(name) || "root".equals(name)) {
+                    continue;
+                }
+                if (("is".equals(name) || "where".equals(name) || "not".equals(name)) && part.subselectors != null) {
+                    validateList(part.subselectors);
                 } else if ("has".equals(name) && part.subselectors != null) {
-                    // see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_selectors/Selector_structure#relative_selector
-                    var hasMatchers = orMatchers(part.subselectors.stream().map(s -> {
+                    for (int j = 0; j < part.subselectors.size(); j++) {
+                        var s = part.subselectors.get(j);
+                        boolean hasComb = !s.isEmpty() && CSS.isCombinator(s.get(0));
+                        int comb = hasComb ? s.get(0).type : CSS.CT_DESCENDANT;
+                        if (comb < CSS.CT_CHILD || comb > CSS.CT_DESCENDANT) {
+                            throw new ParserException("Combinator not supported in :has");
+                        }
                         var r = new ArrayList<CSS.CssSelector>(s.size() + 2);
                         r.add(CSS.internal("base"));
-                        int comb = !s.isEmpty() && CSS.isCombinator(s.get(0)) ? s.get(0).type : -1;
-                        if (comb == -1) {
-                            comb = CSS.CT_DESCENDANT;
+                        if (!hasComb) {
                             r.add(CSS.combinator(comb));
                         }
                         r.addAll(s);
-                        var nm = toBaseNodeMatcher(r, stateSupplier);
-                        return switch (comb) {
-                            case CSS.CT_CHILD, CSS.CT_DESCENDANT -> (BiPredicate<SelectableNode<T>, SelectableNode<T>>) (node, base) -> node.getAllNodesMatchingAsStream(new NodeMatcher<>(nm), true, unwrapper.apply(base)).count() == 1;
-                            case CSS.CT_SIBLING, CSS.CT_ADJACENT -> (BiPredicate<SelectableNode<T>, SelectableNode<T>>) (node, base) -> {
-                                var parent = node.getParentNode();
-                                if (parent == null) {
-                                    return false;
-                                }
-                                return wrapper.apply(parent).getAllNodesMatchingAsStream(new NodeMatcher<>(nm), true, unwrapper.apply(base)).count() == 1;
-                            };
-                            default -> throw new ParserException("Combinator " + comb + " is not supported in :has");
-                        };
-                    }).toList());
-                    var baseRule = res.collectMatchers();
-                    res.matchers.add((node, base) -> baseRule.test(node, base) && hasMatchers.test(node, node));
-                } else if (("nth-child".equals(name) || "nth-last-child".equals(name)) && part.value != null) {
-                    res.matchers.add(res.nthMatcher(CSS.parseNth(part.value), "nth-last-child".equals(name), false));
-                } else if (("nth-of-type".equals(name) || "nth-last-of-type".equals(name)) && part.value != null) {
-                    res.matchers.add(res.nthMatcher(CSS.parseNth(part.value), "nth-last-of-type".equals(name), true));
+                        validateSeq(r);
+                        part.subselectors.set(j, r);
+                    }
+                } else if (part.value != null && ("nth-child".equals(name) || "nth-last-child".equals(name)
+                        || "nth-of-type".equals(name) || "nth-last-of-type".equals(name))) {
+                    part.nth = CSS.parseNth(part.value);
                 } else {
-                    throw new ParserException("PseudoSelector '" + name + "' is not supported");
+                    throw new ParserException("PseudoSelector not supported");
                 }
-            } else if (part.selectorType == CSS.CssSelector.UNIVERSAL) {
-                if (part.namespace == null || "*".equals(part.namespace)) {
-                    res.element("*");
-                } else {
-                    res.element("*", part.namespace);
-                }
-            } else {
-                throw new ParserException("Selector " + part.selectorType + " is not supported");
+            } else if (st != CSS.CssSelector.TAG && st != CSS.CssSelector.UNIVERSAL
+                    && !(st == CSS.CssSelector.INTERNAL && "base".equals(part.name))) {
+                throw new ParserException("Selector not supported");
             }
         }
-        return andMatchers(List.of(BaseSelector::isElement, res.internalToMatcher()));
     }
 
-    //
-    private boolean isFirstChild(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getParentNode() == null || node.isSameNode(wrapper.apply(node.getParentNode()).getFirstChild());
-    }
-
-    private boolean isFirstElementChild(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getParentNode() == null || node.isSameNode(wrapper.apply(node.getParentNode()).getFirstElementChild());
-    }
-
-    private boolean isLastChild(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getParentNode() == null || node.isSameNode(wrapper.apply(node.getParentNode()).getLastChild());
-    }
-
-    private boolean isLastElementChild(SelectableNode<T> node, SelectableNode<T> base) {
-        return node.getParentNode() == null || node.isSameNode(wrapper.apply(node.getParentNode()).getLastElementChild());
-    }
-
-    private static <T> boolean isElement(SelectableNode<T> node) {
-        return node.getNodeType() == Node.ELEMENT_NODE;
-    }
-
-    private static <T> boolean isElement(SelectableNode<T> node, SelectableNode<T> base) {
-        return isElement(node);
-    }
-
-    private boolean isRoot(SelectableNode<T> n, SelectableNode<T> base) {
-        return n.getParentNode() != null && isElement(n) && wrapper.apply(n.getParentNode()).getNodeType() == Node.DOCUMENT_NODE;
-    }
-
-    private BiPredicate<SelectableNode<T>, SelectableNode<T>> nthMatcher(IntPredicate idxPredicate, boolean reversedOrder, boolean ofType) {
-        return (node, base) -> {
-            if (node.getParentNode() == null) {
-                return idxPredicate.test(1);
-            }
-            var parentNode = wrapper.apply(node.getParentNode());
-            if (!parentNode.hasChildNodes()) {
-                return false;
-            }
-            var nodeList = parentNode.getChildNodes();
-            List<T> children = nodeList;
-            if (reversedOrder) {
-                int size = nodeList.size();
-                children = new Common.NodeList<>(size, (idx) -> nodeList.get(size - idx - 1));
-            }
-            int elemIdx = 0;
-            for (var child : children) {
-                var wrappedChild = wrapper.apply(child);
-                if (ofType ? isSameType(node, wrappedChild) : isElement(wrappedChild)) {
-                    elemIdx++;
-                    if (node.isSameNode(child)) {
-                        return idxPredicate.test(elemIdx);
-                    }
-                }
-            }
-            return false;
-        };
-    }
-
-    private static <T> boolean isSameType(SelectableNode<T> a, SelectableNode<T> b) {
-        return a.getNodeName().equals(b.getNodeName())
-                && a instanceof SelectableElement<?> ae && b instanceof SelectableElement<?> be
-                && Objects.equals(ae.getNamespaceURI(), be.getNamespaceURI());
-    }
-
-    private BiPredicate<SelectableNode<T>, SelectableNode<T>> ofTypeMatcher(boolean last) {
-        return (node, base) -> {
-            if (node.getParentNode() == null) {
+    private boolean evalOr(List<List<CSS.CssSelector>> list, SelectableNode<T> node, SelectableNode<T> base, boolean cssMode) {
+        for (var seq : list) {
+            if (isElement(node) && evalSeq(seq, seq.size() - 1, node, base, cssMode)) {
                 return true;
             }
-            var parentNode = wrapper.apply(node.getParentNode());
-            if (!parentNode.hasChildNodes()) {
+        }
+        return false;
+    }
+
+    private boolean evalSeq(List<CSS.CssSelector> tokens, int end, SelectableNode<T> node, SelectableNode<T> base, boolean cssMode) {
+        int i = end;
+        while (i >= 0) {
+            var part = tokens.get(i);
+            if (part.selectorType == CSS.CssSelector.COMBINATOR) {
+                break;
+            }
+            if (!evalToken(part, node, base, cssMode)) {
                 return false;
             }
-            var childNodes = parentNode.getChildNodes();
-            int size = childNodes.size();
-            for (int i = 0; i < size; i++) {
-                var child = childNodes.get(last ? size - i - 1 : i);
-                if (isSameType(node, wrapper.apply(child))) {
-                    return node.isSameNode(child);
+            i--;
+        }
+        if (i < 0) {
+            return true;
+        }
+        int comb = tokens.get(i).type;
+        int left = i - 1;
+        if (comb == CSS.CT_DESCENDANT) {
+            T parent = node.getParentNode();
+            while (parent != null) {
+                var wp = wrapper.apply(parent);
+                if (isElement(wp) && evalSeq(tokens, left, wp, base, cssMode)) {
+                    return true;
+                }
+                parent = wp.getParentNode();
+            }
+            return false;
+        }
+        if (comb == CSS.CT_CHILD) {
+            T parent = node.getParentNode();
+            if (parent == null) {
+                return false;
+            }
+            var wp = wrapper.apply(parent);
+            return isElement(wp) && evalSeq(tokens, left, wp, base, cssMode);
+        }
+        if (comb == CSS.CT_ADJACENT) {
+            T sib = node.getPreviousElementSibling();
+            return sib != null && evalSeq(tokens, left, wrapper.apply(sib), base, cssMode);
+        }
+        T sib = node.getPreviousElementSibling();
+        while (sib != null) {
+            var ws = wrapper.apply(sib);
+            if (evalSeq(tokens, left, ws, base, cssMode)) {
+                return true;
+            }
+            sib = ws.getPreviousElementSibling();
+        }
+        return false;
+    }
+
+    private boolean evalToken(CSS.CssSelector part, SelectableNode<T> node, SelectableNode<T> base, boolean cssMode) {
+        int st = part.selectorType;
+        if (st == CSS.CssSelector.TAG || st == CSS.CssSelector.UNIVERSAL) {
+            String rawNs = part.namespace;
+            String ns = Common.isEmpty(rawNs)
+                    ? (cssMode && rawNs == null ? "*" : null)
+                    : nameSpaceAlias.getOrDefault(rawNs, rawNs);
+            return node instanceof SelectableElement<?> ce
+                    && (st == CSS.CssSelector.UNIVERSAL || Common.asciiEqualsIgnoreCase(part.name, ce.getNodeName()))
+                    && ("*".equals(ns) || Objects.equals(ns, ce.getNamespaceURI()));
+        }
+        if (st == CSS.CssSelector.ATTRIBUTE) {
+            String ns = part.namespace == null ? null : nameSpaceAlias.getOrDefault(part.namespace, part.namespace);
+            return matchAttr(node, part.name, part.value, ns, part.ignoreCase == CSS.IGNORE_CASE_TRUE,
+                    part.type, part.ignoreCase != CSS.IGNORE_CASE_QUIRKS);
+        }
+        String name = part.name;
+        if (st == CSS.CssSelector.INTERNAL) {
+            if ("base".equals(name)) {
+                return base.isSameNode(unwrapper.apply(node));
+            }
+            return matchChildEdge(node, name);
+        }
+        // PSEUDO
+        if ("contains".equals(name) || "icontains".equals(name)) {
+            if (!(node instanceof SelectableElement<?> e)) {
+                return false;
+            }
+            String text = e.getTextContent();
+            boolean ic = name.charAt(0) == 'i';
+            return text != null && asciiLowerCase(text, ic).contains(asciiLowerCase(part.value, ic));
+        }
+        if ("first-child".equals(name)) {
+            return matchChildEdge(node, "first-element-child");
+        }
+        if ("last-child".equals(name)) {
+            return matchChildEdge(node, "last-element-child");
+        }
+        if ("only-child".equals(name)) {
+            return matchChildEdge(node, "first-element-child") && matchChildEdge(node, "last-element-child");
+        }
+        if ("empty".equals(name)) {
+            return isEmpty(node);
+        }
+        if ("root".equals(name)) {
+            T p = node.getParentNode();
+            return p != null && isElement(node) && wrapper.apply(p).getNodeType() == Node.DOCUMENT_NODE;
+        }
+        if ("first-of-type".equals(name)) {
+            return matchNth(node, null, false, true);
+        }
+        if ("last-of-type".equals(name)) {
+            return matchNth(node, null, true, true);
+        }
+        if ("only-of-type".equals(name)) {
+            return matchNth(node, null, false, true) && matchNth(node, null, true, true);
+        }
+        if ("is".equals(name) || "where".equals(name) || "not".equals(name)) {
+            return isElement(node) && evalOr(part.subselectors, node, base, true) == !"not".equals(name);
+        }
+        if ("has".equals(name)) {
+            for (var r : part.subselectors) {
+                int comb = r.get(1).type;
+                SelectableNode<T> root = node;
+                if (comb == CSS.CT_SIBLING || comb == CSS.CT_ADJACENT) {
+                    T p = node.getParentNode();
+                    if (p == null) {
+                        continue;
+                    }
+                    root = wrapper.apply(p);
+                }
+                var nm = new NodeMatcher<T>((n, b) -> isElement(n) && evalSeq(r, r.size() - 1, n, b, true));
+                if (root.getAllNodesMatchingAsStream(nm, true, unwrapper.apply(node)).count() == 1) {
+                    return true;
                 }
             }
             return false;
-        };
+        }
+        // nth-child / nth-last-child / nth-of-type / nth-last-of-type
+        return matchNth(node, part.nth, name.contains("-last-"), name.endsWith("-of-type"));
     }
 
-    private boolean isEmpty(SelectableNode<T> node, SelectableNode<T> base) {
+    private boolean matchChildEdge(SelectableNode<T> node, String which) {
+        T p = node.getParentNode();
+        if (p == null) {
+            return true;
+        }
+        var wp = wrapper.apply(p);
+        T target = "first-child".equals(which) ? wp.getFirstChild()
+                : "last-child".equals(which) ? wp.getLastChild()
+                : "first-element-child".equals(which) ? wp.getFirstElementChild()
+                : wp.getLastElementChild();
+        return node.isSameNode(target);
+    }
+
+    private boolean matchNth(SelectableNode<T> node, IntPredicate pred, boolean reversed, boolean ofType) {
+        T parent = node.getParentNode();
+        if (parent == null) {
+            return pred == null || pred.test(1);
+        }
+        var parentNode = wrapper.apply(parent);
+        if (!parentNode.hasChildNodes()) {
+            return false;
+        }
+        var children = parentNode.getChildNodes();
+        int size = children.size();
+        int elemIdx = 0;
+        for (int i = 0; i < size; i++) {
+            var child = children.get(reversed ? size - i - 1 : i);
+            var wrapped = wrapper.apply(child);
+            if (ofType ? isSameType(node, wrapped) : isElement(wrapped)) {
+                elemIdx++;
+                if (node.isSameNode(child)) {
+                    return pred == null ? elemIdx == 1 : pred.test(elemIdx);
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isEmpty(SelectableNode<T> node) {
         if (!node.hasChildNodes()) {
             return true;
         }
         for (var child : node.getChildNodes()) {
-            var wrappedChild = wrapper.apply(child);
-            var type = wrappedChild.getNodeType();
-            // CDATA = type 4
-            // entity references = type 5
-            if (isElement(wrappedChild)
-                || ((type == Node.TEXT_NODE || type == 4 || type == 5)
-                    && Common.notEmpty(wrappedChild.getTextContent()))) {
+            var wrapped = wrapper.apply(child);
+            int type = wrapped.getNodeType();
+            // CDATA = 4, entity reference = 5
+            if (type == Node.ELEMENT_NODE
+                    || ((type == Node.TEXT_NODE || type == 4 || type == 5)
+                    && Common.notEmpty(wrapped.getTextContent()))) {
                 return false;
             }
         }
         return true;
     }
 
-    private static <T> BiPredicate<SelectableNode<T>, SelectableNode<T>> orMatchers(List<BiPredicate<SelectableNode<T>, SelectableNode<T>>> BaseNodeMatchers) {
-        if (BaseNodeMatchers.size() == 1) {
-            return BaseNodeMatchers.get(0);
-        }
-        if (BaseNodeMatchers.size() == 2) {
-            var v1 = BaseNodeMatchers.get(0);
-            var v2 = BaseNodeMatchers.get(1);
-            return (node, base) -> v1.test(node, base) || v2.test(node, base);
-        }
-
-        return (node, base) -> {
-            for (var m : BaseNodeMatchers) {
-                if (m.test(node, base)) {
-                    return true;
-                }
-            }
-            return false;
-        };
+    private static boolean isElement(SelectableNode<?> node) {
+        return node.getNodeType() == Node.ELEMENT_NODE;
     }
 
-    private static <T> BiPredicate<SelectableNode<T>, SelectableNode<T>> andMatchers(List<BiPredicate<SelectableNode<T>, SelectableNode<T>>> BaseNodeMatchers) {
-        if (BaseNodeMatchers.size() == 1) {
-            return BaseNodeMatchers.get(0);
-        }
-        if (BaseNodeMatchers.size() == 2) {
-            var v1 = BaseNodeMatchers.get(0);
-            var v2 = BaseNodeMatchers.get(1);
-            return (node, base) -> v1.test(node, base) && v2.test(node, base);
-        }
-
-        return (node, base) -> {
-            for (var m : BaseNodeMatchers) {
-                if (!m.test(node, base)) {
-                    return false;
-                }
-            }
-            return true;
-        };
+    private static boolean isSameType(SelectableNode<?> a, SelectableNode<?> b) {
+        return a.getNodeName().equals(b.getNodeName())
+                && a instanceof SelectableElement<?> ae && b instanceof SelectableElement<?> be
+                && Objects.equals(ae.getNamespaceURI(), be.getNamespaceURI());
     }
 
     private static String asciiLowerCase(String value, boolean ignoreCase) {
         return ignoreCase && value != null ? Common.convertToAsciiLowerCase(value) : value;
     }
 
+    private static boolean matchAttr(SelectableNode<?> node, String name, String rawValue, String ns,
+            boolean ignoreCase, int action, boolean allowFallback) {
+        if (!(node instanceof SelectableElement<?> elem)) {
+            return false;
+        }
+        boolean isHtml = Node.NAMESPACE_HTML.equals(elem.getNamespaceURI());
+        String lowerName = Common.convertToAsciiLowerCase(name);
+        String localName = isHtml ? lowerName : name;
+        String valueToMatch = asciiLowerCase(rawValue, ignoreCase);
+        boolean fallback = allowFallback && !isHtml;
+        if ("*".equals(ns)) {
+            for (var attr : elem.getAttributes()) {
+                String an = attr.getLocalName();
+                if (Objects.equals(localName, an) || (fallback && Objects.equals(lowerName, Common.convertToAsciiLowerCase(an)))) {
+                    String av = attr.getValue();
+                    if (av != null && attrValueMatch(action, av, valueToMatch, ignoreCase)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        String av = elem.getAttributeNS(ns, localName);
+        if (av == null && fallback) {
+            for (var attr : elem.getAttributes()) {
+                String an = attr.getLocalName();
+                if (Objects.equals(lowerName, Common.convertToAsciiLowerCase(an))) {
+                    av = elem.getAttributeNS(ns, an);
+                    if (av != null) {
+                        break;
+                    }
+                }
+            }
+        }
+        return av != null && attrValueMatch(action, av, valueToMatch, ignoreCase);
+    }
+
     private static boolean attrValueMatch(int action, String attrValue, String valueToMatch, boolean ignoreCase) {
         if (action == CSS.ATTR_ACTION_EXISTS) {
             return true;
         }
-        var value = asciiLowerCase(attrValue, ignoreCase);
+        String value = asciiLowerCase(attrValue, ignoreCase);
         if (action == CSS.ATTR_ACTION_EQUALS) {
             return value.equals(valueToMatch);
         }
@@ -516,10 +472,10 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
             return !value.equals(valueToMatch);
         }
         if (action == CSS.ATTR_ACTION_HYPHEN) {
-            return value.equals(valueToMatch) || value.startsWith(valueToMatch + "-");
+            return value.equals(valueToMatch)
+                    || (value.startsWith(valueToMatch) && value.length() > valueToMatch.length() && value.charAt(valueToMatch.length()) == '-');
         }
-        // an empty value never match, by spec https://www.w3.org/TR/selectors-4/#attribute-representation
-        // for start / end / contains(any)
+        // an empty value never matches for start / end / contains(any) / element
         if (Common.isEmpty(value) || Common.isEmpty(valueToMatch)) {
             return false;
         }
@@ -542,5 +498,4 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         }
         return false;
     }
-
 }

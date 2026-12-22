@@ -73,6 +73,7 @@ final class CSS {
         final List<List<CssSelector>> subselectors;
         final int type;
         final int ignoreCase;
+        IntPredicate nth;
 
         private CssSelector(int selectorType, String name, String namespace, String value, List<List<CssSelector>> subselectors, int type, int ignoreCase) {
             this.selectorType = selectorType;
