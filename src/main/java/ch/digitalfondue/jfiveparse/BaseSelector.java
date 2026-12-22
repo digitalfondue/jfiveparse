@@ -220,23 +220,23 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         }
     }
 
-    private boolean evalOr(List<List<CSS.CssSelector>> list, SelectableNode<T> node, SelectableNode<T> base, boolean cssMode) {
+    private boolean evalOr(List<List<CSS.CssSelector>> list, SelectableNode<T> node, SelectableNode<T> base, boolean defaultToAnyNamespace) {
         for (var seq : list) {
-            if (isElement(node) && evalSeq(seq, seq.size() - 1, node, base, cssMode)) {
+            if (isElement(node) && evalSeq(seq, seq.size() - 1, node, base, defaultToAnyNamespace)) {
                 return true;
             }
         }
         return false;
     }
 
-    private boolean evalSeq(List<CSS.CssSelector> tokens, int end, SelectableNode<T> node, SelectableNode<T> base, boolean cssMode) {
+    private boolean evalSeq(List<CSS.CssSelector> list, int end, SelectableNode<T> node, SelectableNode<T> base, boolean defaultToAnyNamespace) {
         int i = end;
         while (i >= 0) {
-            var part = tokens.get(i);
+            var part = list.get(i);
             if (part.selectorType == CSS.CssSelector.COMBINATOR) {
                 break;
             }
-            if (!evalToken(part, node, base, cssMode)) {
+            if (!evalSingleSelector(part, node, base, defaultToAnyNamespace)) {
                 return false;
             }
             i--;
@@ -244,13 +244,13 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         if (i < 0) {
             return true;
         }
-        int comb = tokens.get(i).type;
+        int comb = list.get(i).type;
         int left = i - 1;
         if (comb == CSS.CT_DESCENDANT) {
             T parent = node.getParentNode();
             while (parent != null) {
                 var wp = wrapper.apply(parent);
-                if (isElement(wp) && evalSeq(tokens, left, wp, base, cssMode)) {
+                if (isElement(wp) && evalSeq(list, left, wp, base, defaultToAnyNamespace)) {
                     return true;
                 }
                 parent = wp.getParentNode();
@@ -263,16 +263,16 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
                 return false;
             }
             var wp = wrapper.apply(parent);
-            return isElement(wp) && evalSeq(tokens, left, wp, base, cssMode);
+            return isElement(wp) && evalSeq(list, left, wp, base, defaultToAnyNamespace);
         }
         if (comb == CSS.CT_ADJACENT) {
             T sib = node.getPreviousElementSibling();
-            return sib != null && evalSeq(tokens, left, wrapper.apply(sib), base, cssMode);
+            return sib != null && evalSeq(list, left, wrapper.apply(sib), base, defaultToAnyNamespace);
         }
         T sib = node.getPreviousElementSibling();
         while (sib != null) {
             var ws = wrapper.apply(sib);
-            if (evalSeq(tokens, left, ws, base, cssMode)) {
+            if (evalSeq(list, left, ws, base, defaultToAnyNamespace)) {
                 return true;
             }
             sib = ws.getPreviousElementSibling();
@@ -280,12 +280,12 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         return false;
     }
 
-    private boolean evalToken(CSS.CssSelector part, SelectableNode<T> node, SelectableNode<T> base, boolean cssMode) {
+    private boolean evalSingleSelector(CSS.CssSelector part, SelectableNode<T> node, SelectableNode<T> base, boolean defaultToAnyNamespace) {
         int st = part.selectorType;
         if (st == CSS.CssSelector.TAG || st == CSS.CssSelector.UNIVERSAL) {
             String rawNs = part.namespace;
             String ns = Common.isEmpty(rawNs)
-                    ? (cssMode && rawNs == null ? "*" : null)
+                    ? (defaultToAnyNamespace && rawNs == null ? "*" : null)
                     : nameSpaceAlias.getOrDefault(rawNs, rawNs);
             return node instanceof SelectableElement<?> ce
                     && (st == CSS.CssSelector.UNIVERSAL || Common.asciiEqualsIgnoreCase(part.name, ce.getNodeName()))
