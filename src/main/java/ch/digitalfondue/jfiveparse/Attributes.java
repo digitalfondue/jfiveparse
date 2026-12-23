@@ -82,16 +82,20 @@ public final class Attributes implements Iterable<AttributeNode> {
     }
 
     void setOwnerElement(Element ownerElement) {
-        this.ownerElement = ownerElement;
+        // validate ownership
+        checkOwner(this.ownerElement, ownerElement);
         for (int i = 0; i < count; i++) {
             var attr = attributeAt(i);
-            checkOwner(attr);
-            attr.ownerElement = ownerElement;
+            checkOwner(attr.ownerElement, ownerElement);
+        }
+        this.ownerElement = ownerElement;
+        for (int i = 0; i < count; i++) {
+            attributeAt(i).ownerElement = ownerElement;
         }
     }
 
-    private void checkOwner(AttributeNode attribute) {
-        if (attribute.ownerElement != null && attribute.ownerElement != ownerElement) {
+    private static void checkOwner(Element targetOwner, Element currentOwner) {
+        if (targetOwner != null && targetOwner != currentOwner) {
             throw new IllegalStateException("The attribute is already an attribute of another element");
         }
     }
@@ -164,7 +168,7 @@ public final class Attributes implements Iterable<AttributeNode> {
 
     // internal entry point, without name validation
     AttributeNode setParsed(AttributeNode attribute) {
-        checkOwner(attribute);
+        checkOwner(attribute.ownerElement, ownerElement);
         int idx = indexOfNameNS(attribute.getNamespace(), attribute.getLocalName());
         if (idx < 0) {
             add(attribute);
@@ -193,7 +197,7 @@ public final class Attributes implements Iterable<AttributeNode> {
 
     // add without checking if the attribute name is already present
     void add(AttributeNode attributeNode) {
-        checkOwner(attributeNode);
+        checkOwner(attributeNode.ownerElement, ownerElement);
         attributeNode.ownerElement = ownerElement;
         if (attributes == null) {
             attributes = attributeNode;

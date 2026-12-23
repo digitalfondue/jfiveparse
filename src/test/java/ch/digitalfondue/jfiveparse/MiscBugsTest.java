@@ -3657,4 +3657,26 @@ class MiscBugsTest {
         assertDoesNotThrow(() -> doc8.replaceChild(el8, comment8));
         assertSame(el8, doc8.getChildNodes().get(1));
     }
+
+
+    @Test
+    void setOwnerElementMustNotCorruptState() {
+        // C-38
+        // failed construction must not corrupt the owners
+        Attributes shared = new Attributes();
+        AttributeNode a = new AttributeNode("a", "1");
+        shared.put(a);
+        Element e1 = new Element("div", Node.NAMESPACE_HTML, shared);
+        assertThrows(IllegalStateException.class, () -> new Element("span", Node.NAMESPACE_HTML, shared));
+        assertSame(e1, a.getOwnerElement());
+        assertSame(e1, shared.ownerElement);
+        // attribute must not get a phantom owner
+        e1.setAttribute("b", "2");
+        assertSame(e1, shared.get("b").getOwnerElement());
+        // attribute must not be shared between elements
+        Attributes empty = new Attributes();
+        Element e2 = new Element("div", Node.NAMESPACE_HTML, empty);
+        assertThrows(IllegalStateException.class, () -> new Element("span", Node.NAMESPACE_HTML, empty));
+        assertSame(e2, empty.ownerElement);
+    }
 }
