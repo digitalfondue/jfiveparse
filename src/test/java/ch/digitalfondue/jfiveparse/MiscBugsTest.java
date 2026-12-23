@@ -3580,4 +3580,81 @@ class MiscBugsTest {
         var html = JFiveParse.serialize(doc.getBody());
         assertEquals("<body><b><i>x</i></b><table><i>y</i><tbody><tr><td>z</td></tr></tbody></table></body>", html);
     }
+
+    @Test
+    void doctypeOrderCheck() {
+        // C-35: doctype must stay before every element
+
+        // replaceChild: doctype after the root element
+        Document doc1 = new Document();
+        doc1.appendChild(new Element("html"));
+        Comment comment1 = new Comment("c");
+        doc1.appendChild(comment1); // [html, comment]
+        assertThrows(IllegalArgumentException.class,
+                () -> doc1.replaceChild(new DocumentType("html", null, null), comment1));
+        assertEquals(2, doc1.getChildCount());
+        assertInstanceOf(Comment.class, doc1.getChildNodes().get(1));
+
+        // replaceChild: moving doctype after the root element
+        Document doc2 = new Document();
+        DocumentType dt2 = new DocumentType("html", null, null);
+        doc2.appendChild(dt2);
+        doc2.appendChild(new Element("html"));
+        Comment comment2 = new Comment("c");
+        doc2.appendChild(comment2); // [dt, html, comment]
+        assertThrows(IllegalArgumentException.class, () -> doc2.replaceChild(dt2, comment2));
+        assertEquals(3, doc2.getChildCount());
+        assertSame(dt2, doc2.getChildNodes().get(0));
+
+        // insertBefore: element before a doctype
+        Document doc3 = new Document();
+        DocumentType dt3 = new DocumentType("html", null, null);
+        doc3.appendChild(dt3); // [dt]
+        assertThrows(IllegalArgumentException.class, () -> doc3.insertBefore(new Element("html"), dt3));
+        assertEquals(1, doc3.getChildCount());
+        assertSame(dt3, doc3.getChildNodes().get(0));
+
+        // insertChildren: element before a doctype
+        Document doc4 = new Document();
+        doc4.appendChild(new DocumentType("html", null, null));
+        doc4.appendChild(new Comment("c")); // [dt, comment]
+        assertThrows(IllegalArgumentException.class, () -> doc4.insertChildren(0, new Element("html")));
+        assertEquals(2, doc4.getChildCount());
+
+        // same parent move of an element before a doctype
+        Document doc5 = new Document();
+        DocumentType dt5 = new DocumentType("html", null, null);
+        doc5.appendChild(dt5);
+        Element html5 = new Element("html");
+        doc5.appendChild(html5); // [dt, html]
+        assertThrows(IllegalArgumentException.class, () -> doc5.insertBefore(html5, dt5));
+        assertEquals(2, doc5.getChildCount());
+        assertSame(dt5, doc5.getChildNodes().get(0));
+        assertSame(html5, doc5.getChildNodes().get(1));
+
+        // valid check
+        // replaceChild with doctype before the root element
+        Document doc6 = new Document();
+        Comment comment6 = new Comment("c");
+        doc6.appendChild(comment6);
+        doc6.appendChild(new Element("html")); // [comment, html]
+        DocumentType dt6 = new DocumentType("html", null, null);
+        assertDoesNotThrow(() -> doc6.replaceChild(dt6, comment6));
+        assertSame(dt6, doc6.getChildNodes().get(0));
+        assertEquals(2, doc6.getChildCount());
+
+        // element after doctype
+        Document doc7 = new Document();
+        doc7.appendChild(new DocumentType("html", null, null)); // [dt]
+        assertDoesNotThrow(() -> doc7.appendChild(new Element("html")));
+
+        // element after doctype
+        Document doc8 = new Document();
+        doc8.appendChild(new DocumentType("html", null, null));
+        Comment comment8 = new Comment("c");
+        doc8.appendChild(comment8); // [dt, comment]
+        Element el8 = new Element("html");
+        assertDoesNotThrow(() -> doc8.replaceChild(el8, comment8));
+        assertSame(el8, doc8.getChildNodes().get(1));
+    }
 }

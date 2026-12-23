@@ -195,7 +195,33 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         if (checkConsistency) {
             checkConsistency(node, null);
         }
-        List<Node> children = getChildren(position, node);
+        List<Node> children = getMutableChildNodes();
+        if (position < 0 || position > children.size()) {
+            throw new IndexOutOfBoundsException("Index " + position + " is out of bound");
+        }
+        //
+        // check doctype position in a document
+        if (this instanceof Document && node instanceof DocumentType) {
+            for (int i = 0; i < position; i++) {
+                if (children.get(i) instanceof Element) {
+                    throw new IllegalArgumentException("A doctype cannot be inserted after the document element");
+                }
+            }
+        }
+        // an element cannot be inserted before a doctype either
+        if (this instanceof Document && node instanceof Element) {
+            int currentIndex = node.parentNode == this ? node.idx : -1;
+            int finalPos = currentIndex >= 0 && currentIndex < position ? position - 1 : position;
+            for (Node c : children) {
+                if (c instanceof DocumentType) {
+                    int cIdx = currentIndex >= 0 && currentIndex < c.idx ? c.idx - 1 : c.idx;
+                    if (cIdx >= finalPos) {
+                        throw new IllegalArgumentException("An element cannot be inserted before a doctype");
+                    }
+                }
+            }
+        }
+        //
 
         Node previousParent = node.parentNode;
 
@@ -219,23 +245,6 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
 
         node.parentNode = this;
         insertChild(children, position, node);
-    }
-
-    private List<Node> getChildren(int position, Node node) {
-        List<Node> children = getMutableChildNodes();
-        if (position < 0 || position > children.size()) {
-            throw new IndexOutOfBoundsException("Index " + position + " is out of bound");
-        }
-
-        // check doctype position in a document
-        if (this instanceof Document && node instanceof DocumentType) {
-            for (int i = 0; i < position; i++) {
-                if (children.get(i) instanceof Element) {
-                    throw new IllegalArgumentException("A doctype cannot be inserted after the document element");
-                }
-            }
-        }
-        return children;
     }
 
     /**
@@ -278,6 +287,24 @@ public sealed abstract class Node implements SelectableNode<Node> permits Commen
         }
         List<Node> children = getMutableChildNodes();
         int idx = oldChild.idx;
+
+        // enforce document child order rules
+        if (this instanceof Document && (node instanceof DocumentType || node instanceof Element)) {
+            boolean isInternalMove = node.parentNode == this;
+            int finalIdx = isInternalMove && node.idx < idx ? idx - 1 : idx;
+            for (Node c : children) {
+                if (c == node || c == oldChild) {
+                    continue;
+                }
+                int cIdx = isInternalMove && node.idx < c.idx ? c.idx - 1 : c.idx;
+                if (node instanceof DocumentType && c instanceof Element && cIdx < finalIdx) {
+                    throw new IllegalArgumentException("A doctype cannot be inserted after the document element");
+                }
+                if (node instanceof Element && c instanceof DocumentType && cIdx > finalIdx) {
+                    throw new IllegalArgumentException("An element cannot be inserted before a doctype");
+                }
+            }
+        }
 
         Node previousParent = node.parentNode;
         if (previousParent == this) {
