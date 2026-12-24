@@ -75,7 +75,7 @@ public final class Document extends Node {
 
     private Element getChildOfDocumentElementMatching(int nameId1, int nameId2) {
         Element e = getFirstElementChild();
-        if (e != null) {
+        if (e != null && Common.isHtmlNS(e, Common.ELEMENT_HTML_ID)) {
             for (Node c : e.getRawChildNodes()) {
                 if (c instanceof Element ce && NAMESPACE_HTML_ID == ce.namespaceID && (ce.nodeNameID == nameId1 || ce.nodeNameID == nameId2)) {
                     return ce;
@@ -86,23 +86,27 @@ public final class Document extends Node {
     }
 
     /**
-     * @return the "head" element if present
+     * @return the "head" element child of the HTML document element, or {@code null}
      */
     public Element getHead() {
         return getChildOfDocumentElementMatching(Common.ELEMENT_HEAD_ID, Common.ELEMENT_HEAD_ID);
     }
 
     /**
-     * @return return the "body" or "frameset" element if present
+     * @return the "body" or "frameset" element child of the HTML document element, or {@code null}
      */
     public Element getBody() {
         return getChildOfDocumentElementMatching(Common.ELEMENT_BODY_ID, Common.ELEMENT_FRAMESET_ID);
     }
 
     /**
-     * Set the body. Accept a body or frameset element.
+     * Set the body. Accept a body or frameset element in the HTML namespace.
      *
      * @param element the new body element
+     * @throws IllegalStateException if the document element is missing or is not an "html" element
+     *                               in the HTML namespace
+     * @throws IllegalArgumentException if the element is not a "body" or "frameset" element in the
+     *                                  HTML namespace
      */
     public void setBody(Element element) {
         if (element == null) {
@@ -112,20 +116,20 @@ public final class Document extends Node {
             }
             return;
         }
+
+        Element html = getDocumentElement();
+        if (html == null || !Common.isHtmlNS(html, Common.ELEMENT_HTML_ID)) {
+            throw new IllegalStateException("The document element must be an 'html' element in the HTML namespace");
+        }
         if (!Common.isHtmlNS(element, Common.ELEMENT_BODY_ID)
                 && !Common.isHtmlNS(element, Common.ELEMENT_FRAMESET_ID)) {
-            throw new IllegalArgumentException("Body must be a 'body' or 'frameset' element");
+            throw new IllegalArgumentException("Body must be a 'body' or 'frameset' element in the HTML namespace");
         }
 
         Element e = getBody();
         if (e != null && e.parentNode != null) {
             e.parentNode.replaceChild(element, e);
         } else {
-            Element html = getDocumentElement();
-            if (html == null) {
-                html = new Element("html", NAMESPACE_HTML);
-                appendChild(html);
-            }
             html.appendChild(element);
         }
     }

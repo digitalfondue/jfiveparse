@@ -715,11 +715,12 @@ class MiscBugsTest {
     }
 
     @Test
-    void setBodyInNewEmptyDocument() {
+    void setBodyRejectsNewEmptyDocument() {
         Document doc = new Document();
         Element body = new Element("body");
-        doc.setBody(body);
-        Assertions.assertSame(body, doc.getBody());
+        Assertions.assertThrows(IllegalStateException.class, () -> doc.setBody(body));
+        Assertions.assertNull(doc.getDocumentElement());
+        Assertions.assertNull(body.getParentNode());
     }
 
     @Test
@@ -3678,5 +3679,60 @@ class MiscBugsTest {
         Element e2 = new Element("div", Node.NAMESPACE_HTML, empty);
         assertThrows(IllegalStateException.class, () -> new Element("span", Node.NAMESPACE_HTML, empty));
         assertSame(e2, empty.ownerElement);
+    }
+
+    @Test
+    void checkSetHeadAndBody() {
+        // C-20
+        for (Element root : List.of(new Element("div"), new Element("svg", Node.NAMESPACE_SVG),
+                new Element("html", Node.NAMESPACE_SVG))) {
+            Document doc = new Document();
+            doc.appendChild(root);
+            Element head = new Element("head");
+            Element body = new Element("body");
+            root.appendChild(head);
+            root.appendChild(body);
+
+            assertNull(doc.getHead());
+            assertNull(doc.getBody());
+
+            Element newBody = new Element("body");
+            assertThrows(IllegalStateException.class, () -> doc.setBody(newBody));
+            assertNull(newBody.getParentNode());
+            assertEquals(2, root.getChildCount());
+            assertSame(head, root.getChildNodes().get(0));
+            assertSame(body, root.getChildNodes().get(1));
+        }
+
+        Document doc = new Document();
+        Element html = new Element("html");
+        doc.appendChild(html);
+        html.appendChild(new Element("body", Node.NAMESPACE_SVG));
+        html.appendChild(new Element("frameset", Node.NAMESPACE_SVG));
+        Element container = new Element("div");
+        container.appendChild(new Element("body"));
+        html.appendChild(container);
+
+        assertNull(doc.getBody());
+
+        Element frameset = new Element("frameset");
+        doc.setBody(frameset);
+        assertSame(frameset, doc.getBody());
+        assertSame(html, frameset.getParentNode());
+
+        Element body = new Element("body");
+        doc.setBody(body);
+        assertSame(body, doc.getBody());
+        assertSame(html, body.getParentNode());
+        assertNull(frameset.getParentNode());
+
+        int childCount = html.getChildCount();
+        for (Element invalid : List.of(new Element("div"), new Element("body", Node.NAMESPACE_SVG),
+                new Element("frameset", "urn:x"))) {
+            assertThrows(IllegalArgumentException.class, () -> doc.setBody(invalid));
+            assertNull(invalid.getParentNode());
+            assertSame(body, doc.getBody());
+            assertEquals(childCount, html.getChildCount());
+        }
     }
 }
