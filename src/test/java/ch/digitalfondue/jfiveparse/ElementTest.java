@@ -480,4 +480,43 @@ class ElementTest {
         assertNull(div.getAttributeNS("urn:ns", "bar"));
         assertEquals("plain", div.getAttributeNS(null, "bar"));
     }
+
+    @Test
+    void publicConstructorHandlesSuppliedAttributes() {
+        // A-03: Attributes.put(String, String) preserves case while detached.
+        var htmlAttributes = new Attributes();
+        htmlAttributes.put("ID", "myId");
+        htmlAttributes.put(null, "DATA-NS", "ns");
+
+        var div = new Element("div", Node.NAMESPACE_HTML, htmlAttributes);
+
+        assertSame(htmlAttributes, div.getAttributes());
+        assertEquals("myId", div.getAttributeNS(null, "id"));
+        assertEquals("id", div.getAttributeNodeNS(null, "id").getName());
+        assertEquals("ns", div.getAttributeNS(null, "DATA-NS"));
+        assertNull(div.getAttributeNS(null, "data-ns"));
+        assertEquals("<div id=\"myId\" DATA-NS=\"ns\"></div>", div.getOuterHTML());
+
+        var svgAttributes = new Attributes();
+        svgAttributes.put("ID", "myId");
+
+        var svg = new Element("svg", Node.NAMESPACE_SVG, svgAttributes);
+
+        assertEquals("myId", svg.getAttributeNS(null, "ID"));
+        assertNull(svg.getAttributeNS(null, "id"));
+        assertEquals("<svg ID=\"myId\"></svg>", svg.getOuterHTML());
+
+        var sharedAttributes = new Attributes();
+        sharedAttributes.put("id", "myId");
+        var attribute = sharedAttributes.get("id");
+        var sharedDiv = new Element("div", Node.NAMESPACE_HTML, sharedAttributes);
+
+        assertThrows(IllegalStateException.class,
+                () -> new Element("svg", Node.NAMESPACE_SVG, sharedAttributes));
+
+        assertSame(sharedDiv, sharedAttributes.ownerElement);
+        assertSame(sharedDiv, attribute.getOwnerElement());
+        assertEquals("myId", sharedDiv.getAttribute("ID"));
+        assertTrue(sharedDiv.hasAttribute("ID"));
+    }
 }
