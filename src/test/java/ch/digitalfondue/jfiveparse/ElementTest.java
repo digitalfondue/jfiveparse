@@ -519,4 +519,22 @@ class ElementTest {
         assertEquals("myId", sharedDiv.getAttribute("ID"));
         assertTrue(sharedDiv.hasAttribute("ID"));
     }
+
+    @Test
+    void failedInternalConstructorLeavesSuppliedAttributesUntouched() {
+        var sharedAttributes = new Attributes();
+        sharedAttributes.put("ID", "myId");
+        var attribute = sharedAttributes.get("ID");
+        var sharedDiv = new Element("div", Node.NAMESPACE_HTML, sharedAttributes);
+
+        assertThrows(IllegalStateException.class, () -> new Element("svg", Common.ELEMENT_SVG_ID, "svg",
+                Node.NAMESPACE_SVG, Node.NAMESPACE_SVG_ID, sharedAttributes));
+
+        assertSame(sharedDiv, sharedAttributes.ownerElement);
+        assertSame(sharedDiv, attribute.getOwnerElement());
+        assertTrue(sharedAttributes.html);
+        assertEquals("myId", sharedDiv.getAttribute("ID"));
+        assertTrue(sharedDiv.hasAttribute("ID"));
+        assertEquals("<div id=\"myId\"></div>", sharedDiv.getOuterHTML());
+    }
 }

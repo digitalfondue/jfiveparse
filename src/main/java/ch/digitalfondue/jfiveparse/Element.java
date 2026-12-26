@@ -71,18 +71,18 @@ public final class Element extends Node implements SelectableElement<Node> {
         this.nodeNameID = Common.tagNameToID(lowerCased);
         this.namespaceURI = nameSpace;
         this.namespaceID = Node.toNamespaceId(nameSpace);
-        this.attributes = attributes;
-        if (this.attributes != null) {
-            this.attributes.setOwnerElement(this);
-            this.attributes.html = Node.NAMESPACE_HTML_ID == namespaceID;
+        if (attributes != null) {
+            attributes.setOwnerElement(this);
+            attributes.html = Node.NAMESPACE_HTML_ID == namespaceID;
             if (Node.NAMESPACE_HTML_ID == namespaceID) {
-                for (var attribute : this.attributes) {
+                for (var attribute : attributes) {
                     if (attribute.getNamespace() == null && !attribute.isNamespaceAware()) {
                         attribute.setNameAndLocalName(Common.convertToAsciiLowerCase(attribute.getName()));
                     }
                 }
             }
         }
+        this.attributes = attributes;
     }
 
     Element(String name,
@@ -96,11 +96,11 @@ public final class Element extends Node implements SelectableElement<Node> {
         this.originalNodeName = originalName;
         this.namespaceURI = nameSpace;
         this.namespaceID = namespaceID;
-        this.attributes = attributes;
         if (attributes != null) {
-            attributes.html = Node.NAMESPACE_HTML_ID == namespaceID;
             attributes.setOwnerElement(this);
+            attributes.html = Node.NAMESPACE_HTML_ID == namespaceID;
         }
+        this.attributes = attributes;
     }
 
     /**
