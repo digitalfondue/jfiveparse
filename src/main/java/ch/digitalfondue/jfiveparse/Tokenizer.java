@@ -410,7 +410,7 @@ final class Tokenizer {
         addCurrentAttributeInAttributes();
         currentAttributeName.reset();
         currentAttributeValue.reset();
-        currentAttributeQuoteType = ATTRIBUTE_VALUE_UNQUOTED_STATE;
+        currentAttributeQuoteType = ATTRIBUTE_VALUE_NONE;
         appendCurrentAttributeName(chr);
     }
 
@@ -625,7 +625,10 @@ final class Tokenizer {
         this.isEndTagToken = false;
     }
 
-
+    // serialization metadata only: this is for handling attributes without a '=', if the
+    // user want to serialize as it is, see Option.PRINT_ORIGINAL_ATTRIBUTE_QUOTE and related tests
+    // as the serialization can be ambiguous in some cases
+    static final int ATTRIBUTE_VALUE_NONE = -1;
     //
     static final int DATA_STATE = 0;
     static final int ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE = 1;
@@ -2685,6 +2688,7 @@ final class Tokenizer {
                 tokenizer.setState(SELF_CLOSING_START_TAG_STATE);
                 return;
             case Characters.EQUALS_SIGN:
+                tokenizer.setAttributeQuoteType(ATTRIBUTE_VALUE_UNQUOTED_STATE);
                 tokenizer.setState(BEFORE_ATTRIBUTE_VALUE_STATE);
                 return;
             case Characters.GREATERTHAN_SIGN:
@@ -2718,6 +2722,7 @@ final class Tokenizer {
                 tokenizer.setState(SELF_CLOSING_START_TAG_STATE);
                 break;
             case Characters.EQUALS_SIGN:
+                tokenizer.setAttributeQuoteType(ATTRIBUTE_VALUE_UNQUOTED_STATE);
                 tokenizer.setState(BEFORE_ATTRIBUTE_VALUE_STATE);
                 break;
             case Characters.GREATERTHAN_SIGN:

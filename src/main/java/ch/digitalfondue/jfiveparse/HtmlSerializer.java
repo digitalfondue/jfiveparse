@@ -148,13 +148,14 @@ public class HtmlSerializer implements NodesVisitor {
                         serializeAttributeName(appendable, attr);//
 
                         boolean emptyString = attr.getValue() != null && attr.getValue().isEmpty();
-                        if ((hideEmptyAttributeValue || (printOriginalAttributeQuote && attr.getAttributeQuoteType() == Tokenizer.ATTRIBUTE_VALUE_UNQUOTED_STATE))
+                        if ((hideEmptyAttributeValue || (printOriginalAttributeQuote && attr.getAttributeQuoteType() == Tokenizer.ATTRIBUTE_VALUE_NONE))
                                 && emptyString
                                 && !nextAttributeNameStartsWithEquals(attributes, i)) {
                             continue;
                         }
                         String quoteChars = quoteCharacters(attr);
-                        if (emptyString && quoteChars.isEmpty()) {
+                        if (emptyString && quoteChars.isEmpty() && i + 1 < attributes.count) {
+                            // whitespace after '=' would consume the next attribute name as this value
                             quoteChars = "\"";
                         }
                         appendable.append('=').append(quoteChars);

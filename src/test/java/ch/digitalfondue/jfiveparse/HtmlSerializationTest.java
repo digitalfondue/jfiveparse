@@ -68,6 +68,24 @@ class HtmlSerializationTest {
     }
 
     @Test
+    void emptyUnquotedAttributeValue() {
+        Parser p = parser();
+        for (String html : List.of("<div attr=></div>", "<div attr = ></div>")) {
+            Element div = p.parse(html).getElementsByTagName("div").get(0);
+            assertEquals("<div attr=\"\"></div>", div.getOuterHTML());
+            assertEquals("<div attr=></div>", div.getOuterHTML(EnumSet.of(Option.PRINT_ORIGINAL_ATTRIBUTE_QUOTE)));
+        }
+    }
+
+    @Test
+    void emptyUnquotedAttributeValueBeforeAnotherAttribute() {
+        Element div = JFiveParse.parse("<div attr=></div>").getElementsByTagName("div").get(0);
+        div.setAttribute("other", "value");
+        assertEquals("<div attr=\"\" other=\"value\"></div>",
+                div.getOuterHTML(EnumSet.of(Option.PRINT_ORIGINAL_ATTRIBUTE_QUOTE)));
+    }
+
+    @Test
     void transformEntitiesInTextData() {
         Element div = new Element("div");
         div.appendChild(new Text("a & b < c > d \" e \u00A0 f"));
