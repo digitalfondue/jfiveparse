@@ -108,6 +108,13 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
                 throw new IllegalArgumentException("The 'xml' prefix is only allowed with the XML namespace: " + qualifiedName);
             }
         }
+        if (Node.NAMESPACE_XMLNS.equals(namespace)) {
+            if (!"xmlns".equals(qualifiedName) && !"xmlns".equals(prefix)) {
+                throw invalidNamespaceException(qualifiedName, namespace);
+            }
+        } else if ("xmlns".equals(qualifiedName) || "xmlns".equals(prefix)) {
+            throw invalidNamespaceException(qualifiedName, namespace);
+        }
         this.name = qualifiedName;
         this.value = Common.nullToString(value);
         var e = misc();
@@ -118,6 +125,11 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
             e.prefix = prefix;
             e.localName = localName;
         }
+    }
+
+    private static IllegalArgumentException invalidNamespaceException(String qualifiedName, String namespace) {
+        return new IllegalArgumentException("The namespace URI provided ('" + (namespace == null ? "" : namespace)
+                + "') is not valid for the qualified name provided ('" + qualifiedName + "').");
     }
 
     private Misc misc() {

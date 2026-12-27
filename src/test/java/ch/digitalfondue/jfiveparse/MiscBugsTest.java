@@ -1672,8 +1672,8 @@ class MiscBugsTest {
         var xlinkNoPrefix = new Element("svg", Node.NAMESPACE_SVG);
         xlinkNoPrefix.setAttributeNS(Node.NAMESPACE_XLINK, "href", "#a");
 
-        var xmlnsNoPrefix = new Element("svg", Node.NAMESPACE_SVG);
-        xmlnsNoPrefix.setAttributeNS(Node.NAMESPACE_XMLNS, "p", "urn:x");
+        var xmlnsWithPrefix = new Element("svg", Node.NAMESPACE_SVG);
+        xmlnsWithPrefix.setAttributeNS(Node.NAMESPACE_XMLNS, "xmlns:p", "urn:x");
 
         var xlinkSerialized = JFiveParse.serialize(xlinkNoPrefix);
         var reparsed = JFiveParse.parse(xlinkSerialized).getElementsByTagName("svg").get(0);
@@ -1681,7 +1681,7 @@ class MiscBugsTest {
         assertEquals("<svg xml:lang=\"en\"></svg>", JFiveParse.serialize(xmlNoPrefix));
         assertEquals("<svg xml:foo=\"test\"></svg>", JFiveParse.serialize(xmlForeignPrefix));
         assertEquals("<svg xlink:href=\"#a\"></svg>", xlinkSerialized);
-        assertEquals("<svg xmlns:p=\"urn:x\"></svg>", JFiveParse.serialize(xmlnsNoPrefix));
+        assertEquals("<svg xmlns:p=\"urn:x\"></svg>", JFiveParse.serialize(xmlnsWithPrefix));
         assertEquals("#a", reparsed.getAttributeNS(Node.NAMESPACE_XLINK, "href"));
     }
 
@@ -3771,5 +3771,38 @@ class MiscBugsTest {
         assertEquals("xml", new Element("xml", "urn:x").getNodeName());
         assertEquals("xmlns", new Element("xmlns", Node.NAMESPACE_XMLNS).getNodeName());
         assertEquals("xmlns:foo", new Element("xmlns:foo", Node.NAMESPACE_XMLNS).getNodeName());
+    }
+
+    @Test
+    void checkSetAttributeNSXmlnsNamespaceConsistency() {
+        // C-34
+        var div = new Element("div");
+        var foreignPrefix = assertThrows(IllegalArgumentException.class,
+                () -> div.setAttributeNS(Node.NAMESPACE_XMLNS, "foo:bar", "v"));
+        assertEquals("The namespace URI provided ('http://www.w3.org/2000/xmlns/') is not valid for the qualified name provided ('foo:bar').",
+                foreignPrefix.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS(Node.NAMESPACE_XMLNS, "p", "v"));
+        var reservedName = assertThrows(IllegalArgumentException.class,
+                () -> div.setAttributeNS("urn:x", "xmlns", "v"));
+        assertEquals("The namespace URI provided ('urn:x') is not valid for the qualified name provided ('xmlns').",
+                reservedName.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> div.setAttributeNS("urn:x", "xmlns:foo", "v"));
+        var nullNamespace = assertThrows(IllegalArgumentException.class,
+                () -> div.setAttributeNS(null, "xmlns", "v"));
+        assertEquals("The namespace URI provided ('') is not valid for the qualified name provided ('xmlns').",
+                nullNamespace.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> new AttributeNode("foo:bar", "v", Node.NAMESPACE_XMLNS));
+        assertFalse(div.hasAttributes());
+
+        div.setAttributeNS(Node.NAMESPACE_XMLNS, "xmlns", "http://x");
+        div.setAttributeNS(Node.NAMESPACE_XMLNS, "xmlns:foo", "http://x");
+        div.setAttributeNS(Node.NAMESPACE_XML, "my:lang", "en");
+        assertEquals("http://x", div.getAttributeNS(Node.NAMESPACE_XMLNS, "xmlns"));
+        assertEquals("http://x", div.getAttributeNS(Node.NAMESPACE_XMLNS, "foo"));
+        assertEquals("en", div.getAttributeNS(Node.NAMESPACE_XML, "lang"));
+
+        var plain = new Element("div");
+        assertDoesNotThrow(() -> plain.setAttribute("xmlns:foo", "http://x"));
+        assertEquals("http://x", plain.getAttribute("xmlns:foo"));
     }
 }
