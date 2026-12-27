@@ -3284,10 +3284,16 @@ class MiscBugsTest {
         assertTrue(noscriptDetached.getFirstChild() instanceof Text);
     }
 
+    private static void assertElementConstructorMessage(String expectedMessage, Runnable constructor) {
+        var exception = assertThrows(IllegalArgumentException.class, constructor::run);
+        assertEquals(expectedMessage, exception.getMessage());
+    }
+
     @Test
     void elementConstructorValidation() {
         // C-22
-        assertThrows(IllegalArgumentException.class, () -> new Element("div>x"));
+        assertElementConstructorMessage("Tag name ('div>x') is not valid",
+                () -> new Element("div>x"));
         assertThrows(IllegalArgumentException.class, () -> new Element("a b"));
         assertThrows(IllegalArgumentException.class, () -> new Element("1a"));
         assertThrows(IllegalArgumentException.class, () -> new Element("div/"));
@@ -3734,5 +3740,36 @@ class MiscBugsTest {
             assertSame(body, doc.getBody());
             assertEquals(childCount, html.getChildCount());
         }
+    }
+
+    @Test
+    void elementConstructorNamespaceValidation() {
+        // C-59: public constructors must apply the DOM namespace validation rules
+        assertElementConstructorMessage("The namespace URI provided ('') is not valid for the qualified name provided ('a:b').",
+                () -> new Element("a:b", null));
+        assertElementConstructorMessage("The namespace URI provided ('') is not valid for the qualified name provided ('a:b').",
+                () -> new Element("a:b", ""));
+        assertElementConstructorMessage("The namespace URI provided ('http://x') is not valid for the qualified name provided ('xml:foo').",
+                () -> new Element("xml:foo", "http://x"));
+        assertElementConstructorMessage("The namespace URI provided ('http://x') is not valid for the qualified name provided ('xmlns:foo').",
+                () -> new Element("xmlns:foo", "http://x"));
+        assertElementConstructorMessage("The namespace URI provided ('') is not valid for the qualified name provided ('xmlns').",
+                () -> new Element("xmlns", null));
+        assertElementConstructorMessage("The namespace URI provided ('http://www.w3.org/2000/xmlns/') is not valid for the qualified name provided ('foo').",
+                () -> new Element("foo", Node.NAMESPACE_XMLNS));
+        assertElementConstructorMessage("The namespace URI provided ('http://www.w3.org/2000/xmlns/') is not valid for the qualified name provided ('foo:bar').",
+                () -> new Element("foo:bar", Node.NAMESPACE_XMLNS));
+        assertElementConstructorMessage("The local name '' of the qualified name 'a:' is not valid",
+                () -> new Element("a:", "urn:x"));
+        assertElementConstructorMessage("The namespace URI provided ('') is not valid for the qualified name provided ('a:b').",
+                () -> new Element("a:b", null, new Attributes()));
+
+        assertEquals("a:b", new Element("a:b").getNodeName());
+        assertEquals("a:b", new Element("a:b", "urn:x").getNodeName());
+        assertEquals("xml:foo", new Element("xml:foo", Node.NAMESPACE_XML).getNodeName());
+        assertEquals("my:foo", new Element("my:foo", Node.NAMESPACE_XML).getNodeName());
+        assertEquals("xml", new Element("xml", "urn:x").getNodeName());
+        assertEquals("xmlns", new Element("xmlns", Node.NAMESPACE_XMLNS).getNodeName());
+        assertEquals("xmlns:foo", new Element("xmlns:foo", Node.NAMESPACE_XMLNS).getNodeName());
     }
 }

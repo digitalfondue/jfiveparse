@@ -65,6 +65,7 @@ public final class Element extends Node implements SelectableElement<Node> {
             throw new IllegalArgumentException("Tag name ('" + name + "') is not valid");
         }
         nameSpace = Common.notEmpty(nameSpace) ? nameSpace : null;
+        validateNamespace(name, nameSpace);
         var lowerCased = Common.convertToAsciiLowerCase(name);
         this.nodeName = Node.NAMESPACE_HTML.equals(nameSpace) ? lowerCased : name;
         this.originalNodeName = name;
@@ -83,6 +84,40 @@ public final class Element extends Node implements SelectableElement<Node> {
             }
         }
         this.attributes = attributes;
+    }
+
+    private static void validateNamespace(String qualifiedName, String namespace) {
+        // https://dom.spec.whatwg.org/#validate-and-extract
+        String prefix = null;
+        var separator = qualifiedName.indexOf(':');
+        if (separator >= 0) {
+            prefix = qualifiedName.substring(0, separator);
+            var localName = qualifiedName.substring(separator + 1);
+            if (!Common.isValidNamespacePrefix(prefix)) {
+                throw new IllegalArgumentException("The namespace prefix '" + prefix + "' of the qualified name '" + qualifiedName + "' is not valid");
+            }
+            if (!Common.isValidTagName(localName)) {
+                throw new IllegalArgumentException("The local name '" + localName + "' of the qualified name '" + qualifiedName + "' is not valid");
+            }
+            if (namespace == null) {
+                throw invalidNamespaceException(qualifiedName, namespace);
+            }
+            if ("xml".equals(prefix) && !Node.NAMESPACE_XML.equals(namespace)) {
+                throw invalidNamespaceException(qualifiedName, namespace);
+            }
+        }
+        if (Node.NAMESPACE_XMLNS.equals(namespace)) {
+            if (!"xmlns".equals(qualifiedName) && !"xmlns".equals(prefix)) {
+                throw invalidNamespaceException(qualifiedName, namespace);
+            }
+        } else if ("xmlns".equals(qualifiedName) || "xmlns".equals(prefix)) {
+            throw invalidNamespaceException(qualifiedName, namespace);
+        }
+    }
+
+    private static IllegalArgumentException invalidNamespaceException(String qualifiedName, String namespace) {
+        return new IllegalArgumentException("The namespace URI provided ('" + (namespace == null ? "" : namespace)
+                + "') is not valid for the qualified name provided ('" + qualifiedName + "').");
     }
 
     Element(String name,

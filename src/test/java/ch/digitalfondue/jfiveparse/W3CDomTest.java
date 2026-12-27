@@ -166,7 +166,8 @@ class W3CDomTest {
         // a programmatic root with a prefix + null namespace resolves its namespace
         // from a self-declared xmlns:prefix attribute instead of throwing
         var d = new ch.digitalfondue.jfiveparse.Document();
-        var root = new ch.digitalfondue.jfiveparse.Element("o:bla", null);
+        var root = new ch.digitalfondue.jfiveparse.Element("o:bla", Common.tagNameToID("o:bla"), "o:bla", null,
+                ch.digitalfondue.jfiveparse.Node.toNamespaceId(null), null);
         root.setAttribute("xmlns:o", "urn:x");
         d.appendChild(root);
         var w3cRoot = assertDoesNotThrow(() -> W3CDom.toW3CDocument(d));
