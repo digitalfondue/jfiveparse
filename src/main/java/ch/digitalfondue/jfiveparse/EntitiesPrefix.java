@@ -58,7 +58,6 @@ final class EntitiesPrefix {
     static final String RESOURCE = "/ch/digitalfondue/jfiveparse/entities-with-1-2-codepoint";
 
     private static final int HEADER_SIZE = 6; // count(2) + nodeCount(2) + valuesLength(2)
-    private static final int NO_VALUE = -1;
 
     /** returned when there is no such node */
     static final int NO_NODE = -1;
@@ -71,12 +70,8 @@ final class EntitiesPrefix {
     private static final int[] LEFT_CHILD;
     /** id of the right sibling, or {@link #NO_NODE} */
     private static final int[] RIGHT_SIBLING;
-    /**
-     * {@code (start << 3) | length} of the replacement chars in {@link #VALUES}, or
-     * {@link #NO_VALUE} if the node does not represent a complete entity
-     */
-    private static final int[] VALUE;
-    private static final char[] VALUES;
+    /** replacement chars for each complete entity node, or null */
+    private static final char[][] ENTITIES_VALUES;
 
     static {
         byte[] data;
@@ -93,9 +88,8 @@ final class EntitiesPrefix {
         int[] leftChild = new int[nodeCount];
         Arrays.fill(leftChild, NO_NODE); // 0 is the root, "nothing" must be explicit
         int[] rightSibling = new int[nodeCount];
-        int[] value = new int[nodeCount];
-        Arrays.fill(value, NO_VALUE);
         char[] values = new char[valuesLength];
+        char[][] chars = new char[nodeCount][];
         int nextNode = 1; // node 0 is the root
         int valuesPos = 0;
         int ctrlPos = HEADER_SIZE;
@@ -145,7 +139,6 @@ final class EntitiesPrefix {
                     nodeChar[child] = (byte) c;
                     leftChild[child] = NO_NODE;
                     rightSibling[child] = NO_NODE;
-                    value[child] = NO_VALUE;
                     if (last == NO_NODE) {
                         leftChild[node] = child;
                     } else {
@@ -155,14 +148,13 @@ final class EntitiesPrefix {
                 node = child;
                 stack[j] = node;
             }
-            value[node] = (valueStart << 3) | (valuesPos - valueStart);
+            chars[node] = Arrays.copyOfRange(values, valueStart, valuesPos);
         }
 
         NODE_CHAR = nodeChar;
         LEFT_CHILD = leftChild;
         RIGHT_SIBLING = rightSibling;
-        VALUE = value;
-        VALUES = values;
+        ENTITIES_VALUES = chars;
     }
 
     private EntitiesPrefix() {
@@ -184,7 +176,7 @@ final class EntitiesPrefix {
 
     /** @return true if {@code node} is a complete entity name */
     static boolean isComplete(int node) {
-        return VALUE[node] != NO_VALUE;
+        return ENTITIES_VALUES[node] != null;
     }
 
     /** @return the last char of the name of {@code node} */
@@ -192,11 +184,11 @@ final class EntitiesPrefix {
         return (char) (NODE_CHAR[node] & 0xff);
     }
 
-    /** @return the chars of the entity represented by {@code node} */
+    /**
+     * @return the cached chars of the entity represented by {@code node}
+     */
     static char[] chars(int node) {
-        int value = VALUE[node];
-        int start = value >>> 3;
-        return Arrays.copyOfRange(VALUES, start, start + (value & 0x7));
+        return ENTITIES_VALUES[node];
     }
 
     private static int readUnsignedShort(byte[] data, int offset) {

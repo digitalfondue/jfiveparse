@@ -29,6 +29,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EntitiesResourceTest {
@@ -112,6 +113,12 @@ class EntitiesResourceTest {
         char[] chars = EntitiesPrefix.chars(node);
         assertEquals(2, chars.length);
         assertEquals(new String(Character.toChars(0x2AA2)) + new String(Character.toChars(0x0338)), new String(chars));
+    }
+
+    @Test
+    void entityCharsAreCached() {
+        int node = walk("amp;");
+        assertSame(EntitiesPrefix.chars(node), EntitiesPrefix.chars(node));
     }
 
     @Test
