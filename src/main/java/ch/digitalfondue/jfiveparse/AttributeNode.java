@@ -34,7 +34,6 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
         // null means: no original case to preserve
         String originalName;
         String prefix;
-        boolean hasNamespace;
         boolean namespaceAware;
         String namespace;
         // when misc is null the attribute is implicitly double quoted
@@ -76,7 +75,6 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
             e.originalName = a.misc.originalName;
             e.prefix = a.misc.prefix;
             e.namespaceAware = a.misc.namespaceAware;
-            e.hasNamespace = a.misc.hasNamespace;
             e.namespace = a.misc.namespace;
             e.attributeQuoteType = a.misc.attributeQuoteType;
             this.misc = e;
@@ -119,7 +117,6 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
         this.value = Common.nullToString(value);
         var e = misc();
         e.namespace = namespace;
-        e.hasNamespace = true;
         e.namespaceAware = true;
         if (prefix != null) {
             e.prefix = prefix;
@@ -216,7 +213,6 @@ public final class AttributeNode implements SelectableElement.SelectableAttribut
         e.prefix = prefix;
         e.localName = localName;
         e.namespace = namespace;
-        e.hasNamespace = true;
         e.namespaceAware = true;
     }
 
