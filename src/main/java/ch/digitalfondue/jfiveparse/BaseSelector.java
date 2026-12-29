@@ -40,7 +40,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R element(String name, String namespace) {
-        return element(name, namespace, "*".equals(name));
+        return element(requireName(name, "element name"), namespace, "*".equals(name));
     }
 
     private R element(String name, String namespace, boolean anyName) {
@@ -56,7 +56,7 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R hasClass(String value) {
-        return attrMatch("class", value, null, false, CSS.ATTR_ACTION_ELEMENT, false);
+        return attrMatch("class", requireName(value, "class token"), null, false, CSS.ATTR_ACTION_ELEMENT, false);
     }
 
     public R hasClass(String value, String... others) {
@@ -70,11 +70,11 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R id(String value) {
-        return attrMatch("id", value, null, false, CSS.ATTR_ACTION_EQUALS, false);
+        return attrMatch("id", requireValue(value), null, false, CSS.ATTR_ACTION_EQUALS, false);
     }
 
     public R attr(String name) {
-        return attr(name, null);
+        return attr(requireName(name, "attribute name"), null);
     }
 
     private R attr(String name, String namespace) {
@@ -126,23 +126,23 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R attrValEq(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_EQUALS);
+        return attrMatch(requireName(name, "attribute name"), requireValue(value), null, false, CSS.ATTR_ACTION_EQUALS);
     }
 
     public R attrValInList(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_ELEMENT);
+        return attrMatch(requireName(name, "attribute name"), requireValue(value), null, false, CSS.ATTR_ACTION_ELEMENT);
     }
 
     public R attrValStartWith(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_START);
+        return attrMatch(requireName(name, "attribute name"), requireValue(value), null, false, CSS.ATTR_ACTION_START);
     }
 
     public R attrValEndWith(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_END);
+        return attrMatch(requireName(name, "attribute name"), requireValue(value), null, false, CSS.ATTR_ACTION_END);
     }
 
     public R attrValContains(String name, String value) {
-        return attrMatch(name, value, null, false, CSS.ATTR_ACTION_ANY);
+        return attrMatch(requireName(name, "attribute name"), requireValue(value), null, false, CSS.ATTR_ACTION_ANY);
     }
 
     public R withDescendant() {
@@ -510,6 +510,23 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
             }
             return true;
         };
+    }
+
+    private static String requireName(String name, String argument) {
+        Objects.requireNonNull(name, argument + " must not be null");
+        if (name.isEmpty()) {
+            throw new IllegalArgumentException(argument + " must not be empty");
+        }
+        for (int i = 0; i < name.length(); i++) {
+            if (Common.isTabLfFfCrOrSpace(name.charAt(i))) {
+                throw new IllegalArgumentException(argument + " must not contain ASCII whitespace, got: '" + name + "'");
+            }
+        }
+        return name;
+    }
+
+    private static String requireValue(String value) {
+        return Objects.requireNonNull(value, "attribute value must not be null");
     }
 
     private static String asciiLowerCase(String value, boolean ignoreCase) {

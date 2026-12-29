@@ -3807,6 +3807,45 @@ class MiscBugsTest {
     }
 
     @Test
+    void builderMustValidateItsArguments() {
+        // B-20
+        Document doc = JFiveParse.parse("<p id=p1 class=a></p>");
+        Element p = doc.getElementById("p1");
+
+        assertAll(
+                () -> assertEquals("element name must not be null",
+                        assertThrows(NullPointerException.class, () -> Selector.select().element(null)).getMessage()),
+                () -> assertEquals("attribute name must not be null",
+                        assertThrows(NullPointerException.class, () -> Selector.select().attr(null)).getMessage()),
+                () -> assertEquals("attribute name must not be null",
+                        assertThrows(NullPointerException.class, () -> Selector.select().attrValEq(null, "v")).getMessage()),
+                () -> assertEquals("attribute value must not be null",
+                        assertThrows(NullPointerException.class, () -> Selector.select().attrValEq("id", null)).getMessage()),
+                () -> assertThrows(NullPointerException.class, () -> Selector.select().attrValInList("class", null)),
+                () -> assertThrows(NullPointerException.class, () -> Selector.select().attrValStartWith("id", null)),
+                () -> assertThrows(NullPointerException.class, () -> Selector.select().attrValEndWith("id", null)),
+                () -> assertThrows(NullPointerException.class, () -> Selector.select().attrValContains("id", null)),
+                () -> assertThrows(NullPointerException.class, () -> Selector.select().id(null)),
+                () -> assertEquals("class token must not be null",
+                        assertThrows(NullPointerException.class, () -> Selector.select().hasClass(null)).getMessage()),
+                () -> assertThrows(IllegalArgumentException.class, () -> Selector.select().element("div span")),
+                () -> assertThrows(IllegalArgumentException.class, () -> Selector.select().attr("data x")),
+                () -> assertThrows(IllegalArgumentException.class, () -> Selector.select().hasClass("a b")),
+                () -> assertThrows(IllegalArgumentException.class, () -> Selector.select().element("")),
+                () -> assertThrows(IllegalArgumentException.class, () -> Selector.select().attr("")),
+                () -> assertThrows(IllegalArgumentException.class, () -> Selector.select().hasClass("")),
+                () -> assertThrows(NullPointerException.class, () -> Selector.select(null)),
+                () -> assertThrows(NullPointerException.class, () -> W3CDom.select(null)),
+                () -> assertEquals(List.of(p), doc.getAllNodesMatching(Selector.select().element("p").toMatcher())),
+                () -> assertEquals(List.of(p), doc.getAllNodesMatching(Selector.select().id("p1").toMatcher())),
+                () -> assertEquals(List.of(p), doc.getAllNodesMatching(Selector.select().hasClass("a").toMatcher())),
+                () -> assertEquals(List.of(p), doc.getAllNodesMatching(Selector.select().attrValEq("id", "p1").toMatcher())),
+                () -> assertTrue(doc.getAllNodesMatching(Selector.select().id("p 1").toMatcher()).isEmpty()),
+                () -> assertDoesNotThrow(() -> Selector.select().attrValEq("id", "").toMatcher()),
+                () -> assertDoesNotThrow(() -> Selector.select().attrValInList("class", "").toMatcher()));
+    }
+
+    @Test
     void combinatorAsFirstCallThrows() {
         // B-47
         assertThrows(IllegalStateException.class, () -> Selector.select().withDescendant());
