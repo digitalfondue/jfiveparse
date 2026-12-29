@@ -3805,4 +3805,13 @@ class MiscBugsTest {
         assertDoesNotThrow(() -> plain.setAttribute("xmlns:foo", "http://x"));
         assertEquals("http://x", plain.getAttribute("xmlns:foo"));
     }
+
+    @Test
+    void combinatorAsFirstCallThrows() {
+        // B-47
+        assertThrows(IllegalStateException.class, () -> Selector.select().withDescendant());
+        assertThrows(IllegalStateException.class, () -> Selector.select().withChild());
+        assertThrows(IllegalStateException.class, () -> Selector.select().nextSibling());
+        assertThrows(IllegalStateException.class, () -> Selector.select().subsequentSibling());
+    }
 }

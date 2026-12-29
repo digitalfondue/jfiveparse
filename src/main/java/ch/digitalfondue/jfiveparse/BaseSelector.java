@@ -146,6 +146,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R withDescendant() {
+        if (matchers.isEmpty()) {
+            throw new IllegalStateException("withDescendant() requires preceding conditions");
+        }
         var ancestorMatcher = collectMatchers();
         matchers.add((node, base) -> {
             while (node.getParentNode() != null) {
@@ -160,6 +163,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R withChild() {
+        if (matchers.isEmpty()) {
+            throw new IllegalStateException("withChild() requires preceding conditions");
+        }
         var rules = collectMatchers();
         matchers.add((node, base) ->
                 node.getParentNode() != null
@@ -169,6 +175,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R nextSibling() {
+        if (matchers.isEmpty()) {
+            throw new IllegalStateException("nextSibling() requires preceding conditions");
+        }
         var rules = collectMatchers();
         matchers.add((node, base) -> {
             var previousElementSibling = wrapper.apply(node.getPreviousElementSibling());
@@ -233,6 +242,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
     }
 
     public R subsequentSibling() {
+        if (matchers.isEmpty()) {
+            throw new IllegalStateException("subsequentSibling() requires preceding conditions");
+        }
         var rules = collectMatchers();
         matchers.add((node, base) -> {
             var previousElementSibling = wrapper.apply(node.getPreviousElementSibling());
