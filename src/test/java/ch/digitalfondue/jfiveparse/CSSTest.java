@@ -263,8 +263,8 @@ class CSSTest {
     void checkNthParsing() {
         NTH_EXPRS.forEach(e -> {
             var res = CSS.parseNthAB(e.expr);
-            Assertions.assertEquals(e.a, res[0]);
-            Assertions.assertEquals(e.b, res[1]);
+            Assertions.assertEquals(e.a, (int) (res >> 32));
+            Assertions.assertEquals(e.b, (int) res);
         });
     }
 

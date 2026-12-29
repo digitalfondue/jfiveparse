@@ -167,9 +167,4 @@ public final class Selector extends BaseSelector<Node, Selector> {
         Objects.requireNonNull(namespaceAlias, "namespaceAlias must not be null");
         return new NodeMatcher<>(new Selector(namespaceAlias).parseSelectorInstance(selector));
     }
-
-    @Override
-    Selector newInst() {
-        return select(this.nameSpaceAlias);
-    }
 }

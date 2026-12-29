@@ -423,7 +423,7 @@ class CSSSelectorTest {
         // Attribute Equals
         sizzleCheckMatcherIds("#qunit-fixture a[ rel = 'bookmark' ]", "simon1");
         // Attribute Equals Number
-        sizzleCheckMatcherIds("#qunit-fixture option[value=1]",
+        sizzleCheckMatcherIds("#qunit-fixture option[value='1']",
                 "option1b",
                 "option2b",
                 "option3b",
@@ -431,12 +431,12 @@ class CSSSelectorTest {
                 "option5c"
         );
         // Attribute Equals Number
-        sizzleCheckMatcherIds("#qunit-fixture li[tabIndex=-1]", "foodWithNegativeTabIndex");
+        sizzleCheckMatcherIds("#qunit-fixture li[tabIndex='-1']", "foodWithNegativeTabIndex");
 
         sizzle.getElementById("anchor2").setAttribute("href", "#2");
         // `href` Attribute
-        sizzleCheckMatcherIds("p a[href^=#]", "anchor2");
-        sizzleCheckMatcherIds("p a[href*=#]", "simon1", "anchor2");
+        sizzleCheckMatcherIds("p a[href^='#']", "anchor2");
+        sizzleCheckMatcherIds("p a[href*='#']", "simon1", "anchor2");
 
         // `for` Attribute
         sizzleCheckMatcherIds("form label[for]", "label-for");
@@ -634,8 +634,9 @@ class CSSSelectorTest {
         // Basic test (irrelevant whitespace)
         sizzleCheckMatcherIds("p:has( a )", "firstp", "ap", "en", "sap");
 
-        // Nested with overlapping candidates
-        sizzleCheckMatcherIds("#qunit-fixture div:has(div:has(div:not([id])))", "moretests", "t2037");
+        // Sizzle allows nested :has(), but Selectors 4 and browsers reject it
+        Assertions.assertThrows(ParserException.class,
+                () -> Selector.parseSelector("#qunit-fixture div:has(div:has(div:not([id])))"));
     }
 
     // https://github.com/fb55/css-select/blob/master/test/sizzle.ts#L1463

@@ -75,24 +75,7 @@ final class Tokenizer {
     }
 
     //
-    private void appendCurrentAttributeName(int chr) {
-        currentAttributeName.append((char) chr);
-    }
-
-    private void appendCurrentAttributeValue(int chr) {
-        currentAttributeValue.append((char) chr);
-    }
-
     //
-
-    // reset the buffer
-    private void createTemporaryBuffer() {
-        temporaryBuffer.reset();
-    }
-
-    private void appendToTemporaryBuffer(int chr) {
-        temporaryBuffer.append((char) chr);
-    }
 
     private void emitTemporaryBufferAsCharacters() {
         int pos = temporaryBuffer.pos();
@@ -102,10 +85,6 @@ final class Tokenizer {
     }
 
     /* ASCII case-insensitive match */
-    private boolean isTemporaryBufferEquals(ResizableCharBuilder s) {
-        return temporaryBuffer.equalsASCIICaseInsensitive(s);
-    }
-
     //
 
     void setState(int state) {
@@ -409,11 +388,7 @@ final class Tokenizer {
         currentAttributeName.reset();
         currentAttributeValue.reset();
         currentAttributeQuoteType = ATTRIBUTE_VALUE_NONE;
-        appendCurrentAttributeName(chr);
-    }
-
-    private void setAttributeQuoteType(int currentAttributeQuoteType) {
-        this.currentAttributeQuoteType = currentAttributeQuoteType;
+        currentAttributeName.append((char) chr);
     }
 
     private void newEndTokenTag() {
@@ -425,13 +400,9 @@ final class Tokenizer {
     }
 
 
-    private void appendCurrentTagToken(int chr) {
-        tagName.append((char) chr);
-    }
-
     private void createNewStartTagToken(int chr) {
         tagName.reset();
-        appendCurrentTagToken(chr);
+        tagName.append((char) chr);
         isEndTagToken = false;
         attributes = null;
         currentAttributeName.reset();
@@ -469,23 +440,7 @@ final class Tokenizer {
         doctypePublicIdentifier = new StringBuilder();
     }
 
-    private void appendDoctypeNameCharacter(int chr) {
-        doctypeNameToken.append((char) chr);
-    }
-
-    private void appendDoctypePublicIdentifier(int chr) {
-        doctypePublicIdentifier.append((char) chr);
-    }
-
-    private void appendDoctypeSystemIdentifierCharacter(int chr) {
-        doctypeSystemIdentifier.append((char) chr);
-    }
-
     // -------
-
-    private void createNewCommentToken() {
-        commentToken.reset();
-    }
 
 
     private void createProcessingInstructionToken() {
@@ -502,14 +457,10 @@ final class Tokenizer {
         commentToken.append((char) chr2);
     }
 
-    private void appendTemporaryBufferToComment() {
-        commentToken.append(temporaryBuffer);
-    }
-
     private void convertTemporaryBufferToComment() {
-        createNewCommentToken();
+        commentToken.reset();
         appendCommentCharacter('?');
-        appendTemporaryBufferToComment();
+        commentToken.append(temporaryBuffer);
     }
 
     //
@@ -560,31 +511,6 @@ final class Tokenizer {
         tokenHandler.emitProcessingInstructionToken(processingInstructionTokenTarget, processingInstructionTokenData.toString());
     }
 
-    private int getPreviousState() {
-        return previousState;
-    }
-
-    private void setPreviousState(int previousState) {
-        this.previousState = previousState;
-    }
-
-    private Element getAdjustedCurrentNode() {
-        return tokenHandler.getAdjustedCurrentNode();
-    }
-
-    // optimizations related getters and methods
-    private int getTokenHandlerInsertionMode() {
-        return tokenHandler.getInsertionMode();
-    }
-
-    private ResizableCharBuilder getTokenHandlerInsertCharacterPreviousTextNode() {
-        return tokenHandler.getInsertCharacterPreviousTextNode();
-    }
-
-    private void resetTokenHandlerInsertCharacterPreviousTextNode() {
-        tokenHandler.resetInsertCharacterPreviousTextNode();
-    }
-
     private void emitParseErrorAndSetState(int state) {
         tokenHandler.emitParseError();
         this.state = state;
@@ -593,22 +519,6 @@ final class Tokenizer {
     //
 
     //
-
-    private StringBuilder getDoctypeNameToken() {
-        return doctypeNameToken;
-    }
-
-    private StringBuilder getDoctypePublicIdentifier() {
-        return doctypePublicIdentifier;
-    }
-
-    private StringBuilder getDoctypeSystemIdentifier() {
-        return doctypeSystemIdentifier;
-    }
-
-    private void setSelfClosing(boolean selfClosing) {
-        this.selfClosing = selfClosing;
-    }
 
     void setStartToken(String tagName, Attributes attributes) {
         this.tagName.set(tagName);
@@ -715,7 +625,7 @@ final class Tokenizer {
                 break;
             case Characters.QUESTION_MARK:
                 // set temporary buffer to empty string
-                tokenizer.createTemporaryBuffer();
+                tokenizer.temporaryBuffer.reset();
                 tokenizer.setState(PROCESSING_INSTRUCTION_OPEN_STATE);
                 break;
             default:
@@ -749,14 +659,14 @@ final class Tokenizer {
             default:
                 if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
                     tokenizer.newEndTokenTag();
-                    tokenizer.appendCurrentTagToken(chr);
+                    tokenizer.tagName.append((char) chr);
                     tokenizer.setState(TAG_NAME_STATE);
                 } else {
                     tokenizer.emitParseError();
                     // FIXME CHECK only in some case the bogus comment state
                     // will use the character that caused the transition.
                     // This seems the (only) one
-                    tokenizer.createNewCommentToken();
+                    tokenizer.commentToken.reset();
                     processedInputStream.reconsume(chr);
                     //
                     tokenizer.setState(BOGUS_COMMENT_STATE);
@@ -780,7 +690,7 @@ final class Tokenizer {
                 return;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendCurrentTagToken(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.tagName.append((char) Characters.REPLACEMENT_CHARACTER);
                 return;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
@@ -795,7 +705,7 @@ final class Tokenizer {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         switch (chr) {
             case Characters.GREATERTHAN_SIGN:
-                tokenizer.setSelfClosing(true);
+                tokenizer.selfClosing = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.addCurrentAttributeAndEmitToken();
                 break;
@@ -829,10 +739,10 @@ final class Tokenizer {
                 tokenizer.emitEOF(); // does nothing
                 break;
             default:
-                int previousInsertionMode = tokenizer.getTokenHandlerInsertionMode();
+                int previousInsertionMode = tokenizer.tokenHandler.getInsertionMode();
                 tokenizer.emitCharacter(chr);
-                int currentInsertionMode = tokenizer.getTokenHandlerInsertionMode();
-                ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
+                int currentInsertionMode = tokenizer.tokenHandler.getInsertionMode();
+                ResizableCharBuilder textNode = tokenizer.tokenHandler.getInsertCharacterPreviousTextNode();
                 if (tokenizer.state == RCDATA_STATE && previousInsertionMode == currentInsertionMode && textNode != null) {
                     int internalChr = processedInputStream.readUntil(textNode, true, true, null);
                     switch (internalChr) {
@@ -872,7 +782,7 @@ final class Tokenizer {
     private static void handleRCDataLessThanSignState(Tokenizer tokenizer, ProcessedInputStream processedInputStream) {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         if (chr == Characters.SOLIDUS) {
-            tokenizer.createTemporaryBuffer();
+            tokenizer.temporaryBuffer.reset();
             tokenizer.setState(RCDATA_END_TAG_OPEN_STATE);
         } else {
             tokenizer.setStateAndEmitCharacter(RCDATA_STATE, Characters.LESSTHAN_SIGN);
@@ -884,8 +794,8 @@ final class Tokenizer {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
             tokenizer.newEndTokenTag();
-            tokenizer.appendCurrentTagToken(chr);
-            tokenizer.appendToTemporaryBuffer(chr);
+            tokenizer.tagName.append((char) chr);
+            tokenizer.temporaryBuffer.append((char) chr);
             tokenizer.setState(RCDATA_END_TAG_NAME_STATE);
         } else {
             tokenizer.setStateAndEmitCharacter(RCDATA_STATE, Characters.LESSTHAN_SIGN);
@@ -922,8 +832,8 @@ final class Tokenizer {
                 break;
             default:
                 if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
-                    tokenizer.appendCurrentTagToken(chr);
-                    tokenizer.appendToTemporaryBuffer(chr);
+                    tokenizer.tagName.append((char) chr);
+                    tokenizer.temporaryBuffer.append((char) chr);
                 } else {
                     anythingElseRCDataEndTagNameState(tokenizer, processedInputStream, chr);
                 }
@@ -957,17 +867,17 @@ final class Tokenizer {
                 break;
             default:
                 // tokenizer.emitCharacter(chr);
-                int previousInsertionMode = tokenizer.getTokenHandlerInsertionMode();
+                int previousInsertionMode = tokenizer.tokenHandler.getInsertionMode();
                 tokenizer.emitCharacter(chr);
-                int currentInsertionMode = tokenizer.getTokenHandlerInsertionMode();
-                ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
+                int currentInsertionMode = tokenizer.tokenHandler.getInsertionMode();
+                ResizableCharBuilder textNode = tokenizer.tokenHandler.getInsertCharacterPreviousTextNode();
 
                 // optimization: bypass if possible
                 if (tokenizer.state == SCRIPT_DATA_STATE && previousInsertionMode == currentInsertionMode && textNode != null) {
                     int internalChr = processedInputStream.readUntil(textNode, false, true, null);
                     switch (internalChr) {
                         case Characters.EOF:
-                            tokenizer.resetTokenHandlerInsertCharacterPreviousTextNode();
+                            tokenizer.tokenHandler.resetInsertCharacterPreviousTextNode();
                             tokenizer.emitEOF();
                             return;
                         case Characters.NULL:
@@ -989,7 +899,7 @@ final class Tokenizer {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         switch (chr) {
             case Characters.SOLIDUS:
-                tokenizer.createTemporaryBuffer();
+                tokenizer.temporaryBuffer.reset();
                 tokenizer.setState(SCRIPT_DATA_END_TAG_OPEN_STATE);
                 break;
             case Characters.EXCLAMATION_MARK:
@@ -1010,8 +920,8 @@ final class Tokenizer {
 
         if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
             tokenizer.newEndTokenTag();
-            tokenizer.appendCurrentTagToken(chr);
-            tokenizer.appendToTemporaryBuffer(chr);
+            tokenizer.tagName.append((char) chr);
+            tokenizer.temporaryBuffer.append((char) chr);
             tokenizer.setState(SCRIPT_DATA_END_TAG_NAME_STATE);
         } else {
             tokenizer.setState(SCRIPT_DATA_STATE);
@@ -1049,8 +959,8 @@ final class Tokenizer {
                 break;
             default:
                 if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
-                    tokenizer.appendCurrentTagToken(chr);
-                    tokenizer.appendToTemporaryBuffer(chr);
+                    tokenizer.tagName.append((char) chr);
+                    tokenizer.temporaryBuffer.append((char) chr);
                 } else {
                     anythingElseScriptDataEndTagNameState(tokenizer, processedInputStream, chr);
                 }
@@ -1172,11 +1082,11 @@ final class Tokenizer {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
 
         if (chr == Characters.SOLIDUS) {
-            tokenizer.createTemporaryBuffer();
+            tokenizer.temporaryBuffer.reset();
             tokenizer.setState(SCRIPT_DATA_ESCAPED_END_TAG_OPEN_STATE);
         } else if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
-            tokenizer.createTemporaryBuffer();
-            tokenizer.appendToTemporaryBuffer(chr);
+            tokenizer.temporaryBuffer.reset();
+            tokenizer.temporaryBuffer.append((char) chr);
             tokenizer.setState(SCRIPT_DATA_DOUBLE_ESCAPE_START_STATE);
             tokenizer.emitCharacter(Characters.LESSTHAN_SIGN);
             tokenizer.emitCharacter(chr);
@@ -1192,8 +1102,8 @@ final class Tokenizer {
 
         if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
             tokenizer.newEndTokenTag();
-            tokenizer.appendCurrentTagToken(chr);
-            tokenizer.appendToTemporaryBuffer(chr);
+            tokenizer.tagName.append((char) chr);
+            tokenizer.temporaryBuffer.append((char) chr);
             tokenizer.setState(SCRIPT_DATA_ESCAPED_END_TAG_NAME_STATE);
         } else {
             tokenizer.setState(SCRIPT_DATA_ESCAPED_STATE);
@@ -1230,8 +1140,8 @@ final class Tokenizer {
                 break;
             default:
                 if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
-                    tokenizer.appendCurrentTagToken(chr);
-                    tokenizer.appendToTemporaryBuffer(chr);
+                    tokenizer.tagName.append((char) chr);
+                    tokenizer.temporaryBuffer.append((char) chr);
                 } else {
                     anythingElseScriptDataEscapedEndTagNameState(tokenizer, processedInputStream, chr);
                 }
@@ -1255,7 +1165,7 @@ final class Tokenizer {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         switch (chr) {
             case Characters.TAB, Characters.LF, Characters.FF, Characters.SPACE, Characters.SOLIDUS, Characters.GREATERTHAN_SIGN:
-                if (tokenizer.isTemporaryBufferEquals(SCRIPT)) {
+                if (tokenizer.temporaryBuffer.equalsASCIICaseInsensitive(SCRIPT)) {
                     tokenizer.setState(SCRIPT_DATA_DOUBLE_ESCAPED_STATE);
                 } else {
                     tokenizer.setState(SCRIPT_DATA_ESCAPED_STATE);
@@ -1264,7 +1174,7 @@ final class Tokenizer {
                 break;
             default:
                 if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
-                    tokenizer.appendToTemporaryBuffer(chr);
+                    tokenizer.temporaryBuffer.append((char) chr);
                     tokenizer.emitCharacter(chr);
                 } else {
                     tokenizer.setState(SCRIPT_DATA_ESCAPED_STATE);
@@ -1357,7 +1267,7 @@ final class Tokenizer {
     private static void handleScriptDataDoubleEscapedLessThanSignState(Tokenizer tokenizer, ProcessedInputStream processedInputStream) {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         if (chr == Characters.SOLIDUS) {
-            tokenizer.createTemporaryBuffer();
+            tokenizer.temporaryBuffer.reset();
             tokenizer.setState(SCRIPT_DATA_DOUBLE_ESCAPE_END_STATE);
             tokenizer.emitCharacter(Characters.SOLIDUS);
         } else {
@@ -1371,12 +1281,12 @@ final class Tokenizer {
         switch (chr) {
             case Characters.TAB, Characters.LF, Characters.FF,
                  Characters.SPACE, Characters.SOLIDUS, Characters.GREATERTHAN_SIGN:
-                var state = tokenizer.isTemporaryBufferEquals(SCRIPT) ? SCRIPT_DATA_ESCAPED_STATE : SCRIPT_DATA_DOUBLE_ESCAPED_STATE;
+                var state = tokenizer.temporaryBuffer.equalsASCIICaseInsensitive(SCRIPT) ? SCRIPT_DATA_ESCAPED_STATE : SCRIPT_DATA_DOUBLE_ESCAPED_STATE;
                 tokenizer.setStateAndEmitCharacter(state, chr);
                 break;
             default:
                 if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
-                    tokenizer.appendToTemporaryBuffer(chr);
+                    tokenizer.temporaryBuffer.append((char) chr);
                     tokenizer.emitCharacter(chr);
                 } else {
                     tokenizer.setState(SCRIPT_DATA_DOUBLE_ESCAPED_STATE);
@@ -1402,10 +1312,10 @@ final class Tokenizer {
                 tokenizer.emitEOF();
                 break;
             default:
-                int previousInsertionMode = tokenizer.getTokenHandlerInsertionMode();
+                int previousInsertionMode = tokenizer.tokenHandler.getInsertionMode();
                 tokenizer.emitCharacter(chr);
-                int currentInsertionMode = tokenizer.getTokenHandlerInsertionMode();
-                ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
+                int currentInsertionMode = tokenizer.tokenHandler.getInsertionMode();
+                ResizableCharBuilder textNode = tokenizer.tokenHandler.getInsertCharacterPreviousTextNode();
                 if (tokenizer.state == PLAINTEXT_STATE && previousInsertionMode == currentInsertionMode && textNode != null) {
                     int internalChr = processedInputStream.readUntil(textNode, false, false, null);
                     switch (internalChr) {
@@ -1440,11 +1350,11 @@ final class Tokenizer {
                 tokenizer.emitEOF();
                 break;
             default:
-                int previousInsertionMode = tokenizer.getTokenHandlerInsertionMode(); // optim
+                int previousInsertionMode = tokenizer.tokenHandler.getInsertionMode(); // optim
                 tokenizer.emitCharacter(chr);
                 // vvv optimization vvv
-                int currentInsertionMode = tokenizer.getTokenHandlerInsertionMode();
-                ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
+                int currentInsertionMode = tokenizer.tokenHandler.getInsertionMode();
+                ResizableCharBuilder textNode = tokenizer.tokenHandler.getInsertCharacterPreviousTextNode();
                 if (tokenizer.state == RAWTEXT_STATE && previousInsertionMode == currentInsertionMode && textNode != null) {
                     int internalChr = processedInputStream.readUntil(textNode, false, true, null);
                     switch (internalChr) {
@@ -1469,7 +1379,7 @@ final class Tokenizer {
     private static void handleRawTextLessThanSignState(Tokenizer tokenizer, ProcessedInputStream processedInputStream) {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         if (chr == Characters.SOLIDUS) {
-            tokenizer.createTemporaryBuffer();
+            tokenizer.temporaryBuffer.reset();
             tokenizer.setState(RAWTEXT_END_TAG_OPEN_STATE);
         } else {
             tokenizer.setStateAndEmitCharacter(RAWTEXT_STATE, Characters.LESSTHAN_SIGN);
@@ -1481,8 +1391,8 @@ final class Tokenizer {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
             tokenizer.newEndTokenTag();
-            tokenizer.appendCurrentTagToken(chr);
-            tokenizer.appendToTemporaryBuffer(chr);
+            tokenizer.tagName.append((char) chr);
+            tokenizer.temporaryBuffer.append((char) chr);
             tokenizer.setState(RAWTEXT_END_TAG_NAME_STATE);
         } else {
             tokenizer.setStateAndEmitCharacter(RAWTEXT_STATE, Characters.LESSTHAN_SIGN);
@@ -1519,8 +1429,8 @@ final class Tokenizer {
                 break;
             default:
                 if (Common.isUpperOrLowerCaseASCIILetter(chr)) {
-                    tokenizer.appendCurrentTagToken(chr);
-                    tokenizer.appendToTemporaryBuffer(chr);
+                    tokenizer.tagName.append((char) chr);
+                    tokenizer.temporaryBuffer.append((char) chr);
                 } else {
                     anythingElseRawTextEndTagNameState(tokenizer, processedInputStream, chr);
                 }
@@ -1548,7 +1458,7 @@ final class Tokenizer {
 
         if (chars[0] == Characters.HYPHEN_MINUS && chars[1] == Characters.HYPHEN_MINUS) {
             processedInputStream.consume(2);
-            tokenizer.createNewCommentToken();
+            tokenizer.commentToken.reset();
             tokenizer.setState(COMMENT_START_STATE);
         } else {
             chars[2] = processedInputStream.peekNextInputCharacter(3);
@@ -1561,15 +1471,15 @@ final class Tokenizer {
                 processedInputStream.consume(7);
                 tokenizer.setState(DOCTYPE_STATE);
 
-            } else if (tokenizer.getAdjustedCurrentNode() != null && //
-                    Node.NAMESPACE_HTML_ID != tokenizer.getAdjustedCurrentNode().namespaceID && //
+            } else if (tokenizer.tokenHandler.getAdjustedCurrentNode() != null && //
+                    Node.NAMESPACE_HTML_ID != tokenizer.tokenHandler.getAdjustedCurrentNode().namespaceID && //
                     Arrays.equals(CDATA, chars)) {
 
                 processedInputStream.consume(7);
                 tokenizer.setState(CDATA_SECTION_STATE);
 
             } else {
-                tokenizer.createNewCommentToken();
+                tokenizer.commentToken.reset();
                 tokenizer.emitParseErrorAndSetState(BOGUS_COMMENT_STATE);
             }
         }
@@ -1609,7 +1519,7 @@ final class Tokenizer {
             case Characters.NULL:
                 tokenizer.emitParseError();
                 tokenizer.createNewDoctypeToken();
-                tokenizer.appendDoctypeNameCharacter(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.doctypeNameToken.append((char) Characters.REPLACEMENT_CHARACTER);
                 tokenizer.setState(DOCTYPE_NAME_STATE);
                 break;
             case Characters.GREATERTHAN_SIGN:
@@ -1629,11 +1539,11 @@ final class Tokenizer {
             default:
                 if (Common.isUpperCaseASCIILetter(chr)) {
                     tokenizer.createNewDoctypeToken();
-                    tokenizer.appendDoctypeNameCharacter(chr + 0x0020);
+                    tokenizer.doctypeNameToken.append((char) (chr + 0x0020));
                     tokenizer.setState(DOCTYPE_NAME_STATE);
                 } else {
                     tokenizer.createNewDoctypeToken();
-                    tokenizer.appendDoctypeNameCharacter(chr);
+                    tokenizer.doctypeNameToken.append((char) chr);
                     tokenizer.setState(DOCTYPE_NAME_STATE);
                 }
                 break;
@@ -1648,20 +1558,20 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, null, null);
                 break;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendDoctypeNameCharacter(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.doctypeNameToken.append((char) Characters.REPLACEMENT_CHARACTER);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, null, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
-                tokenizer.appendDoctypeNameCharacter(chr);
+                tokenizer.doctypeNameToken.append((char) chr);
                 break;
         }
     }
@@ -1674,12 +1584,12 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, null, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, null, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -1726,12 +1636,12 @@ final class Tokenizer {
                 tokenizer.emitParseError();
                 tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, null, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, null, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -1760,12 +1670,12 @@ final class Tokenizer {
                 tokenizer.emitParseError();
                 tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, null, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, null, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -1784,22 +1694,22 @@ final class Tokenizer {
                 break;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendDoctypePublicIdentifier(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.doctypePublicIdentifier.append((char) Characters.REPLACEMENT_CHARACTER);
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
                 tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
-                tokenizer.appendDoctypePublicIdentifier(chr);
+                tokenizer.doctypePublicIdentifier.append((char) chr);
                 break;
         }
     }
@@ -1812,22 +1722,22 @@ final class Tokenizer {
                 break;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendDoctypePublicIdentifier(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.doctypePublicIdentifier.append((char) Characters.REPLACEMENT_CHARACTER);
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
                 tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
-                tokenizer.appendDoctypePublicIdentifier(chr);
+                tokenizer.doctypePublicIdentifier.append((char) chr);
                 break;
         }
     }
@@ -1840,7 +1750,7 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 break;
             case Characters.QUOTATION_MARK:
                 tokenizer.emitParseError();
@@ -1855,7 +1765,7 @@ final class Tokenizer {
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -1874,7 +1784,7 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 break;
             case Characters.QUOTATION_MARK:
                 tokenizer.createDoctypeSystemIdentifier();
@@ -1887,7 +1797,7 @@ final class Tokenizer {
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -1918,12 +1828,12 @@ final class Tokenizer {
                 tokenizer.emitParseError();
                 tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -1953,12 +1863,12 @@ final class Tokenizer {
                 tokenizer.emitParseError();
                 tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -1977,22 +1887,22 @@ final class Tokenizer {
                 break;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendDoctypeSystemIdentifierCharacter(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.doctypeSystemIdentifier.append((char) Characters.REPLACEMENT_CHARACTER);
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
                 tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, tokenizer.doctypeSystemIdentifier);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, tokenizer.doctypeSystemIdentifier);
                 processedInputStream.reconsume(chr);
                 break;
             default:
-                tokenizer.appendDoctypeSystemIdentifierCharacter(chr);
+                tokenizer.doctypeSystemIdentifier.append((char) chr);
                 break;
         }
     }
@@ -2005,22 +1915,22 @@ final class Tokenizer {
                 break;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendDoctypeSystemIdentifierCharacter(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.doctypeSystemIdentifier.append((char) Characters.REPLACEMENT_CHARACTER);
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
                 tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, tokenizer.doctypeSystemIdentifier);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, tokenizer.doctypeSystemIdentifier);
                 processedInputStream.reconsume(chr);
                 break;
             default:
-                tokenizer.appendDoctypeSystemIdentifierCharacter(chr);
+                tokenizer.doctypeSystemIdentifier.append((char) chr);
                 break;
         }
     }
@@ -2033,12 +1943,12 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, tokenizer.doctypeSystemIdentifier);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.doctypeForceQuirksFlag = true;
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, tokenizer.doctypeSystemIdentifier);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -2052,11 +1962,11 @@ final class Tokenizer {
         switch (chr) {
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, tokenizer.doctypeSystemIdentifier);
                 break;
             case Characters.EOF:
                 tokenizer.setState(DATA_STATE);
-                tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
+                tokenizer.emitDoctypeToken(tokenizer.doctypeNameToken, tokenizer.doctypePublicIdentifier, tokenizer.doctypeSystemIdentifier);
                 processedInputStream.reconsume(chr);
                 break;
             default:
@@ -2562,11 +2472,11 @@ final class Tokenizer {
                 tokenizer.setState(TAG_OPEN_STATE);
                 break;
             default:
-                int previousInsertionMode = tokenizer.getTokenHandlerInsertionMode(); // optim
+                int previousInsertionMode = tokenizer.tokenHandler.getInsertionMode(); // optim
                 tokenizer.emitCharacter(chr);
                 // vvv optimization vvv
-                int currentInsertionMode = tokenizer.getTokenHandlerInsertionMode();
-                ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
+                int currentInsertionMode = tokenizer.tokenHandler.getInsertionMode();
+                ResizableCharBuilder textNode = tokenizer.tokenHandler.getInsertCharacterPreviousTextNode();
                 if (tokenizer.state == DATA_STATE && previousInsertionMode == currentInsertionMode
                         && (currentInsertionMode == TreeConstructor.IM_IN_BODY || currentInsertionMode == TreeConstructor.IM_IN_CELL)
                         && tokenizer.tokenHandler.isInHtmlContent() && textNode != null) {
@@ -2574,7 +2484,7 @@ final class Tokenizer {
                     int internalChr = processedInputStream.readUntil(textNode, true, true, tokenizer);
                     switch (internalChr) {
                         case Characters.EOF:
-                            tokenizer.resetTokenHandlerInsertCharacterPreviousTextNode();
+                            tokenizer.tokenHandler.resetInsertCharacterPreviousTextNode();
                             tokenizer.emitEOF();
                             return;
                         case Characters.NULL:
@@ -2582,11 +2492,11 @@ final class Tokenizer {
                             tokenizer.emitCharacter(internalChr);
                             return;
                         case Characters.AMPERSAND:
-                            tokenizer.resetTokenHandlerInsertCharacterPreviousTextNode();
+                            tokenizer.tokenHandler.resetInsertCharacterPreviousTextNode();
                             tokenizer.setState(CHARACTER_REFERENCE_IN_DATA_STATE);
                             return;
                         case Characters.LESSTHAN_SIGN:
-                            tokenizer.resetTokenHandlerInsertCharacterPreviousTextNode();
+                            tokenizer.tokenHandler.resetInsertCharacterPreviousTextNode();
                             tokenizer.setState(TAG_OPEN_STATE);
                             return;
                         default:
@@ -2679,7 +2589,7 @@ final class Tokenizer {
                 tokenizer.setState(SELF_CLOSING_START_TAG_STATE);
                 return;
             case Characters.EQUALS_SIGN:
-                tokenizer.setAttributeQuoteType(ATTRIBUTE_VALUE_UNQUOTED_STATE);
+                tokenizer.currentAttributeQuoteType = ATTRIBUTE_VALUE_UNQUOTED_STATE;
                 tokenizer.setState(BEFORE_ATTRIBUTE_VALUE_STATE);
                 return;
             case Characters.GREATERTHAN_SIGN:
@@ -2688,11 +2598,11 @@ final class Tokenizer {
                 return;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendCurrentAttributeName(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.currentAttributeName.append((char) Characters.REPLACEMENT_CHARACTER);
                 return;
             case Characters.QUOTATION_MARK, Characters.APOSTROPHE, Characters.LESSTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.appendCurrentAttributeName(chr);
+                tokenizer.currentAttributeName.append((char) chr);
                 return;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
@@ -2713,7 +2623,7 @@ final class Tokenizer {
                 tokenizer.setState(SELF_CLOSING_START_TAG_STATE);
                 break;
             case Characters.EQUALS_SIGN:
-                tokenizer.setAttributeQuoteType(ATTRIBUTE_VALUE_UNQUOTED_STATE);
+                tokenizer.currentAttributeQuoteType = ATTRIBUTE_VALUE_UNQUOTED_STATE;
                 tokenizer.setState(BEFORE_ATTRIBUTE_VALUE_STATE);
                 break;
             case Characters.GREATERTHAN_SIGN:
@@ -2757,7 +2667,7 @@ final class Tokenizer {
                 break;
             case Characters.QUOTATION_MARK:
                 tokenizer.setState(ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE);
-                tokenizer.setAttributeQuoteType(ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE);
+                tokenizer.currentAttributeQuoteType = ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE;
                 break;
             case Characters.AMPERSAND:
                 tokenizer.setState(ATTRIBUTE_VALUE_UNQUOTED_STATE);
@@ -2765,11 +2675,11 @@ final class Tokenizer {
                 break;
             case Characters.APOSTROPHE:
                 tokenizer.setState(ATTRIBUTE_VALUE_SINGLE_QUOTED_STATE);
-                tokenizer.setAttributeQuoteType(ATTRIBUTE_VALUE_SINGLE_QUOTED_STATE);
+                tokenizer.currentAttributeQuoteType = ATTRIBUTE_VALUE_SINGLE_QUOTED_STATE;
                 break;
             case Characters.NULL:
                 tokenizer.emitParseErrorAndSetState(ATTRIBUTE_VALUE_UNQUOTED_STATE);
-                tokenizer.appendCurrentAttributeValue(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.currentAttributeValue.append((char) Characters.REPLACEMENT_CHARACTER);
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
@@ -2777,7 +2687,7 @@ final class Tokenizer {
                 break;
             case Characters.LESSTHAN_SIGN, Characters.EQUALS_SIGN, Characters.GRAVE_ACCENT:
                 tokenizer.emitParseErrorAndSetState(ATTRIBUTE_VALUE_UNQUOTED_STATE);
-                tokenizer.appendCurrentAttributeValue(chr);
+                tokenizer.currentAttributeValue.append((char) chr);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
@@ -2785,7 +2695,7 @@ final class Tokenizer {
                 break;
             default:
                 tokenizer.setState(ATTRIBUTE_VALUE_UNQUOTED_STATE);
-                tokenizer.appendCurrentAttributeValue(chr);
+                tokenizer.currentAttributeValue.append((char) chr);
         }
     }
 
@@ -2799,14 +2709,14 @@ final class Tokenizer {
                 return;
             case Characters.AMPERSAND:
                 // save current state
-                tokenizer.setPreviousState(ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE);
+                tokenizer.previousState = ATTRIBUTE_VALUE_DOUBLE_QUOTED_STATE;
                 //
                 tokenizer.setState(CHARACTER_REFERENCE_IN_ATTRIBUTE_VALUE_STATE);
                 tokenizer.additionalAllowedCharacter = Characters.QUOTATION_MARK;
                 return;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendCurrentAttributeValue(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.currentAttributeValue.append((char) Characters.REPLACEMENT_CHARACTER);
                 return;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
@@ -2823,14 +2733,14 @@ final class Tokenizer {
                 return;
             case Characters.AMPERSAND:
                 // save current state
-                tokenizer.setPreviousState(ATTRIBUTE_VALUE_SINGLE_QUOTED_STATE);
+                tokenizer.previousState = ATTRIBUTE_VALUE_SINGLE_QUOTED_STATE;
                 //
                 tokenizer.setState(CHARACTER_REFERENCE_IN_ATTRIBUTE_VALUE_STATE);
                 tokenizer.additionalAllowedCharacter = Characters.APOSTROPHE;
                 return;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendCurrentAttributeValue(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.currentAttributeValue.append((char) Characters.REPLACEMENT_CHARACTER);
                 return;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
@@ -2848,7 +2758,7 @@ final class Tokenizer {
                 tokenizer.setState(BEFORE_ATTRIBUTE_NAME_STATE);
                 return;
             case Characters.AMPERSAND:
-                tokenizer.setPreviousState(ATTRIBUTE_VALUE_UNQUOTED_STATE);
+                tokenizer.previousState = ATTRIBUTE_VALUE_UNQUOTED_STATE;
                 tokenizer.setState(CHARACTER_REFERENCE_IN_ATTRIBUTE_VALUE_STATE);
                 tokenizer.additionalAllowedCharacter = Characters.GREATERTHAN_SIGN;
                 return;
@@ -2858,12 +2768,12 @@ final class Tokenizer {
                 return;
             case Characters.NULL:
                 tokenizer.emitParseError();
-                tokenizer.appendCurrentAttributeValue(Characters.REPLACEMENT_CHARACTER);
+                tokenizer.currentAttributeValue.append((char) Characters.REPLACEMENT_CHARACTER);
                 return;
             case Characters.QUOTATION_MARK, Characters.APOSTROPHE, Characters.LESSTHAN_SIGN,
                  Characters.EQUALS_SIGN, Characters.GRAVE_ACCENT:
                 tokenizer.emitParseError();
-                tokenizer.appendCurrentAttributeValue(chr);
+                tokenizer.currentAttributeValue.append((char) chr);
                 return;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
@@ -2877,16 +2787,16 @@ final class Tokenizer {
     private static void handleCharacterReferenceInAttributeValueState(Tokenizer tokenizer, ProcessedInputStream processedInputStream) {
         char[] res = consumeCharacterReference(tokenizer.additionalAllowedCharacter, true, processedInputStream, tokenizer);
         if (res == null) {
-            tokenizer.appendCurrentAttributeValue(Characters.AMPERSAND);
+            tokenizer.currentAttributeValue.append((char) Characters.AMPERSAND);
         } else {
             for (int c : res) {
-                tokenizer.appendCurrentAttributeValue(c);
+                tokenizer.currentAttributeValue.append((char) c);
             }
         }
-        tokenizer.setState(tokenizer.getPreviousState());
+        tokenizer.setState(tokenizer.previousState);
 
         // cleanup, maybe useless
-        tokenizer.setPreviousState(-1);
+        tokenizer.previousState = -1;
         tokenizer.additionalAllowedCharacter = -1;
         //
     }
@@ -2935,7 +2845,7 @@ final class Tokenizer {
     private static void handleProcessingInstructionTargetState(Tokenizer tokenizer, ProcessedInputStream processedInputStream) {
         int chr = processedInputStream.getNextInputCharacterAndConsume();
         if (Common.isTabLfFfCrOrSpace(chr) || chr == Characters.QUESTION_MARK || chr == Characters.GREATERTHAN_SIGN) {
-            if (tokenizer.isTemporaryBufferEquals(Common.XML) || tokenizer.isTemporaryBufferEquals(Common.XML_STYLESHEET)) {
+            if (tokenizer.temporaryBuffer.equalsASCIICaseInsensitive(Common.XML) || tokenizer.temporaryBuffer.equalsASCIICaseInsensitive(Common.XML_STYLESHEET)) {
                 tokenizer.emitParseError();
                 tokenizer.convertTemporaryBufferToComment();
                 processedInputStream.reconsume(chr);
@@ -2946,7 +2856,7 @@ final class Tokenizer {
                 tokenizer.setState(AFTER_PROCESSING_INSTRUCTION_TARGET_STATE);
             }
         } else if (Common.isAlphaNumericASCII(chr) || chr == Characters.HYPHEN_MINUS || chr == Characters.LOW_LINE) {
-            tokenizer.appendToTemporaryBuffer(chr);
+            tokenizer.temporaryBuffer.append((char) chr);
         } else if (chr == Characters.EOF) {
             tokenizer.emitParseError();
             tokenizer.emitEOF();
