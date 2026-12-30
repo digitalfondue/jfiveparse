@@ -579,10 +579,6 @@ final class Tokenizer {
         return tokenHandler.getInsertionMode();
     }
 
-    private boolean isTokenHandlerInHtmlContent() {
-        return tokenHandler.isInHtmlContent();
-    }
-
     private ResizableCharBuilder getTokenHandlerInsertCharacterPreviousTextNode() {
         return tokenHandler.getInsertCharacterPreviousTextNode();
     }
@@ -599,9 +595,6 @@ final class Tokenizer {
     //
 
     //
-    private void setDoctypeForceQuirksFlag(boolean doctypeForceQuirksFlag) {
-        this.doctypeForceQuirksFlag = doctypeForceQuirksFlag;
-    }
 
     private StringBuilder getDoctypeNameToken() {
         return doctypeNameToken;
@@ -1598,7 +1591,7 @@ final class Tokenizer {
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.createNewDoctypeToken();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(null, null, null);
                 processedInputStream.reconsume(chr);
                 break;
@@ -1624,14 +1617,14 @@ final class Tokenizer {
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
                 tokenizer.createNewDoctypeToken();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(null, null, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
                 tokenizer.createNewDoctypeToken();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(null, null, null);
                 processedInputStream.reconsume(chr);
                 break;
@@ -1665,7 +1658,7 @@ final class Tokenizer {
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
                 processedInputStream.reconsume(chr);
                 break;
@@ -1687,7 +1680,7 @@ final class Tokenizer {
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
                 processedInputStream.reconsume(chr);
                 break;
@@ -1708,7 +1701,7 @@ final class Tokenizer {
                     tokenizer.setState(AFTER_DOCTYPE_SYSTEM_KEYWORD_STATE);
                 } else {
                     tokenizer.emitParseError();
-                    tokenizer.setDoctypeForceQuirksFlag(true);
+                    tokenizer.doctypeForceQuirksFlag = true;
                     tokenizer.setState(BOGUS_DOCTYPE_STATE);
                 }
                 break;
@@ -1733,19 +1726,19 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(BOGUS_DOCTYPE_STATE);
                 break;
         }
@@ -1767,19 +1760,19 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), null, null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(BOGUS_DOCTYPE_STATE);
                 break;
         }
@@ -1797,13 +1790,13 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 processedInputStream.reconsume(chr);
                 break;
@@ -1825,13 +1818,13 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 processedInputStream.reconsume(chr);
                 break;
@@ -1863,13 +1856,13 @@ final class Tokenizer {
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(BOGUS_DOCTYPE_STATE);
                 break;
         }
@@ -1895,13 +1888,13 @@ final class Tokenizer {
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(BOGUS_DOCTYPE_STATE);
                 break;
         }
@@ -1925,19 +1918,19 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(BOGUS_DOCTYPE_STATE);
                 break;
         }
@@ -1960,19 +1953,19 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), null);
                 processedInputStream.reconsume(chr);
                 break;
             default:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(BOGUS_DOCTYPE_STATE);
                 break;
         }
@@ -1990,13 +1983,13 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
                 processedInputStream.reconsume(chr);
                 break;
@@ -2018,13 +2011,13 @@ final class Tokenizer {
                 break;
             case Characters.GREATERTHAN_SIGN:
                 tokenizer.emitParseError();
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.setState(DATA_STATE);
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
                 processedInputStream.reconsume(chr);
                 break;
@@ -2046,7 +2039,7 @@ final class Tokenizer {
                 break;
             case Characters.EOF:
                 tokenizer.emitParseErrorAndSetState(DATA_STATE);
-                tokenizer.setDoctypeForceQuirksFlag(true);
+                tokenizer.doctypeForceQuirksFlag = true;
                 tokenizer.emitDoctypeToken(tokenizer.getDoctypeNameToken(), tokenizer.getDoctypePublicIdentifier(), tokenizer.getDoctypeSystemIdentifier());
                 processedInputStream.reconsume(chr);
                 break;
@@ -2578,7 +2571,7 @@ final class Tokenizer {
                 ResizableCharBuilder textNode = tokenizer.getTokenHandlerInsertCharacterPreviousTextNode();
                 if (tokenizer.state == DATA_STATE && previousInsertionMode == currentInsertionMode
                         && (currentInsertionMode == TreeConstructor.IM_IN_BODY || currentInsertionMode == TreeConstructor.IM_IN_CELL)
-                        && tokenizer.isTokenHandlerInHtmlContent() && textNode != null) {
+                        && tokenizer.tokenHandler.isInHtmlContent() && textNode != null) {
 
                     int internalChr = processedInputStream.readUntil(textNode, true, true, tokenizer);
                     switch (internalChr) {
