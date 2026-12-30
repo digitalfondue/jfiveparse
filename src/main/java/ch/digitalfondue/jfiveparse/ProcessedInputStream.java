@@ -84,12 +84,67 @@ class ProcessedInputStream {
         }
     }
 
+    private static final int MODE_TEXT = 0;
+    private static final int MODE_ATTRIBUTE_VALUE = 1;
+    private static final int MODE_ATTRIBUTE_VALUE_UNQUOTED = 2;
+    private static final int MODE_TAG_NAME = 3;
+    private static final int MODE_ATTRIBUTE_NAME = 4;
+    private static final int MODE_COMMENT = 5;
+
+    // arg: for MODE_TEXT 1 -> stop at ampersand, 2 -> stop at less than; for MODE_ATTRIBUTE_VALUE the quote character
+    private static boolean mustStop(int mode, int arg, int chr) {
+        if (chr == Characters.NULL || chr == Characters.EOF) {
+            return true;
+        }
+        switch (mode) {
+            case MODE_TEXT:
+                return ((arg & 1) != 0 && chr == Characters.AMPERSAND) || ((arg & 2) != 0 && chr == Characters.LESSTHAN_SIGN);
+            case MODE_ATTRIBUTE_VALUE:
+                return chr == arg || chr == Characters.AMPERSAND;
+            case MODE_ATTRIBUTE_VALUE_UNQUOTED:
+                return Common.isTabLfFfCrOrSpace(chr) || chr == Characters.AMPERSAND || chr == Characters.GREATERTHAN_SIGN
+                        || chr == Characters.QUOTATION_MARK || chr == Characters.APOSTROPHE || chr == Characters.LESSTHAN_SIGN
+                        || chr == Characters.EQUALS_SIGN || chr == Characters.GRAVE_ACCENT;
+            case MODE_TAG_NAME:
+                return Common.isTabLfFfCrOrSpace(chr) || chr == Characters.SOLIDUS || chr == Characters.GREATERTHAN_SIGN;
+            case MODE_ATTRIBUTE_NAME:
+                return Common.isTabLfFfCrOrSpace(chr) || chr == Characters.SOLIDUS || chr == Characters.EQUALS_SIGN || chr == Characters.GREATERTHAN_SIGN
+                        || chr == Characters.QUOTATION_MARK || chr == Characters.APOSTROPHE || chr == Characters.LESSTHAN_SIGN;
+            default:
+                return chr == Characters.HYPHEN_MINUS;
+        }
+    }
+
     // if tokenizer is not null, it will set framesetOkToFalse if the character is not a whitespace
     int readUntil(ResizableCharBuilder builder, boolean stopAtAmpersand, boolean stopAtLessThan, Tokenizer tokenizer) {
+        return readUntil(builder, MODE_TEXT, (stopAtAmpersand ? 1 : 0) | (stopAtLessThan ? 2 : 0), tokenizer);
+    }
+
+    int readUntilAttributeValue(ResizableCharBuilder builder, int quoteChar) {
+        return readUntil(builder, MODE_ATTRIBUTE_VALUE, quoteChar, null);
+    }
+
+    int readUntilAttributeValueUnquoted(ResizableCharBuilder builder) {
+        return readUntil(builder, MODE_ATTRIBUTE_VALUE_UNQUOTED, 0, null);
+    }
+
+    int readUntilTagName(ResizableCharBuilder builder) {
+        return readUntil(builder, MODE_TAG_NAME, 0, null);
+    }
+
+    int readUntilAttributeName(ResizableCharBuilder builder) {
+        return readUntil(builder, MODE_ATTRIBUTE_NAME, 0, null);
+    }
+
+    int readUntilComment(ResizableCharBuilder builder) {
+        return readUntil(builder, MODE_COMMENT, 0, null);
+    }
+
+    private int readUntil(ResizableCharBuilder builder, int mode, int arg, Tokenizer tokenizer) {
         int chr;
         while (!buffer.isEmpty) {
             chr = buffer.removeFirst();
-            if ((stopAtAmpersand && chr == Characters.AMPERSAND) || (stopAtLessThan && chr == Characters.LESSTHAN_SIGN) || chr == Characters.NULL || chr == Characters.EOF) {
+            if (mustStop(mode, arg, chr)) {
                 return chr;
             }
             if (tokenizer != null && !Common.isTabLfFfCrOrSpace(chr)) {
@@ -97,82 +152,6 @@ class ProcessedInputStream {
             }
             builder.append((char) chr);
         }
-        return readUntilInternal(builder, stopAtAmpersand, stopAtLessThan, tokenizer);
-    }
-
-    int readUntilAttributeValue(ResizableCharBuilder builder, int quoteChar, boolean stopAtAmpersand) {
-        int chr;
-        while (!buffer.isEmpty) {
-            chr = buffer.removeFirst();
-            if (chr == quoteChar || (stopAtAmpersand && chr == Characters.AMPERSAND) || chr == Characters.NULL || chr == Characters.EOF) {
-                return chr;
-            }
-            builder.append((char) chr);
-        }
-        return readUntilAttributeValueInternal(builder, quoteChar, stopAtAmpersand);
-    }
-
-    private static boolean mustStopReadUntilAttributeValueUnquoted(int chr) {
-        return Common.isTabLfFfCrOrSpace(chr) || chr == Characters.AMPERSAND || chr == Characters.GREATERTHAN_SIGN
-                || chr == Characters.NULL || chr == Characters.QUOTATION_MARK ||
-                chr == Characters.APOSTROPHE || chr == Characters.LESSTHAN_SIGN ||
-                chr == Characters.EQUALS_SIGN || chr == Characters.GRAVE_ACCENT || chr == Characters.EOF;
-    }
-
-    int readUntilAttributeValueUnquoted(ResizableCharBuilder builder) {
-        int chr;
-        while (!buffer.isEmpty) {
-            chr = buffer.removeFirst();
-            if (mustStopReadUntilAttributeValueUnquoted(chr)) {
-                return chr;
-            }
-            builder.append((char) chr);
-        }
-        return readUntilAttributeValueUnquotedInternal(builder);
-    }
-
-    int readUntilTagName(ResizableCharBuilder builder) {
-        int chr;
-        while (!buffer.isEmpty) {
-            chr = buffer.removeFirst();
-            if (Common.isTabLfFfCrOrSpace(chr) || chr == Characters.SOLIDUS || chr == Characters.GREATERTHAN_SIGN || chr == Characters.NULL || chr == Characters.EOF) {
-                return chr;
-            }
-            builder.append((char) chr);
-        }
-        return readUntilTagNameInternal(builder);
-    }
-
-    private static boolean mustStopReadUntilAttributeName(int chr) {
-        return Common.isTabLfFfCrOrSpace(chr) || chr == Characters.SOLIDUS || chr == Characters.EQUALS_SIGN || chr == Characters.GREATERTHAN_SIGN || chr == Characters.NULL ||
-                chr == Characters.QUOTATION_MARK || chr == Characters.APOSTROPHE || chr == Characters.LESSTHAN_SIGN || chr == Characters.EOF;
-    }
-
-    int readUntilAttributeName(ResizableCharBuilder builder) {
-        int chr;
-        while (!buffer.isEmpty) {
-            chr = buffer.removeFirst();
-            if (mustStopReadUntilAttributeName(chr)) {
-                return chr;
-            }
-            builder.append((char) chr);
-        }
-        return readUntilAttributeNameInternal(builder);
-    }
-
-    int readUntilComment(ResizableCharBuilder builder) {
-        int chr;
-        while (!buffer.isEmpty) {
-            chr = buffer.removeFirst();
-            if (chr == Characters.HYPHEN_MINUS || chr == Characters.NULL || chr == Characters.EOF) {
-                return chr;
-            }
-            builder.append((char) chr);
-        }
-        return readUntilCommentInternal(builder);
-    }
-
-    private int readUntilInternal(ResizableCharBuilder builder, boolean stopAtAmpersand, boolean stopAtLessThan, Tokenizer tokenizer) {
         for (;;) {
             if (buffPos >= buffCount) {
                 if (!fill()) {
@@ -183,128 +162,13 @@ class ProcessedInputStream {
             int i = buffPos;
             while (i < n) {
                 char c = buff[i];
-                if ((stopAtAmpersand && c == Characters.AMPERSAND) || (stopAtLessThan && c == Characters.LESSTHAN_SIGN) || c == Characters.NULL) {
+                if (mustStop(mode, arg, c)) {
                     builder.append(buff, buffPos, i - buffPos);
                     buffPos = i + 1;
                     return c;
                 }
                 if (tokenizer != null && !Common.isTabLfFfCrOrSpace(c)) {
                     tokenizer.tokenHandler.framesetOkToFalse();
-                }
-                i++;
-            }
-            builder.append(buff, buffPos, n - buffPos);
-            buffPos = n;
-        }
-    }
-
-    private int readUntilAttributeValueInternal(ResizableCharBuilder builder, int quoteChar, boolean stopAtAmpersand) {
-        for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
-            }
-            int n = buffCount;
-            int i = buffPos;
-            while (i < n) {
-                char c = buff[i];
-                if (c == quoteChar || (stopAtAmpersand && c == Characters.AMPERSAND) || c == Characters.NULL) {
-                    builder.append(buff, buffPos, i - buffPos);
-                    buffPos = i + 1;
-                    return c;
-                }
-                i++;
-            }
-            builder.append(buff, buffPos, n - buffPos);
-            buffPos = n;
-        }
-    }
-
-    private int readUntilAttributeValueUnquotedInternal(ResizableCharBuilder builder) {
-        for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
-            }
-            int n = buffCount;
-            int i = buffPos;
-            while (i < n) {
-                char c = buff[i];
-                if (mustStopReadUntilAttributeValueUnquoted(c)) {
-                    builder.append(buff, buffPos, i - buffPos);
-                    buffPos = i + 1;
-                    return c;
-                }
-                i++;
-            }
-            builder.append(buff, buffPos, n - buffPos);
-            buffPos = n;
-        }
-    }
-
-    private int readUntilTagNameInternal(ResizableCharBuilder builder) {
-        for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
-            }
-            int n = buffCount;
-            int i = buffPos;
-            while (i < n) {
-                char c = buff[i];
-                if (Common.isTabLfFfCrOrSpace(c) || c == Characters.SOLIDUS || c == Characters.GREATERTHAN_SIGN || c == Characters.NULL) {
-                    builder.append(buff, buffPos, i - buffPos);
-                    buffPos = i + 1;
-                    return c;
-                }
-                i++;
-            }
-            builder.append(buff, buffPos, n - buffPos);
-            buffPos = n;
-        }
-    }
-
-    private int readUntilAttributeNameInternal(ResizableCharBuilder builder) {
-        for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
-            }
-            int n = buffCount;
-            int i = buffPos;
-            while (i < n) {
-                char c = buff[i];
-                if (mustStopReadUntilAttributeName(c)) {
-                    builder.append(buff, buffPos, i - buffPos);
-                    buffPos = i + 1;
-                    return c;
-                }
-                i++;
-            }
-            builder.append(buff, buffPos, n - buffPos);
-            buffPos = n;
-        }
-    }
-
-    private int readUntilCommentInternal(ResizableCharBuilder builder) {
-        for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
-            }
-            int n = buffCount;
-            int i = buffPos;
-            while (i < n) {
-                char c = buff[i];
-                if (c == Characters.HYPHEN_MINUS || c == Characters.NULL) {
-                    builder.append(buff, buffPos, i - buffPos);
-                    buffPos = i + 1;
-                    return c;
                 }
                 i++;
             }
