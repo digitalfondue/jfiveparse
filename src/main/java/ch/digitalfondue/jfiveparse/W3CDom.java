@@ -55,11 +55,6 @@ public final class W3CDom {
        }
 
         @Override
-        W3CDomSelector inst() {
-            return this;
-        }
-
-        @Override
         W3CDomSelector newInst() {
             return select(this.nameSpaceAlias);
         }

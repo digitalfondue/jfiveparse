@@ -213,7 +213,9 @@ abstract class BaseSelector<T, R extends BaseSelector<T, R>> {
         return new NodeMatcher<>(internalToMatcher());
     }
 
-    abstract R inst();
+    R inst() {
+        return (R) this;
+    }
 
     abstract R newInst();
 

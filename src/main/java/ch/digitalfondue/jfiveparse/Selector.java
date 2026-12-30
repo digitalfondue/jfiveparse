@@ -169,11 +169,6 @@ public final class Selector extends BaseSelector<Node, Selector> {
     }
 
     @Override
-    Selector inst() {
-        return this;
-    }
-
-    @Override
     Selector newInst() {
         return select(this.nameSpaceAlias);
     }
