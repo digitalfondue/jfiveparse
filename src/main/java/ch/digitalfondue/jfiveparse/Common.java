@@ -145,12 +145,6 @@ final class Common {
         return true;
     }
 
-    static final class InternedRes {
-        String lowerCaseValue;
-        boolean containsUpperCase;
-        int id;
-    }
-
     static final class Interned {
         final char firstChar;
         final String interned;
@@ -202,7 +196,7 @@ final class Common {
         return resAll;
     }
 
-    private static boolean matchCaseASCIIInsensitive(Interned interned, ResizableCharBuilder builder, InternedRes res) {
+    private static boolean matchCaseASCIIInsensitive(Interned interned, ResizableCharBuilder builder) {
         var length = interned.interned.length();
         boolean match = true, containsUpperCase = false;
         for (int i = 0; i < length; i++) {
@@ -210,17 +204,16 @@ final class Common {
             containsUpperCase |= isUpperCaseASCIILetter(c);
             match &= toLowerCase(c) == interned.interned.charAt(i);
         }
-        res.containsUpperCase = containsUpperCase;
         builder.containsUpperCase = containsUpperCase;
         return match;
     }
 
-    static void withAttributeNameAsLower(ResizableCharBuilder resizableCharBuilder, InternedRes res) {
-        matchInterned(resizableCharBuilder, res, INTERNED_ATTRS);
+    static String withAttributeNameAsLower(ResizableCharBuilder resizableCharBuilder) {
+        return matchInterned(resizableCharBuilder, INTERNED_ATTRS);
     }
 
-    static void withTagNameAsLower(ResizableCharBuilder resizableCharBuilder, InternedRes res) {
-        matchInterned(resizableCharBuilder, res, INTERNED_TAG_NAME);
+    static String withTagNameAsLower(ResizableCharBuilder resizableCharBuilder) {
+        return matchInterned(resizableCharBuilder, INTERNED_TAG_NAME);
     }
 
     static int tagNameToID(String s) {
@@ -239,27 +232,23 @@ final class Common {
         return 0;
     }
 
-    private static void matchInterned(ResizableCharBuilder resizableCharBuilder, InternedRes res, Interned[][] internedToMatch) {
+    private static String matchInterned(ResizableCharBuilder resizableCharBuilder, Interned[][] internedToMatch) {
         int size = resizableCharBuilder.pos();
         if (size < 1) {
-            res.lowerCaseValue = "";
-            res.containsUpperCase = false;
-            res.id = 0;
-            return;
+            resizableCharBuilder.internedId = 0;
+            return "";
         }
         var firstCharLower = toLowerCase(resizableCharBuilder.at(0));
         if (size < internedToMatch.length + 1) {
             for (var interned : internedToMatch[size - 1]) {
-                if (interned.firstChar == firstCharLower && matchCaseASCIIInsensitive(interned, resizableCharBuilder, res)) {
-                    res.lowerCaseValue = interned.interned;
-                    res.id = interned.id;
-                    return;
+                if (interned.firstChar == firstCharLower && matchCaseASCIIInsensitive(interned, resizableCharBuilder)) {
+                    resizableCharBuilder.internedId = interned.id;
+                    return interned.interned;
                 }
             }
         }
-        res.lowerCaseValue = resizableCharBuilder.toLowerCase();
-        res.containsUpperCase = resizableCharBuilder.containsUpperCase;
-        res.id = 0;
+        resizableCharBuilder.internedId = 0;
+        return resizableCharBuilder.toLowerCase();
     }
 
     // ------------

@@ -109,9 +109,6 @@ class TreeConstructor {
     private final Node[] insertionBase = new Node[2];
 
     // ----
-    // used for tag name interning
-    private final Common.InternedRes tagNameInternedRes = new Common.InternedRes();
-    // ----
 
     void setTokenizer(Tokenizer tokenizer) {
         this.tokenizer = tokenizer;
@@ -124,9 +121,8 @@ class TreeConstructor {
     }
 
     void setTagName(ResizableCharBuilder name) {
-        Common.withTagNameAsLower(name, tagNameInternedRes);
-        this.tagName = tagNameInternedRes.lowerCaseValue;
-        this.tagNameID = tagNameInternedRes.id;
+        this.tagName = Common.withTagNameAsLower(name);
+        this.tagNameID = name.internedId;
     }
 
     //

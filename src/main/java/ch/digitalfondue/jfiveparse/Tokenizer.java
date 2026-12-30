@@ -44,7 +44,6 @@ final class Tokenizer {
     private final ResizableCharBuilder tagName = new ResizableCharBuilder();
     private boolean isEndTagToken;
     final ResizableCharBuilder lastEmittedStartTagName = new ResizableCharBuilder();
-    private final Common.InternedRes attributeName = new Common.InternedRes();
 
     // doctype related
     private boolean doctypeForceQuirksFlag;
@@ -383,15 +382,14 @@ final class Tokenizer {
     private void addCurrentAttributeInAttributes() {
         try {
             if (currentAttributeName.pos() != 0) { // not empty
-                Common.withAttributeNameAsLower(currentAttributeName, attributeName);
-                String curAttrName = attributeName.lowerCaseValue;
+                String curAttrName = Common.withAttributeNameAsLower(currentAttributeName);
                 if (attributes.containsKey(curAttrName)) {
                     tokenHandler.emitParseError();
                 } else {
                     // we know the attribute with name 'curAttrName' is not present
                     attributes.add(new AttributeNode(
                             curAttrName,
-                            attributeName.containsUpperCase ? currentAttributeName.toString() : curAttrName,
+                            currentAttributeName.containsUpperCase ? currentAttributeName.toString() : curAttrName,
                             currentAttributeValue.toString(),
                             currentAttributeQuoteType
                     ));

@@ -22,6 +22,10 @@ import java.util.Arrays;
  */
 final class ResizableCharBuilder {
 
+    // used by the string interning mechanism, see in Common
+    int internedId;
+    //
+
     private char[] buff;
     private int pos = 0;
 
