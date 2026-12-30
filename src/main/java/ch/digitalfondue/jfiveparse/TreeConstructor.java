@@ -108,7 +108,6 @@ class TreeConstructor {
     // used in findAppropriatePlaceForInsertingNode
     private final Node[] insertionBase = new Node[2];
 
-    // ----
 
     void setTokenizer(Tokenizer tokenizer) {
         this.tokenizer = tokenizer;

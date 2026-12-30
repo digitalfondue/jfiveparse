@@ -53,11 +53,6 @@ public final class W3CDom {
            Objects.requireNonNull(namespaceAlias, "namespaceAlias must not be null");
            return new NodeMatcher<>(new W3CDomSelector(namespaceAlias).parseSelectorInstance(selector));
        }
-
-        @Override
-        W3CDomSelector newInst() {
-            return select(this.nameSpaceAlias);
-        }
     }
 
     public static W3CDomSelector select() {

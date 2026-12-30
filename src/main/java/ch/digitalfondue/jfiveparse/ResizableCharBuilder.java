@@ -23,6 +23,7 @@ import java.util.Arrays;
 final class ResizableCharBuilder {
 
     // used by the string interning mechanism, see in Common
+    // accurate only after calling Common.withAttributeNameAsLower or withTagNameAsLower
     int internedId;
     //
 

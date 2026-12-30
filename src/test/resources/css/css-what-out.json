@@ -6430,7 +6430,7 @@
       }
     ]
   ],
-  "#qunit-fixture li[tabIndex=-1]": [
+  "#qunit-fixture li[tabIndex='-1']": [
     [
       {
         "type": "attribute",
@@ -6458,7 +6458,7 @@
       }
     ]
   ],
-  "#qunit-fixture option[value=1]": [
+  "#qunit-fixture option[value='1']": [
     [
       {
         "type": "attribute",
@@ -13147,7 +13147,7 @@
       }
     ]
   ],
-  "a[href*=#]": [
+  "a[href*='#']": [
     [
       {
         "type": "tag",
@@ -16126,7 +16126,7 @@
       }
     ]
   ],
-  "p a[href*=#]": [
+  "p a[href*='#']": [
     [
       {
         "type": "tag",
@@ -16151,7 +16151,7 @@
       }
     ]
   ],
-  "p a[href^=#]": [
+  "p a[href^='#']": [
     [
       {
         "type": "tag",
