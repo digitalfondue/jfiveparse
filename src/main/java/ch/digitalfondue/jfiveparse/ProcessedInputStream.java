@@ -174,10 +174,8 @@ class ProcessedInputStream {
 
     private int readUntilInternal(ResizableCharBuilder builder, boolean stopAtAmpersand, boolean stopAtLessThan, Tokenizer tokenizer) {
         for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
+            if (buffPos >= buffCount && !fill()) {
+                return Characters.EOF;
             }
             int n = buffCount;
             int i = buffPos;
@@ -200,10 +198,8 @@ class ProcessedInputStream {
 
     private int readUntilAttributeValueInternal(ResizableCharBuilder builder, int quoteChar, boolean stopAtAmpersand) {
         for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
+            if (buffPos >= buffCount && !fill()) {
+                return Characters.EOF;
             }
             int n = buffCount;
             int i = buffPos;
@@ -223,10 +219,8 @@ class ProcessedInputStream {
 
     private int readUntilAttributeValueUnquotedInternal(ResizableCharBuilder builder) {
         for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
+            if (buffPos >= buffCount && !fill()) {
+                return Characters.EOF;
             }
             int n = buffCount;
             int i = buffPos;
@@ -246,10 +240,8 @@ class ProcessedInputStream {
 
     private int readUntilTagNameInternal(ResizableCharBuilder builder) {
         for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
+            if (buffPos >= buffCount && !fill()) {
+                return Characters.EOF;
             }
             int n = buffCount;
             int i = buffPos;
@@ -269,10 +261,8 @@ class ProcessedInputStream {
 
     private int readUntilAttributeNameInternal(ResizableCharBuilder builder) {
         for (;;) {
-            if (buffPos >= buffCount) {
-                if (!fill()) {
-                    return Characters.EOF;
-                }
+            if (buffPos >= buffCount && !fill()) {
+                return Characters.EOF;
             }
             int n = buffCount;
             int i = buffPos;
